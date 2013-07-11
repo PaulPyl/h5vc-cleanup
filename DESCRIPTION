@@ -1,41 +1,13 @@
 Package: h5vc
 Type: Package
 Title: Managing alignment tallies using a hdf5 backend
-Version: 0.0.-1
+Version: 0.0.1
 Author: Paul Theodor Pyl
-Maintainer: 
+Maintainer: Paul Theodor Pyl <pyl@embl.de>
 Description: TBC
 License: GPL (>= 3)
-biocViews: HighThroughputSequencing, ChIPseq, RNAseq, SAGE
 Imports:
-    GenomicRanges,
-    IRanges,
-    Biobase,
-    locfit,
-    genefilter,
-    methods,
-    RColorBrewer,
-    lattice
-Depends:
-    GenomicRanges,
-    IRanges,
-    Biobase,
-    lattice,
-    Rcpp (>= 0.10.1),
-    RcppArmadillo (>= 0.3.4.4)
-Suggests:
-    RUnit,
-    BiocGenerics,
-    parathyroidSE,
-    pasilla (>= 0.2.10),
-    vsn,
-    gplots
-LinkingTo: Rcpp, RcppArmadillo
-Collate:
-    'AllClasses.R'
-    'AllGenerics.R'
-    'core.R'
-    'methods.R'
-    'plots.R'
-    'rlogTransformation.R'
-    'varianceStabilizingTransformation.R'
+    rhdf5,
+    ggplot2,
+    reshape,
+    bit64
