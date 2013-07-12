@@ -1,16 +1,29 @@
-h5gapply <- function( filename, group, blocksize, range = NULL, FUN = function(x) x, ... ){
+h5mdapply <- function( filename, group, blocksize, names = NULL, dims = NULL, range = NULL, FUN = function(x) x, ... ){
   itemlist = h5ls( filename )
   itemlist = itemlist[grep( group, itemlist$group ),]
   datasets = subset( itemlist, group == group & otype == "H5I_DATASET" )
+  if(!is.null(names)){
+    datasets = subset( datasets, name %in% names )
+    if( length( names ) < nrows(datasets) ){
+      warning("Not all datasets specified in 'names' attribute are present in the file, your function calls might fail!")
+    }
+  }
   f = H5Fopen(filename)
   g = H5Gopen(f, group )
   d = H5Dopen(g, "Counts")
   s = H5Dget_space(d)
   dimensions = as.list(H5Sget_simple_extent_dims(s)$size)
   names( dimensions ) = c( "Base", "Strand", "Position", "Sample" )
-  datasets$PosDim = sapply( strsplit( datasets$dim, split=" x " ), function(x) which( x == dimensions$Position ) )
   datasets$DimCount = sapply( strsplit( datasets$dim, split=" x " ), length )
-  print(datasets)
+  if( is.null(dims) ){
+    datasets$PosDim = sapply( strsplit( datasets$dim, split=" x " ), function(x) which( x == dimensions$Position ) )
+  }else{
+    datasets$PosDim = dims
+    if( sum( dims < datasets$DimCount & dims >= 1) < nrow(datasets) ) {
+      stop( "The specified dimensions do not match the structure of the data" )
+      return(NA)
+    }
+  }
   if( is.null(range) ){
     range = c( 1, dimensions$Position )
   }
@@ -34,7 +47,7 @@ h5gapply <- function( filename, group, blocksize, range = NULL, FUN = function(x
   return( ret )
 }
 
-h5dapply <- function( filename, group, name, dim, blocksize, FUN, ... ){
+h5dapply <- function( filename, group, name, dim, blocksize, range = NULL, FUN = function(x) x, ... ){
   f = H5Fopen(filename)
   g = H5Gopen(f, group )
   d = H5Dopen(g, name)
@@ -44,15 +57,22 @@ h5dapply <- function( filename, group, name, dim, blocksize, FUN, ... ){
     stop( "Dimension must match dimensions of requested Dataset" )
     return(NA)
   }
-  block_count = as.integer(dimensions[[dim]] / blocksize)
-  ret = vector( "list", block_count + 1)
-  for( block_id in 0:block_count){
-    block_start = max( 1, block_id * blocksize )
-    block_end = min( dimensions[[dim]], (block_id + 1)* blocksize - 1 )
+  if( is.null(range) ){
+    range = c( 1, dimensions[[dim]] )
+  }
+  if( range[2] - range[1] < blocksize ){
+    blocksize = range[2] - range[1]
+  }
+  retsize = as.integer( (range[2] - range[1]) / blocksize)
+  ret = list()
+  for( block_id in 0:( retsize - 1) ){
+    block_start = max( range[1], range[1] + block_id * blocksize)
+    block_end = min( range[2], range[1] + (block_id + 1)* blocksize - 1 )
     cat( paste( "Processing Block: ", block_start, " - ", block_end, "\n", sep="" ) )
+    tmp=list()
     idx_list = vector( "list", length(dimensions))
     idx_list[[dim]] = block_start:block_end
     ret[[block_id+1]] <- FUN( h5read( filename, paste( group, name, sep="/" ), index = idx_list, bit64conversion='bit64' ), ... )
-    }
+  }
   return( ret )
 }

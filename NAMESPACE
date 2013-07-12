@@ -1,1 +1,3 @@
+import( rhdf5, bit64, ggplot2, reshape )
 exportPattern("^[[:alpha:]]+")
+

@@ -1,4 +1,4 @@
-get.sample.data <- function( filename, name ){
+getSampleSata <- function( filename, name ){
   f = H5Fopen(filename)
   g = H5Gopen(f, name )
   d = H5Dopen(g, "Counts")
@@ -7,14 +7,14 @@ get.sample.data <- function( filename, name ){
   nsamples = dimensions[ length(dimensions) ]
   if( H5Aexists( g, "SampleNames" ) & H5Aexists( g, "SampleColumns" ) & H5Aexists( g, "SampleTypes" ) & H5Aexists( g, "SamplePatients" )){
     a = H5Aopen( g, "SampleNames" )
-    sample_names = H5Aread( a )
+    sampleNames = H5Aread( a )
     a = H5Aopen( g, "SampleColumns" )
-    sample_columns = as.numeric(H5Aread( a )) + 1
+    sampleColumns = as.numeric(H5Aread( a )) + 1
     a = H5Aopen( g, "SampleTypes" )
-    sample_types = H5Aread( a )
+    sampleTypes = H5Aread( a )
     a = H5Aopen( g, "SamplePatients" )
-    sample_patients = H5Aread( a )
-    return( data.frame( Sample=sample_names, Column=sample_columns, Patient = sample_patients, Type = sample_types ) )
+    samplePatients = H5Aread( a )
+    return( data.frame( Sample=sampleNames, Column=sampleColumns, Patient = samplePatients, Type = sampleTypes ) )
   }else{
     stop( "Metadata malformed!" )
   }

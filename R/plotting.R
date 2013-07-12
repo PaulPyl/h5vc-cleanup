@@ -1,30 +1,31 @@
-mismatch.plot <- function( data, sampledata, samples ){
-  par(mfrow=c(length(samples),1))
-  base_cols = c( "#75D575", "#D57575", "#7575D5", "#D5D575","#35A535", "#A53535", "#3535A5", "#A5A535" )
-  for( sample_id in samples ){
-    sample_column = sampledata$Column[ sampledata$Sample == sample_id ]
-    counts = data$Count[ ,,,sample_column ]
-    coverage = data$Coverages[,,sample_column]
-    deletions = data$Deletions[,,sample_column]
-    npos = dim(coverage)[2]
-    posseq = seq( 1, npos ) - as.integer(npos / 2)
-    start = posseq[1]
-    end = posseq[length(posseq)]
-    plot( NULL, ylim = c( min( -1*coverage[2,] ) - 10, max(coverage[1,]) + 10 ), xlim=c( start, end ), ylab = sample_id )
-    polygon( c( rep(posseq, each=2), end, end ), c( 0, rep(    coverage[1,], each=2), 0 ), col = "#C5C5C5", border=NA )
-    polygon( c( rep(posseq, each=2), end, end ), c( 0, rep( -1*coverage[2,], each=2), 0 ), col = "#C5C5C5", border=NA )
-    abline( v = c(0,1))
-    baseline = matrix( 0, nrow = 2, ncol = length(posseq) )
-    for( base_id in 5:8 ){
-      polygon( c( rep( posseq, each=2 ), end, end ), c( 0, rep(    counts[base_id,1,], each = 2 ), 0 ), col = base_cols[base_id], border=NA )
-      baseline[1,] = baseline[1,] + counts[base_id,1,]
-      polygon( c( rep( posseq, each=2 ), end, end ), c( 0, rep( -1*counts[base_id,2,], each = 2 ), 0 ), col = base_cols[base_id], border=NA )
-      baseline[2,] = baseline[2,] + counts[base_id,2,]
-    }
-  }
-}
+## Old implementation using polygon
+## mismatchPlot <- function( data, sampledata, samples ){
+##   par(mfrow=c(length(samples),1))
+##   base_cols = c( "#75D575", "#D57575", "#7575D5", "#D5D575","#35A535", "#A53535", "#3535A5", "#A5A535" )
+##   for( sample_id in samples ){
+##     sample_column = sampledata$Column[ sampledata$Sample == sample_id ]
+##     counts = data$Count[ ,,,sample_column ]
+##     coverage = data$Coverages[,,sample_column]
+##     deletions = data$Deletions[,,sample_column]
+##     npos = dim(coverage)[2]
+##     posseq = seq( 1, npos ) - as.integer(npos / 2)
+##     start = posseq[1]
+##     end = posseq[length(posseq)]
+##     plot( NULL, ylim = c( min( -1*coverage[2,] ) - 10, max(coverage[1,]) + 10 ), xlim=c( start, end ), ylab = sample_id )
+##     polygon( c( rep(posseq, each=2), end, end ), c( 0, rep(    coverage[1,], each=2), 0 ), col = "#C5C5C5", border=NA )
+##     polygon( c( rep(posseq, each=2), end, end ), c( 0, rep( -1*coverage[2,], each=2), 0 ), col = "#C5C5C5", border=NA )
+##     abline( v = c(0,1))
+##     baseline = matrix( 0, nrow = 2, ncol = length(posseq) )
+##     for( base_id in 5:8 ){
+##       polygon( c( rep( posseq, each=2 ), end, end ), c( 0, rep(    counts[base_id,1,], each = 2 ), 0 ), col = base_cols[base_id], border=NA )
+##       baseline[1,] = baseline[1,] + counts[base_id,1,]
+##       polygon( c( rep( posseq, each=2 ), end, end ), c( 0, rep( -1*counts[base_id,2,], each = 2 ), 0 ), col = base_cols[base_id], border=NA )
+##       baseline[2,] = baseline[2,] + counts[base_id,2,]
+##     }
+##   }
+## }
 
-mismatch.ggplot2 <- function( data, sampledata, samples, windowsize, position ){
+mismatchPlot <- function( data, sampledata, samples, windowsize, position ){
   require( ggplot2 )
   require( reshape )
   sample_columns = sapply( samples, function(x) sampledata$Column[ sampledata$Sample == x ] )

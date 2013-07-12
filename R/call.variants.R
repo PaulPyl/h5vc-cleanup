@@ -1,56 +1,52 @@
-vc.conf.params <- function(
-  min_strand_cov = 5,
-  max_strand_cov = 200,
-  min_strand_alt_support = 2,
-  max_strand_alt_support_control = 0,
+vcConfParams <- function(
+  minStrandCov = 5,
+  maxStrandCov = 200,
+  minStrandAltSupport = 2,
+  maxStrandAltSupportControl = 0,
   bases = 5:8 ){
   return(
     list(
-      min_strand_cov = min_strand_cov,
-      max_strand_cov = max_strand_cov,
-      min_strand_alt_support = min_strand_alt_support,
-      max_strand_alt_support_control = max_strand_alt_support_control,
+      minStrandCov = minStrandCov,
+      maxStrandCov = maxStrandCov,
+      minStrandAltSupport = minStrandAltSupport,
+      maxStrandAltSupportControl = maxStrandAltSupportControl,
       bases = bases
       )
     )
 }
 
-call.variants <- function( data, metadata, cl = vc.conf.params() ){
+callVariants <- function( data, sampledata, cl = vcConfParams() ){
   coverage = data$Coverage
   counts = data$Counts
   ret = list()
-  for( i in which( metadata$Type == "Case" ) ){
-    case_column = metadata$Column[i]
-    control_column = metadata$Column[ metadata$Patient == metadata$Patient[i] & metadata$Type == "Control" ]
+  for( i in which( sampledata$Type == "Case" ) ){
+    case_column = sampledata$Column[i]
+    control_column = sampledata$Column[ sampledata$Patient == sampledata$Patient[i] & sampledata$Type == "Control" ]
     if( length(control_column) != 1 ){
-      print( paste( "More than one control sample for patient:", metadata$Patient[i] ) )
-      print( "Metadata:" )
-      print( metadata )
+      print( paste( "More than one control sample for patient:", sampledata$Patient[i] ) )
+      print( "Sampledata:" )
+      print( sampledata )
       stop()
     }else{
-      case_counts = data$Counts[cl$bases,,,case_column]
-      control_counts = data$Counts[cl$bases,,,control_column]
-      case_coverage = data$Coverages[,,case_column]
-      control_coverage = data$Coverages[,,control_column]
+      caseCounts = data$Counts[cl$bases,,,case_column]
+      controlCounts = data$Counts[cl$bases,,,control_column]
+      caseCoverage = data$Coverages[,,case_column]
+      controlCoverage = data$Coverages[,,control_column]
       
-      cov_filter <- case_coverage[1,] >= cl$min_strand_cov &
-        case_coverage[1,] <= cl$max_strand_cov
+      cov_filter <- caseCoverage[1,] >= cl$minStrandCov &
+        caseCoverage[1,] <= cl$maxStrandCov &
+        caseCoverage[2,] >= cl$minStrandCov &
+        caseCoverage[2,] <= cl$maxStrandCov
       
-      count_filter <- case_counts[,1,] >= cl$min_strand_alt_support &
-        case_counts[,2,] >= cl$min_strand_alt_support &
-        control_counts[,1,] <= cl$max_strand_alt_support_control &
-        control_counts[,2,] <= cl$max_strand_alt_support_control
+      count_filter <- caseCounts[,1,] >= cl$minStrandAltSupport &
+        caseCounts[,2,] >= cl$minStrandAltSupport &
+        controlCounts[,1,] <= cl$maxStrandAltSupportControl &
+        controlCounts[,2,] <= cl$maxStrandAltSupportControl
       
       combined_filter <- matrix(
         rep( cov_filter, dim(count_filter)[1] ),
         nrow = dim(count_filter)[1], byrow=TRUE ) & count_filter
-      ret[[metadata$Sample[i]]] <- which(colSums( combined_filter ) > 0)
-      ## cat( paste( "Variant Sites in Sample(", metadata$Sample[i], "):", length( which(colSums( combined_filter ) > 0) ), "\n" ) )
-      ## cat( paste( "Counts at Position", which(colSums( combined_filter ) > 0)[1], "\n" ) )
-      ## cat( "Control:\n" )
-      ## cat( str( control_counts[,,which(colSums( combined_filter ) > 0)[1]]) )
-      ## cat( "Case:\n" )
-      ## cat( str( case_counts[,,which(colSums( combined_filter ) > 0)[1]]) )
+      ret[[sampledata$Sample[i]]] <- which(colSums( combined_filter ) > 0)
     }
   }
   return(ret)

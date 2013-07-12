@@ -1,4 +1,4 @@
-format.genomic.position <- function( x, unit = "Mb", divisor = 1000000, digits=3, nsmall=1 ){
+formatGenomicPosition <- function( x, unit = "Mb", divisor = 1000000, digits = 3, nsmall = 1 ){
   return(
     sapply(
       strsplit(x, split=":"),
