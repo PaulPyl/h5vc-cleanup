@@ -1,4 +1,4 @@
-getSampleSata <- function( filename, name ){
+getSampleData <- function( filename, name ){
   f = H5Fopen(filename)
   g = H5Gopen(f, name )
   d = H5Dopen(g, "Counts")

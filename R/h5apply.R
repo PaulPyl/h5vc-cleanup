@@ -4,7 +4,9 @@ h5mdapply <- function( filename, group, blocksize, names = NULL, dims = NULL, ra
   datasets = subset( itemlist, group == group & otype == "H5I_DATASET" )
   if(!is.null(names)){
     datasets = subset( datasets, name %in% names )
-    if( length( names ) < nrows(datasets) ){
+    name_order = sapply( names, function(name) which( datasets$name == name ) )
+    datasets = datasets[ name_order, ]
+    if( length( names ) < nrow(datasets) ){
       warning("Not all datasets specified in 'names' attribute are present in the file, your function calls might fail!")
     }
   }
@@ -18,6 +20,9 @@ h5mdapply <- function( filename, group, blocksize, names = NULL, dims = NULL, ra
   if( is.null(dims) ){
     datasets$PosDim = sapply( strsplit( datasets$dim, split=" x " ), function(x) which( x == dimensions$Position ) )
   }else{
+    if(is.null(names)){
+      warning("dims was specified but names was not, you have no guarantee of the order of datasets matching hte order of dimensions specified. Use at your own risk!")
+    }
     datasets$PosDim = dims
     if( sum( dims < datasets$DimCount & dims >= 1) < nrow(datasets) ) {
       stop( "The specified dimensions do not match the structure of the data" )

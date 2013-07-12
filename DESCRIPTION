@@ -6,8 +6,5 @@ Author: Paul Theodor Pyl
 Maintainer: Paul Theodor Pyl <pyl@embl.de>
 Description: This package contains functions to interact with tally data from NGS experiments that is stored in HDF5 files. For detail see the webpage at http://www.ebi.ac.uk/~pyl/h5vc.
 License: GPL (>= 3)
-Imports:
-    rhdf5,
-    ggplot2,
-    reshape,
-    bit64
+Imports: rhdf5, ggplot2, reshape, bit64
+Depends: rhdf5, ggplot2, reshape
