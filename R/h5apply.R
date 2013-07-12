@@ -24,7 +24,7 @@ h5mdapply <- function( filename, group, blocksize, names = NULL, dims = NULL, ra
       warning("dims was specified but names was not, you have no guarantee of the order of datasets matching hte order of dimensions specified. Use at your own risk!")
     }
     datasets$PosDim = dims
-    if( sum( dims < datasets$DimCount & dims >= 1) < nrow(datasets) ) {
+    if( sum( dims <= datasets$DimCount & dims >= 1) < nrow(datasets) ) {
       stop( "The specified dimensions do not match the structure of the data" )
       return(NA)
     }
