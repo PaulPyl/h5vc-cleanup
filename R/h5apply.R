@@ -5,53 +5,59 @@ h5mdapply <- function( filename, group, blocksize, FUN = function(x) x, ... , na
   datasets = subset( itemlist, group == group & otype == "H5I_DATASET" )
   if(nrow(datasets)==0)
       stop(sprintf("No datasets match the specified value of 'group': %s.", paste(group, collapse=", ")))
+
   if(!missing(names)) {
     if(!all(names %in% datasets$name))
       warning("Not all datasets specified in the 'names' argument are present in the file, your function calls might fail!")
     datasets = subset( datasets, name %in% names )
-    name_order = sapply( names, function(name) which( datasets$name == name ) ) ## to do: use 'match'!
+    name_order = sapply( names, function(name) which( datasets$name == name ) ) ## to do: use 'match'
     datasets = datasets[ name_order, ]
   }
-  f = H5Fopen(filename)
+  
+  f = H5Fopen(filename)  ## to do: should these also be closed in the end?
   g = H5Gopen(f, group )
   d = H5Dopen(g, "Counts")
   s = H5Dget_space(d)
   dimensions = as.list(H5Sget_simple_extent_dims(s)$size)
-  names( dimensions ) = c( "Base", "Strand", "Position", "Sample" )
+  base::names( dimensions ) = c( "Base", "Strand", "Position", "Sample" )
   datasets$DimCount = sapply( strsplit( datasets$dim, split=" x " ), length )
+  
   if( missing(dims) ){
     datasets$PosDim = sapply( strsplit( datasets$dim, split=" x " ), function(x) which( x == dimensions$Position ) )
-  }else{
-    if(missing(names)){
-      warning("'dims' was specified but 'names' was not, you have no guarantee of the order of datasets matching hte order of dimensions specified. Use at your own risk!")
-    }
+  } else {
+    if(missing(names))
+      stop("If argument 'dims' is specified, argument 'names' must be provided, too, to avoid ambiguous results.")
     datasets$PosDim = dims
-    if( sum( dims <= datasets$DimCount & dims >= 1) < nrow(datasets) ) {
+    if( sum( dims <= datasets$DimCount & dims >= 1) < nrow(datasets) ) 
       stop( "The specified dimensions 'dims' do not match the structure of the data" )
-      return(NA)
-    }
-  }
-  if( missing(range) ){
+  } # else
+  
+  if(missing(range)) {
     range = c( 1, dimensions$Position )
-  } else stopifnot(is.numeric(range), length(range)==2, diff(range)>0)
-  blocksize = min(blocksize, diff(range))
-  retsize = ceiling(diff(range)/blocksize)
+  } else {
+    stopifnot(is.numeric(range), length(range)==2, diff(range)>0)
+  }
+  
+  blocksize  = min(blocksize, diff(range))
+  retsize    = ceiling(diff(range)/blocksize)
   blockstart = seq( range[1], by = blocksize, length = retsize)
   blockend   = blockstart + blocksize - 1
   blockend[length(blockend)] = min(blockend[length(blockend)], range[2])
   stopifnot(all(blockstart>=range[1], blockend>=range[1], blockstart<=range[2], blockend<=range[2])) ## silly check, remove once code is stable
   ret = vector(mode="list", length=retsize)
-  names(ret) = paste( blockstart, blockend, sep=":" )
-  ## replace by a parallelizable apply ...
+  base::names(ret) = paste( blockstart, blockend, sep=":" )
+  
+  ## to do: replace for-loop by a parallelizable apply 
   for( b in seq(along=ret) ) {
-    cat( "Processing Block:", names(ret)[b], "\n") 
-    tmp = list()
+    cat( "Processing Block #", b, ": ", base::names(ret)[b], "\n", sep="") ## to do: remove this needless verbosity or make it non-default
+    vec = vector(mode="list", length=nrow(datasets))
+    names(vec) = datasets$name 
     for( i in seq_len(nrow(datasets)) ){
-      idx_list = vector( "list", length=datasets$DimCount[i] )
-      idx_list[[ datasets$PosDim[i] ]] = blockstart:blockend
-      tmp[[ datasets$name[i] ]] = h5read( filename, paste( group, datasets$name[i], sep="/" ), index = idx_list, bit64conversion='bit64' )
+      idx_list = vector(mode="list", length=datasets$DimCount[i] )
+      idx_list[[ datasets$PosDim[i] ]] = blockstart[b]:blockend[b]
+      vec[[i]] = h5read( filename, paste( group, datasets$name[i], sep="/" ), index = idx_list, bit64conversion='bit64' )
     }
-    ret[[b]] = FUN( tmp, ... )
+    ret[[b]] = FUN(vec, ... )
   }
   return( ret )
 }
