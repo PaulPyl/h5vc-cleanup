@@ -3,8 +3,7 @@
 \alias{h5vc}
 \docType{package}
 \title{
-What the package does (short line)
-~~ package title ~~
+Genomic variant calling based on base tallies in HDF5 data sets
 }
 \description{
 More about what it does (maybe more than one line)
@@ -22,21 +21,19 @@ License: \tab What license is it under?\cr
 ~~ functions ~~
 }
 \author{
-Who wrote it
-
-Maintainer: Who to complain to <yourfault@somewhere.net>
-~~ The author and/or maintainer of the package ~~
+Paul Pyl
+Maintainer: Paul Pyl pyl@embl.de
 }
+
 \references{
 ~~ Literature or other references for background information ~~
 }
-~~ Optionally other standard keywords, one per line, from file KEYWORDS in ~~
-~~ the R documentation directory ~~
-\keyword{ package }
+
 \seealso{
 ~~ Optional links to other man pages, e.g. ~~
 ~~ \code{\link[<pkg>:<pkg>-package]{<pkg>}} ~~
 }
+
 \examples{
-~~ simple examples of the most important functions ~~
+ #  simple examples of the most important functions 
 }
