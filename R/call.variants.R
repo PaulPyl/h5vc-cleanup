@@ -28,10 +28,10 @@ callVariants <- function( data, sampledata, cl = vcConfParams() ){
       print( sampledata )
       stop()
     }else{
-      caseCounts = data$Counts[cl$bases,,,case_column]
-      controlCounts = data$Counts[cl$bases,,,control_column]
-      caseCoverage = data$Coverages[,,case_column]
-      controlCoverage = data$Coverages[,,control_column]
+      caseCounts = data$Counts[cl$bases,case_column,,]
+      controlCounts = data$Counts[cl$bases,control_column,,]
+      caseCoverage = data$Coverages[case_column,,]
+      controlCoverage = data$Coverages[control_column,,]
       
       cov_filter <- caseCoverage[1,] >= cl$minStrandCov &
         caseCoverage[1,] <= cl$maxStrandCov &
