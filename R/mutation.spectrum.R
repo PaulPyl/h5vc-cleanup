@@ -12,7 +12,7 @@ mutationSpectrum <- function( data, sampledata ){
     dimnames = list( sampledata$Sample, allowedEvents ) # rownames are sample ids, colnames are mutations
     )
   for( i in 1:nrow( sampledata ) ){
-    tmp = counts[5:8,,,sampledata$Column[i]] #only central seq-cycle bin
+    tmp = counts[5:8,sampledata$Column[i],,] #only central seq-cycle bin
     tmp = tmp[,1,] + tmp[,2,]
     for( j in 1:ncol(tmp)){
       if(sum(tmp[,j]) > 0){

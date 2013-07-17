@@ -1,29 +1,19 @@
-library(rhdf5)
 library(h5vc)
 
-tallyFile = "example.tally.repack.hfs5"
-
-file_content = h5ls(tallyFile)
-file_content
-
-getSampleData(tallyFile, "/ExampleStudy/22")
-getSampleData(tallyFile, "/ExampleStudy/16")
-
-library(rhdf5)
-library(h5vc)
+tallyFile = "example.tally.hfs5"
 
 sampledata = getSampleData(
   tallyFile,
   "/ExampleStudy/16"
   )
 
-variantSites <- h5mdapply(
+variantSites <- h5dapply(
   filename = tallyFile,
   group = "/ExampleStudy/16",
   blocksize = 50000,
   range = c(29900000,30000000),
   names = c("Coverages", "Counts"),
-  dims = c(2,3),
+  dims = c(3,4),
   FUN = callVariants,
   sampledata
   )
@@ -43,7 +33,7 @@ position = variantPositions$PT8PrimaryDNA[1]
 
 windowsize = 100
 
-data = h5mdapply( filename = tallyFile, group = "/ExampleStudy/16", blocksize = 50000, names = c("Coverages", "Counts"), dims = c(2,3), range = c(position - windowsize, position + windowsize) )
+data = h5dapply( filename = tallyFile, group = "/ExampleStudy/16", blocksize = 50000, names = c("Coverages", "Counts"), dims = c(3,4), range = c(position - windowsize, position + windowsize) )
 
 png("test.pt8.png", 1200, 1200)
 mismatchPlot( data[[1]], sampledata, sampledata$Sample[ sampledata$Patient == "Patient8" ], windowsize, position )
@@ -59,7 +49,7 @@ position = variantPositions$PT5PrimaryDNA[1]
 
 windowsize = 100
 
-data = h5mdapply( filename = tallyFile, group = "/ExampleStudy/16", blocksize = 50000, names = c("Coverages", "Counts"), dims = c(2,3), range = c(position - windowsize, position + windowsize) )
+data = h5dapply( filename = tallyFile, group = "/ExampleStudy/16", blocksize = 50000, names = c("Coverages", "Counts"), dims = c(3,4), range = c(position - windowsize, position + windowsize) )
 
 png("test.pt5.png", 1200, 1200)
 mismatchPlot( data[[1]], sampledata, sampledata$Sample[ sampledata$Patient == "Patient5" ], windowsize, position )
@@ -68,7 +58,7 @@ dev.off()
 position = variantPositions$PT5PrimaryDNA[1]
 windowsize = 30
 
-data = h5mdapply( tallyFile, "/ExampleStudy/16", 50000, range = c(position - windowsize, position + windowsize) )
+data = h5dapply( tallyFile, "/ExampleStudy/16", 50000, range = c(position - windowsize, position + windowsize) )
 
 png("test.pt5.small.png", 800, 600)
 mismatchPlot(
@@ -85,13 +75,13 @@ library(reshape)
 plotTheme = theme( axis.text.x  = element_text(angle=45, vjust=0.5, size=10))
 
 #mutation spectra
-mutationSpectra <- h5mdapply(
+mutationSpectra <- h5dapply(
   filename = tallyFile,
   group = "/ExampleStudy/16",
   blocksize = 100000,
   range = c(29000000,30000000),
   names = c("Reference", "Counts"),
-  dims = c(1,3),
+  dims = c(1,4),
   FUN = mutationSpectrum,
   sampledata
   )

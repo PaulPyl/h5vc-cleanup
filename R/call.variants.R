@@ -17,8 +17,8 @@ vcConfParams <- function(
 
 callVariants <- function( data, sampledata, cl = vcConfParams() ){
 
-  cases    = which( sampledata$Type == "Case" )
-    
+  cases = which( sampledata$Type == "Case" )
+  names(cases) <- sampledata$Sample[cases]
   lapply(cases, function(i) {
     case_column    = sampledata$Column[i]
     control_column = with(sampledata, Column[ (Patient == Patient[i]) & (Type == "Control") ])

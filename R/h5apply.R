@@ -19,7 +19,7 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
   d = H5Dopen(g, "Counts")
   s = H5Dget_space(d)
   dimensions = as.list(H5Sget_simple_extent_dims(s)$size)
-  base::names( dimensions ) = c( "Base", "Strand", "Position", "Sample" )
+  base::names( dimensions ) = c( "Base", "Sample", "Strand", "Position" )
   datasets$DimCount = sapply( strsplit( datasets$dim, split=" x " ), length )
   
   if( missing(dims) ){
