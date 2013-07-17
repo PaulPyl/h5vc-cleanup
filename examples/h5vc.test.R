@@ -70,8 +70,6 @@ mismatchPlot(
   )
 dev.off()
 
-library(ggplot2)
-library(reshape)
 plotTheme = theme( axis.text.x  = element_text(angle=45, vjust=0.5, size=10))
 
 #mutation spectra
