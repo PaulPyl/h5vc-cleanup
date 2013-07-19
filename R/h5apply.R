@@ -14,7 +14,7 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
     datasets = datasets[ name_order, ]
   }
   
-  f = H5Fopen(filename)  ## to do: should these also be closed in the end?
+  f = H5Fopen(filename)
   g = H5Gopen(f, group )
   d = H5Dopen(g, "Counts")
   s = H5Dget_space(d)
@@ -57,7 +57,9 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
       idx_list[[ datasets$PosDim[i] ]] = blockstart[b]:blockend[b]
       vec[[i]] = h5read( filename, paste( group, datasets$name[i], sep="/" ), index = idx_list, bit64conversion='bit64' )
     }
+    vec$h5dapplyInfo <- list( Blockstart = blockstart, Blockend = blockend, datasets = datasets )
     ret[[b]] = FUN(vec, ... )
   }
+  H5Fclose(f)
   return( ret )
 }
