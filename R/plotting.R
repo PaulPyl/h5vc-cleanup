@@ -41,8 +41,9 @@ mismatchPlot <- function( data, sampledata, samples, windowsize, position ){
     geom_hline( aes( yintercept = 0 ), colour = "#555555" ) +
     geom_vline( aes( xintercept = 0:1 ), colour = "#555555" ) +
     scale_x_continuous(
-         breaks = c( seq( -1*windowsize, -10, 10 ), 0, seq( 10, windowsize, 10 ) ),
-         labels = paste( c( seq( -1*windowsize, -10, 10 ), position, seq( 10, windowsize, 10 ) ) )
-         ) +
-    facet_wrap( ~ Sample, ncol = 1 )
+      breaks = c( seq( -1*windowsize, -10, 10 ), 0, seq( 10, windowsize, 10 ) ),
+      labels = paste( c( seq( -1*windowsize, -10, 10 ), position, seq( 10, windowsize, 10 ) ) )
+      ) +
+    facet_wrap( ~ Sample, ncol = 1 ) +
+    theme(axis.text.x  = element_text(angle=45, vjust=0.5, size = 12), legend.position = "top")
 }

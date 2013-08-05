@@ -49,6 +49,6 @@ callVariants <- function( data, sampledata, cl = vcConfParams() ){
         rep( cov_filter, dim(count_filter)[1] ),
         nrow = dim(count_filter)[1], byrow=TRUE ) & count_filter
 
-    which(colSums( combined_filter ) > 0)
+    which(colSums( combined_filter ) > 0) + data$h5dapplyInfo$Blockstart
   })
 }
