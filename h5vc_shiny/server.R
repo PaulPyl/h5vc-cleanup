@@ -6,13 +6,13 @@ shinyServer(function(input, output) {
     }
     data <- h5dapply(
       tallyFile,
-      input$group,
+      paste( input$base, input$chrom, sep = "/" ),
       names = c("Counts","Coverages"),
       blocksize = 3*input$windowsize,
       range = c( input$position - input$windowsize, input$position + input$windowsize ) )
     sampledata = getSampleData(
       tallyFile,
-      input$group
+      paste( input$base, input$chrom, sep = "/" )
       )
     p <- mismatchPlot(
       data = data[[1]],
@@ -26,7 +26,7 @@ shinyServer(function(input, output) {
   output$patientSelect <- renderUI({
     sampledata = getSampleData(
       tallyFile,
-      input$group
+      paste( input$base, input$chrom, sep = "/" )
       )
     patients <- unique( sampledata$Patient )
     checkboxGroupInput("patients", "Choose Patients", patients)

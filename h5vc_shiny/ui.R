@@ -1,4 +1,5 @@
-groups = subset( h5ls(tallyFile), otype == "H5I_DATASET" & name == "Counts" )$group
+base = subset( h5ls(tallyFile), otype == "H5I_GROUP" & group == "/" )$name
+chroms = subset( h5ls(tallyFile), otype == "H5I_GROUP" & group == base )$name
 
 library(shiny)
 shinyUI(pageWithSidebar(
@@ -7,10 +8,10 @@ shinyUI(pageWithSidebar(
     sliderInput("windowsize", 
                 "Windowsize:", 
                 min = 10,
-                max = 1000, 
+                max = 300, 
                 value = 50),
-    selectInput("group", "Choose a Group:", 
-                choices = groups),
+    selectInput("chrom", "Chromosome:", 
+                choices = chroms),
 
     numericInput("position", "Position to plot:", 30000000),
     uiOutput("patientSelect")
