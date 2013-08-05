@@ -36,11 +36,11 @@ windowsize = 100
 data = h5dapply( filename = tallyFile, group = "/ExampleStudy/16", blocksize = 50000, names = c("Coverages", "Counts"), dims = c(3,4), range = c(position - windowsize, position + windowsize) )
 
 png("test.pt8.png", 1200, 1200)
-mismatchPlot( data[[1]], sampledata, sampledata$Sample[ sampledata$Patient == "Patient8" ], windowsize, position )
+print(mismatchPlot( data[[1]], sampledata, sampledata$Sample[ sampledata$Patient == "Patient8" ], windowsize, position ))
 dev.off()
 
 png("test.pt8.small.png", 800, 600)
-mismatchPlot( data[[1]], sampledata, sampledata$Sample[ sampledata$Patient == "Patient8" ], windowsize, position )
+print(mismatchPlot( data[[1]], sampledata, sampledata$Sample[ sampledata$Patient == "Patient8" ], windowsize, position ))
 dev.off()
 
 
@@ -52,7 +52,7 @@ windowsize = 100
 data = h5dapply( filename = tallyFile, group = "/ExampleStudy/16", blocksize = 50000, names = c("Coverages", "Counts"), dims = c(3,4), range = c(position - windowsize, position + windowsize) )
 
 png("test.pt5.png", 1200, 1200)
-mismatchPlot( data[[1]], sampledata, sampledata$Sample[ sampledata$Patient == "Patient5" ], windowsize, position )
+print(mismatchPlot( data[[1]], sampledata, sampledata$Sample[ sampledata$Patient == "Patient5" ], windowsize, position ))
 dev.off()
 
 position = variantPositions$PT5PrimaryDNA[1]
@@ -61,12 +61,14 @@ windowsize = 30
 data = h5dapply( tallyFile, "/ExampleStudy/16", 50000, range = c(position - windowsize, position + windowsize) )
 
 png("test.pt5.small.png", 800, 600)
-mismatchPlot(
-  data = data[[1]],
-  sampledata,
-  samples = sampledata$Sample[ sampledata$Patient == "Patient5" ],
-  windowsize,
-  position
+print(
+  mismatchPlot(
+    data = data[[1]],
+    sampledata,
+    samples = sampledata$Sample[ sampledata$Patient == "Patient5" ],
+    windowsize,
+    position
+    )
   )
 dev.off()
 
@@ -88,11 +90,12 @@ plotData = melt( mutationSpectra )
 colnames( plotData ) <- c( "Sample", "Mutation", "Count", "Bin" )
 plotData$Bin = formatGenomicPosition( plotData$Bin )
 png( "mutation.spectra.test.png", 800, 600 )
-ggplot(
-  data = plotData,
-  aes( x = Mutation, y = Count, fill = Mutation )
-  ) +
-  geom_bar( stat = "identity" ) + facet_grid( Bin ~ Sample ) + plotTheme
+print(
+  ggplot(
+    data = plotData,
+    aes( x = Mutation, y = Count, fill = Mutation ) ) +
+    geom_bar( stat = "identity" ) + facet_grid( Bin ~ Sample ) + plotTheme
+  )
 dev.off()
 
 plotData = melt( lapply( mutationSpectra, function(ms) ms / rowSums(ms)) )
@@ -100,9 +103,10 @@ colnames( plotData ) <- c( "Sample", "Mutation", "Count", "Bin" )
 plotData$Bin = formatGenomicPosition( plotData$Bin )
 
 png( "mutation.spectra.test.normalized.png", 800, 600 )
-ggplot(
-  data = plotData,
-  aes( x = Mutation, y = Count, fill = Mutation )
-  ) +
-  geom_bar( stat = "identity" ) + facet_grid( Bin ~ Sample ) + plotTheme
+print(
+  ggplot(
+    data = plotData,
+    aes( x = Mutation, y = Count, fill = Mutation ) ) +
+    geom_bar( stat = "identity" ) + facet_grid( Bin ~ Sample ) + plotTheme
+  )
 dev.off()
