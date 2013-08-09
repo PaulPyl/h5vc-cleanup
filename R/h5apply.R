@@ -1,5 +1,5 @@
 # 'names', 'dims' 'range' need to come after '...' since they can be missing.
-h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range) {
+h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, verbose = FALSE) {
   itemlist = h5ls( filename )
   itemlist = itemlist[grep( group, itemlist$group ), ]
   datasets = subset( itemlist, group == group & otype == "H5I_DATASET" )
@@ -44,22 +44,25 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
   blockend   = blockstart + blocksize - 1
   blockend[length(blockend)] = min(blockend[length(blockend)], range[2])
   stopifnot(all(blockstart>=range[1], blockend>=range[1], blockstart<=range[2], blockend<=range[2])) ## silly check, remove once code is stable
-  ret = vector(mode="list", length=retsize)
-  base::names(ret) = paste( blockstart, blockend, sep=":" )
-  
-  ## to do: replace for-loop by a parallelizable apply 
-  for( b in seq(along=ret) ) {
-    cat( "Processing Block #", b, ": ", base::names(ret)[b], "\n", sep="") ## to do: remove this needless verbosity or make it non-default
-    vec = vector(mode="list", length=nrow(datasets))
-    names(vec) = datasets$name 
-    for( i in seq_len(nrow(datasets)) ){
-      idx_list = vector(mode="list", length=datasets$DimCount[i] )
-      idx_list[[ datasets$PosDim[i] ]] = blockstart[b]:blockend[b]
-      vec[[i]] = h5read( filename, paste( group, datasets$name[i], sep="/" ), index = idx_list, bit64conversion='bit64' )
+
+  blocks = paste( blockstart, blockend, sep=":" )
+  ret = lapply(
+    seq(along=blocks),
+    function( b ){
+      if(verbose)
+        cat( "Processing Block #", b, ": ", blocks[b], "\n", sep="")
+      vec = vector(mode="list", length=nrow(datasets))
+      names(vec) = datasets$name 
+      for( i in seq_len(nrow(datasets)) ){
+        idx_list = vector(mode="list", length=datasets$DimCount[i] )
+        idx_list[[ datasets$PosDim[i] ]] = blockstart[b]:blockend[b]
+        vec[[i]] = h5read( filename, paste( group, datasets$name[i], sep="/" ), index = idx_list, bit64conversion='bit64' )
+      }
+      vec$h5dapplyInfo <- list( Blockstart = blockstart[b], Blockend = blockend[b], datasets = datasets )
+      FUN(vec, ... )
     }
-    vec$h5dapplyInfo <- list( Blockstart = blockstart, Blockend = blockend, datasets = datasets )
-    ret[[b]] = FUN(vec, ... )
-  }
+    )
+  base::names(ret) = blocks
   H5Fclose(f)
   return( ret )
 }
