@@ -46,19 +46,23 @@ callVariantsPairedSimple <- function( data, sampledata, cl = vcConfParams() ){
     controlCoverage = data$Coverages[control_column,,]
       
     cov_filter = (caseCoverage[1,] >= cl$minStrandCov &
-        caseCoverage[1,] <= cl$maxStrandCov &
-        caseCoverage[2,] >= cl$minStrandCov &
-        caseCoverage[2,] <= cl$maxStrandCov)
+                  caseCoverage[1,] <= cl$maxStrandCov &
+                  caseCoverage[2,] >= cl$minStrandCov &
+                  caseCoverage[2,] <= cl$maxStrandCov &
+                  controlCoverage[1,] >= cl$minStrandCov &
+                  controlCoverage[1,] <= cl$maxStrandCov &
+                  controlCoverage[2,] >= cl$minStrandCov &
+                  controlCoverage[2,] <= cl$maxStrandCov)
       
     count_filter = (caseCounts[,1,] >= cl$minStrandAltSupport &
-        caseCounts[,2,] >= cl$minStrandAltSupport &
-        controlCounts[,1,] <= cl$maxStrandAltSupportControl &
-        controlCounts[,2,] <= cl$maxStrandAltSupportControl)
+                    caseCounts[,2,] >= cl$minStrandAltSupport &
+                    controlCounts[,1,] <= cl$maxStrandAltSupportControl &
+                    controlCounts[,2,] <= cl$maxStrandAltSupportControl)
       
     combined_filter = matrix(
-        rep( cov_filter, dim(count_filter)[1] ),
-        nrow = dim(count_filter)[1], byrow=TRUE ) & count_filter
-
+      rep( cov_filter, dim(count_filter)[1] ),
+      nrow = dim(count_filter)[1], byrow=TRUE ) & count_filter
+    
     varpos = which(colSums( combined_filter ) > 0)
     if( cl$returnDataPoints ){
       return( list(
