@@ -15,7 +15,7 @@ mismatchPlot <- function( data, sampledata, samples, windowsize, position ){
   counts = subset(counts, Base %in% 1:8)
   plot_bases <- c( "A_lq", "C_lq", "G_lq", "T_lq", "A", "C", "G", "T" )
   counts$Base = plot_bases[counts$Base]
-  counts$Base = factor( counts$Base, levels = c("A_lq", "C_lq", "G_lq", "T_lq", "A", "C", "G", "T") )
+  counts$Base = factor( counts$Base, levels = c("A", "C", "G", "T", "A_lq", "C_lq", "G_lq", "T_lq") )
   cvg$Position = cvg$Position - windowsize
   counts$Position = counts$Position - windowsize
   #calculate the stacking
@@ -37,7 +37,7 @@ mismatchPlot <- function( data, sampledata, samples, windowsize, position ){
   ggplot( cvg ) +
     geom_rect(data = cvg, aes(xmin=Position, xmax=Position +1, ymax=Coverage, ymin = 0), fill="#C5C5C5") +
     geom_rect( data = counts, aes( xmin=Position, xmax=Position +1, ymin = Bottom, ymax=Count, fill = Base ) ) +
-    scale_fill_manual( breaks = c("A_lq", "C_lq", "G_lq", "T_lq", "A", "C", "G", "T"), values = c("#75D575", "#D57575", "#7575D5", "#D5D575", "#15D515", "#D51515", "#1515D5", "#D5D515") ) +
+    scale_fill_manual( breaks = c("A_lq", "C_lq", "G_lq", "T_lq", "A", "C", "G", "T"), values = c("#15D515", "#D51515", "#1515D5", "#D5D515", "#75D575", "#D57575", "#7575D5", "#D5D575") ) +
     geom_hline( aes( yintercept = 0 ), colour = "#555555" ) +
     geom_vline( aes( xintercept = 0:1 ), colour = "#555555" ) +
     scale_x_continuous(

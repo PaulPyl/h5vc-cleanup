@@ -58,7 +58,7 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
         idx_list[[ datasets$PosDim[i] ]] = blockstart[b]:blockend[b]
         vec[[i]] = h5read( filename, paste( group, datasets$name[i], sep="/" ), index = idx_list, bit64conversion='bit64' )
       }
-      vec$h5dapplyInfo <- list( Blockstart = blockstart[b], Blockend = blockend[b], datasets = datasets )
+      vec$h5dapplyInfo <- list( Blockstart = blockstart[b], Blockend = blockend[b], Datasets = datasets, Group = group )
       FUN(vec, ... )
     }
     )

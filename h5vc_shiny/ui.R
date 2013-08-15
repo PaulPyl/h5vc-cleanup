@@ -12,18 +12,25 @@ shinyUI(
                   value = 50),
 
       selectInput("study", "Study:", choices = studies),
-      uiOutput("chromSelect"),
-      uiOutput("positionSelect"),
-      uiOutput("patientSelect"),
-      uiOutput("variantSelect"),
+      conditionalPanel(
+        condition = "input.study != null",
+        uiOutput("chromSelect"),
+        conditionalPanel(
+          condition = "input.chrom != null",
+          uiOutput("positionSelect"),
+          uiOutput("patientSelect"),
+          uiOutput("variantSelect"),
+          actionButton("nextVar",">>")
+          )
+        ),
       submitButton("Update Plot"),
-      
       verbatimTextOutput("variantInfo")
       ),
     mainPanel(
       tabsetPanel(
         tabPanel( "Mismatch Plot", plotOutput("mmPlot", height="800px") ),
-        tabPanel( "Variant Calls", tableOutput("varTable") )
+        tabPanel( "Variant Calls", tableOutput("varTable") ),
+        tabPanel( "Variant Locations", tableOutput("locTable") )
       ))
   )
 )
