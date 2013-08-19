@@ -105,30 +105,35 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
     }
     
     caseCounts      = data$Counts[cl$bases,case_column,,]
-    controlCounts   = data$Counts[1:4,control_column,,] + data$Counts[5:8,control_column,,] + data$Counts[9:12,control_column,,] #sum up all msimatches, also the bad ones
+    controlCounts   = data$Counts[1:4,control_column,,] + data$Counts[5:8,control_column,,] + data$Counts[9:12,control_column,,] #sum up all mismatches, also the low quality ones
     caseCoverage    = data$Coverages[case_column,,]
     controlCoverage = data$Coverages[control_column,,]
         
     cov_filter = (caseCoverage[1,] >= cl$minStrandCov &
-        caseCoverage[1,] <= cl$maxStrandCov &
-        caseCoverage[2,] >= cl$minStrandCov &
-        caseCoverage[2,] <= cl$maxStrandCov)
+                  caseCoverage[1,] <= cl$maxStrandCov &
+                  caseCoverage[2,] >= cl$minStrandCov &
+                  caseCoverage[2,] <= cl$maxStrandCov &
+                  controlCoverage[1,] >= cl$minStrandCov &
+                  controlCoverage[1,] <= cl$maxStrandCov &
+                  controlCoverage[2,] >= cl$minStrandCov &
+                  controlCoverage[2,] <= cl$maxStrandCov)
       
     count_filter = (caseCounts[,1,] >= cl$minStrandAltSupport &
-        caseCounts[,2,] >= cl$minStrandAltSupport &
-        controlCounts[,1,] <= cl$maxStrandAltSupportControl &
-        controlCounts[,2,] <= cl$maxStrandAltSupportControl)
+                    caseCounts[,2,] >= cl$minStrandAltSupport &
+                    controlCounts[,1,] <= cl$maxStrandAltSupportControl &
+                    controlCounts[,2,] <= cl$maxStrandAltSupportControl)
       
     combined_filter = matrix(
-        rep( cov_filter, dim(count_filter)[1] ),
-        nrow = dim(count_filter)[1], byrow=TRUE ) & count_filter #& mmp > cl$mmfCutOff
+      rep( cov_filter, dim(count_filter)[1] ),
+      nrow = dim(count_filter)[1], byrow=TRUE ) & count_filter #& mmp > cl$mmfCutOff
     
     varpos = which(colSums( combined_filter ) > 0)
     if( cl$returnDataPoints ){
       if( length(varpos) > 0 ){
-        idxs = unlist( apply( combined_filter[, varpos, drop = FALSE], 2, function(x) which(x) ) )
-        alt_alleles = apply( combined_filter[, varpos, drop = FALSE], 2, function(x) bases[which(x)] ) #ToDo: depend on idxs
+        idxs = lapply( varpos, function(j) which(combined_filter[,j]) )
+        alt_alleles = lapply(idxs, function(j) bases[j])
         gr_pos = unlist(sapply( seq( along = idxs ), function( j ) rep(varpos[j], length(idxs[[j]]))))
+        idxs = unlist(idxs)
         gr_aa = unlist(alt_alleles)
         gr_mmf_case = sapply( seq(along = gr_pos), function( j ) caseCounts[idxs[j],1,gr_pos[j]] )
         gr_mmr_case = sapply( seq(along = gr_pos), function( j ) caseCounts[idxs[j],2,gr_pos[j]] )
@@ -141,10 +146,11 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
         ret = GRanges(
           strsplit( data$h5dapplyInfo$Group, split="/")[[1]][3],
           ranges = IRanges(
-            start = as.vector(gr_pos + data$h5dapplyInfo$Blockstart),
+            start = as.vector(gr_pos + data$h5dapplyInfo$Blockstart - 1),
             width = 1
             ),
           altAllele = gr_aa,
+#          refAllele = bases[ data$Reference[gr_pos] + 1 ],
           caseCountFwd = gr_mmf_case,
           caseCountRev = gr_mmr_case,
           caseCoverageFwd = gr_cf_case,
@@ -168,7 +174,6 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
     }
   })
 }
-
 
 strandedMMFs <- function( data, sampledata ){
   controls = which( sampledata$Type == "Control" )
