@@ -82,32 +82,35 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
 
   cases = which( sampledata$Type == "Case" )
   controls = which( sampledata$Type == "Control" )
-
+  stopifnot(length(cases)>0, length(controls)>0)
+  
   ## Background Error Estimates
-  controlCounts = data$Counts[1:4,sampledata$Column[controls],,] + data$Counts[5:8,sampledata$Column[controls],,] + data$Counts[9:12,sampledata$Column[controls],,]
-  controlCoverages = data$Coverages[sampledata$Column[controls],,]
+  cc = sampledata$Column[controls]
+  controlCounts = data$Counts[1:4,cc,,] + data$Counts[5:8,cc,,] + data$Counts[9:12,cc,,]
+  controlCoverages = data$Coverages[cc,,]
   mismatchFrequencies = colSums(colSums( controlCounts )) / colSums(controlCoverages)
   
-  names(cases) <- sampledata$Sample[cases]
+  names(cases) = sampledata$Sample[cases]
   ret = lapply(seq(along=cases), function(i) {
-    case_column    = sampledata$Column[cases[i]]
-    if( "SampleGroup" %in% colnames(sampledata) ){
-      control_column = with(sampledata, Column[ (SampleGroup == SampleGroup[cases[i]]) & (Type == "Control") ])
+    caseColumn    = sampledata$Column[cases[i]]
+    controlColumn = if( "SampleGroup" %in% colnames(sampledata) ){
+      with(sampledata, Column[ (SampleGroup == SampleGroup[cases[i]]) & (Type == "Control") ])
     }else{
-      control_column = with(sampledata, Column[ (Patient == Patient[cases[i]]) & (Type == "Control") ])
+      with(sampledata, Column[ (Patient == Patient[cases[i]]) & (Type == "Control") ])
     }
         
-    if( length(control_column) != 1 ){
-      msg = paste("Number of 'Control' samples for patient", sampledata$Patient[cases[i]], "is", length(control_column) )
+    if( length(controlColumn) != 1 ){
+      msg = paste("Number of 'Control' samples for patient", sampledata$Patient[cases[i]], "is", length(controlColumn) )
       con = textConnection("tmpstr", open="w"); tmpstr=""; sink(con); print(sampledata); sink()
       msg = paste(msg, "'sampledata' is:", paste(tmpstr, collapse="\n"), sep="\n") 
       stop(msg)
     }
     
-    caseCounts      = data$Counts[cl$bases,case_column,,]
-    controlCounts   = data$Counts[1:4,control_column,,] + data$Counts[5:8,control_column,,] + data$Counts[9:12,control_column,,] #sum up all mismatches, also the low quality ones
-    caseCoverage    = data$Coverages[case_column,,]
-    controlCoverage = data$Coverages[control_column,,]
+    caseCounts      = data$Counts[cl$bases,caseColumn,,]
+    ## sum up all mismatches, also the low quality ones
+    controlCounts   = data$Counts[1:4,controlColumn,,] + data$Counts[5:8,controlColumn,,] + data$Counts[9:12,controlColumn,,] 
+    caseCoverage    = data$Coverages[caseColumn,,]
+    controlCoverage = data$Coverages[controlColumn,,]
         
     cov_filter = (caseCoverage[1,] >= cl$minStrandCov &
                   caseCoverage[1,] <= cl$maxStrandCov &

@@ -1,6 +1,4 @@
 mismatchPlot <- function( data, sampledata, samples, windowsize, position ){
-  require( ggplot2 )
-  require( reshape )
   sample_columns = sapply( samples, function(x) sampledata$Column[ sampledata$Sample == x ] )
   cvg = melt( data$Coverages[ sample_columns,, ] ) 
   colnames(cvg) <- c("Sample", "Strand", "Position", "Coverage")
