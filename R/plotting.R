@@ -1,22 +1,29 @@
-mismatchPlot <- function( data, sampledata, samples, windowsize, position ){
-  sample_columns = sapply( samples, function(x) sampledata$Column[ sampledata$Sample == x ] )
-  cvg = melt( data$Coverages[ sample_columns,, ] ) 
-  colnames(cvg) <- c("Sample", "Strand", "Position", "Coverage")
+mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsize, position ){
+  sampleColumns = sampledata$Column[ match(samples, sampledata$Sample) ]
+  stopifnot(length(sampleColumns)>0, !any(is.na(sampleColumns)))
+  stopifnot(is.numeric(windowsize), length(windowsize)==1,
+            is.numeric(position),   length(position)==1)
+            
+  cvg = melt( data$Coverages[ sampleColumns,, ] ) 
+  colnames(cvg) = c("Sample", "Strand", "Position", "Coverage")
   cvg$Sample = samples[ cvg$Sample ]
-  cvg$Coverage[cvg$Strand == 2] <- -1*cvg$Coverage[cvg$Strand == 2]
-  counts = melt( data$Counts[ ,sample_columns,, ] )
-  colnames(counts) <- c("Base", "Sample", "Strand", "Position", "Count")
+  cvg$Coverage[cvg$Strand == 2] = -cvg$Coverage[cvg$Strand == 2]
+  
+  counts = melt( data$Counts[ ,sampleColumns,, ] )
+  colnames(counts) = c("Base", "Sample", "Strand", "Position", "Count")
   counts$Sample = samples[ counts$Sample ]
   for( i in 1:4 ){
     counts$Count[ counts$Base == i ] = counts$Count[ counts$Base == i ] + counts$Count[ counts$Base == i + 8 ]
   }
   counts = subset(counts, Base %in% 1:8)
-  plot_bases <- c( "A_lq", "C_lq", "G_lq", "T_lq", "A", "C", "G", "T" )
+  
+  plot_bases = c( "A_lq", "C_lq", "G_lq", "T_lq", "A", "C", "G", "T" )
   counts$Base = plot_bases[counts$Base]
   counts$Base = factor( counts$Base, levels = c("A", "C", "G", "T", "A_lq", "C_lq", "G_lq", "T_lq") )
   cvg$Position = cvg$Position - windowsize
   counts$Position = counts$Position - windowsize
-  #calculate the stacking
+  
+  ## calculate the stacking
   counts$Bottom = 0
   tmp = rep(0, 2*windowsize )
   for( sample in unique( counts$Sample ) ){
