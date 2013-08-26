@@ -4,13 +4,12 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
   stopifnot(is.numeric(windowsize), length(windowsize)==1,
             is.numeric(position),   length(position)==1)
             
-  cvg = melt( data$Coverages[ sampleColumns,, ] ) 
+  cvg = melt( data$Coverages[ sampleColumns,,,drop=FALSE ] ) 
   colnames(cvg) = c("Sample", "Strand", "Position", "Coverage")
   cvg$Sample = samples[ cvg$Sample ]
-  cvg$Coverage[cvg$Strand == 2] = -cvg$Coverage[cvg$Strand == 2]
-  
-  counts = melt( data$Counts[ ,sampleColumns,, ] )
-  colnames(counts) = c("Base", "Sample", "Strand", "Position", "Count")
+  cvg$Coverage[cvg$Strand == 2] <- -cvg$Coverage[cvg$Strand == 2]
+  counts = melt( data$Counts[ ,sample_columns,,,drop=FALSE ] )
+  colnames(counts) <- c("Base", "Sample", "Strand", "Position", "Count")
   counts$Sample = samples[ counts$Sample ]
   for( i in 1:4 ){
     counts$Count[ counts$Base == i ] = counts$Count[ counts$Base == i ] + counts$Count[ counts$Base == i + 8 ]
