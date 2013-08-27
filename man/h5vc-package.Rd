@@ -3,18 +3,19 @@
 \alias{h5vc}
 \docType{package}
 \title{
-Genomic variant calling based on base tallies in HDF5 data sets
+Managing alignment tallies using a hdf5 backend
 }
 \description{
-More about what it does (maybe more than one line)
-~~ A concise (1-5 lines) description of the package ~~
+  This package contains functions to interact with tally data from NGS
+  experiments that is stored in HDF5 files. For detail see the webpage
+  at http://www.ebi.ac.uk/~pyl/h5vc.
 }
 \details{
 \tabular{ll}{
 Package: \tab h5vc\cr
 Type: \tab Package\cr
-Version: \tab 1.0\cr
-Date: \tab 2013-05-21\cr
+Version: \tab 0.0.6\cr
+Date: \tab 2013-08-27\cr
 License: \tab What license is it under?\cr
 }
 ~~ An overview of how to use the package, including the most important ~~

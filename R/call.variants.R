@@ -152,7 +152,7 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
             width = 1
             ),
           altAllele = gr_aa,
-#          refAllele = bases[ data$Reference[gr_pos] + 1 ],
+          refAllele = bases[ data$Reference[gr_pos] + 1 ],
           caseCountFwd = gr_mmf_case,
           caseCountRev = gr_mmr_case,
           caseCoverageFwd = gr_cf_case,
@@ -163,8 +163,8 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
           controlCoverageRev = gr_cr_cont,
           mismatchFrequencyFwd = mismatchFrequencies[1, gr_pos],
           mismatchFrequencyRev = mismatchFrequencies[2, gr_pos],
-          pValueFwd = sapply( seq(along=gr_pos), function( j ) binom.test( caseCounts[idxs[j],1,gr_pos[j]], caseCoverage[1,gr_pos[j]], p = mismatchFrequencies[1,gr_pos[j]] )$p.value ),
-          pValueRev = sapply( seq(along=gr_pos), function( j ) binom.test( caseCounts[idxs[j],2,gr_pos[j]], caseCoverage[2,gr_pos[j]], p = mismatchFrequencies[2,gr_pos[j]] )$p.value ),
+          pValueFwd = sapply( seq(along=gr_pos), function( j ) binom.test( caseCounts[idxs[j],1,gr_pos[j]], caseCoverage[1,gr_pos[j]], p = mismatchFrequencies[1,gr_pos[j]], alternative = "greater" )$p.value ),
+          pValueRev = sapply( seq(along=gr_pos), function( j ) binom.test( caseCounts[idxs[j],2,gr_pos[j]], caseCoverage[2,gr_pos[j]], p = mismatchFrequencies[2,gr_pos[j]], alternative = "greater" )$p.value ),
           caseSample = names(cases)[i]
           )
         return(ret)
