@@ -8,7 +8,7 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
   colnames(cvg) = c("Sample", "Strand", "Position", "Coverage")
   cvg$Sample = samples[ cvg$Sample ]
   cvg$Coverage[cvg$Strand == 2] <- -cvg$Coverage[cvg$Strand == 2]
-  counts = melt( data$Counts[ ,sample_columns,,,drop=FALSE ] )
+  counts = melt( data$Counts[ ,sampleColumns,,,drop=FALSE ] )
   colnames(counts) <- c("Base", "Sample", "Strand", "Position", "Count")
   counts$Sample = samples[ counts$Sample ]
   for( i in 1:4 ){
