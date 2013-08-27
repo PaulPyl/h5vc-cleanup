@@ -12,6 +12,6 @@ binnedCoverage <- function( data, sampledata ){
       stop(msg)
     }
     
-    return( c( Control = sum( data$Coverages[control_column,,], Case = data$Coverages[case_column,,] ) ) )      
+    return( c( Control = data$Coverages[control_column,,], Case = data$Coverages[case_column,,] ) )
   })
 }

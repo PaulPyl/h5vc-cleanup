@@ -4,8 +4,8 @@ vcConfParams <- function(
   minStrandAltSupport = 2,
   maxStrandAltSupportControl = 0,
   bases = 5:8,
-  returnDataPoints = FALSE,
-  mmfCutOff = 0){
+  returnDataPoints = FALSE
+  ){
   return(
     list(
       minStrandCov = minStrandCov,
@@ -13,8 +13,7 @@ vcConfParams <- function(
       minStrandAltSupport = minStrandAltSupport,
       maxStrandAltSupportControl = maxStrandAltSupportControl,
       bases = bases,
-      returnDataPoints = returnDataPoints,
-      mmfCutOff = mmfCutOff
+      returnDataPoints = returnDataPoints
       )
     )
 }
@@ -128,7 +127,7 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
       
     combined_filter = matrix(
       rep( cov_filter, dim(count_filter)[1] ),
-      nrow = dim(count_filter)[1], byrow=TRUE ) & count_filter #& mmp > cl$mmfCutOff
+      nrow = dim(count_filter)[1], byrow=TRUE ) & count_filter
     
     varpos = which(colSums( combined_filter ) > 0)
     if( cl$returnDataPoints ){

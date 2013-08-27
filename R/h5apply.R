@@ -1,3 +1,4 @@
+# We should add a functionality to subset on the samples to be prepared for really large cohorts, question is how specific to the tally file format this can be
 # 'names', 'dims' 'range' need to come after '...' since they can be missing.
 h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, verbose = FALSE) {
   itemlist = h5ls( filename )

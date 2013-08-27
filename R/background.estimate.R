@@ -21,6 +21,3 @@ getMMFs <- function( data, sampledata, bases = 5:8 ){
   names(ret) = sampledata$Sample
   return(ret)
 }
-
-
-#ggplot(melt(x, id.vars=c("mids"))) + geom_bar(aes(mids,value), stat="identity") + facet_grid(L1 ~ L2)
