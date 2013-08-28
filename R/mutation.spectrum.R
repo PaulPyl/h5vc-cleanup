@@ -13,18 +13,16 @@ mutationSpectrum <- function( variantCalls, genome, context = 1 ){
   }
   tmp$Prefix = ""
   tmp$Suffix = ""
-  tmp2 = tmp
+  tmp$Transition = paste(tmp$refAllele, tmp$altAllele, sep=">")
   for( chrom in as.character(unique(tmp$seqnames)) ){
     queryid = which( tmp$seqnames == chrom )
-    prefix = Views( genome[[chrom]]@unmasked, start = (tmp$start[queryid] - context), width = context )
-    suffix = Views( genome[[chrom]]@unmasked, start = (tmp$start[queryid] + 1), width = context )
-    tmp$Prefix[ queryid ] = as.character(prefix)
-    tmp$Suffix[ queryid ] = as.character(suffix)
-    tmp2$Prefix[ queryid ] = as.character(reverseComplement(prefix))
-    tmp2$Suffix[ queryid ] = as.character(reverseComplement(suffix))
+    tmp$Prefix[ queryid ] = as.character(Views( genome[[chrom]]@unmasked, start = (tmp$start[queryid] - context), width = context ))
+    tmp$Suffix[ queryid ] = as.character(Views( genome[[chrom]]@unmasked, start = (tmp$start[queryid] + 1), width = context ))
   }
-  tmp2$refAllele = as.character(reverseComplement(DNAStringSet(tmp2$refAllele)))
-  tmp2$altAllele = as.character(reverseComplement(DNAStringSet(tmp2$altAllele)))
+  toReverse = tmp$Transition %in% names(transitions)
+  tmp$Prefix[toReverse] = as.character( reverseComplement( DNAStringSet( tmp$Prefix[toReverse] ) ) )
+  tmp$Suffix[toReverse] = as.character( reverseComplement( DNAStringSet( tmp$Suffix[toReverse] ) ) )
+  tmp$Transition[ toReverse ] = transitions[ tmp$Transition[toReverse] ]
   tmp = melt(
     table(
       rbind(
@@ -33,6 +31,5 @@ mutationSpectrum <- function( variantCalls, genome, context = 1 ){
         )
       )
     )
-  tmp$Transition = paste(tmp$refAllele, tmp$altAllele, sep=">")
-  subset(tmp, Transition %in% transitions)
+  tmp
 }
