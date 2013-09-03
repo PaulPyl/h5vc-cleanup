@@ -1,7 +1,7 @@
 bases = c("A", "C", "G", "T")
 
 mutationSpectrum <- function( variantCalls, genome, context = 1 ){
-  transitions = c( "T>G" = "A>C", "T>C" = "A>G", "T>A" = "A>T", "G>C" = "C>G", "A>G" = "C>T", "C>A" = "G>T" )
+  transitions = c( "T>G" = "A>C", "T>C" = "A>G", "T>A" = "A>T", "G>C" = "C>G", "G>A" = "C>T", "C>A" = "G>T" )
   stopifnot(class(variantCalls) %in% c("data.frame","GRanges","DataFrame"))
   if( class( variantCalls ) == "GRanges" ){
     tmp = as.data.frame(elementMetadata(variantCalls)[,c("altAllele","refAllele","caseSample")])
@@ -25,10 +25,7 @@ mutationSpectrum <- function( variantCalls, genome, context = 1 ){
   tmp$Transition[ toReverse ] = transitions[ tmp$Transition[toReverse] ]
   tmp = melt(
     table(
-      rbind(
-        tmp[,c("refAllele", "altAllele", "caseSample", "Prefix", "Suffix")],
-        tmp2[,c("refAllele", "altAllele", "caseSample", "Prefix", "Suffix")]
-        )
+        tmp[,c("refAllele", "altAllele", "caseSample", "Prefix", "Suffix", "Transition")]
       )
     )
   tmp
