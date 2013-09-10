@@ -6,17 +6,17 @@ Abstract
 
 With the increased affordability of genomic sequencing technologies
 we have at our disposal a flood of whole genome/exome datasets from
-many patients. When using the .bam file format large scale comparative
+many patients. When using the `.bam` file format large scale comparative
 analyses become cumbersome to implement and a lot of time is spend
 parsing files and collating data. Given that the tally (the table of
 counts of nucleotides x sample x strand x genomic position) is at the
 center of many genomics analyses (e.g. variant calling, copy-number
 estimation, mutation spectrum analysis, etc.) it is crucial to
-collate this information in an easily accessible Format.
-Here we propose the use of HDF5 as this format and give concrete
-examples of the internal layout of a tally-HDF5 file and possible
-applications. We introduce tools for the creation of a tall file form
-a set of .bam files and tools for interacting with the tally file and
+collate this information in an easily accessible format.
+Here we propose the use of `HDF5` as this format and give concrete
+examples of the internal layout of a tally-`HDF5` file and possible
+applications. We introduce tools for the creation of a tall file from
+a set of `.bam` files and tools for interacting with the tally file and
 performing genomics analyses.
 
 Motivation
@@ -25,7 +25,7 @@ Motivation
 Currently there is a large interest in analyses of cancer genome data
 across large cohorts, but the current standard file formats are
 ill-suited to the task. The BAM-file format is too low-level and does
-not scale well (file size, slicing by genomic position is usually
+not scale well (large file size; slicing by genomic position is usually
 inefficient) while the VCF format is too high-level with an emphasis
 on (positive) calls with low FP rate and no control over negative
 calls and FN rate (just considering every position not mentioned in
@@ -57,6 +57,15 @@ Coverages | [ #samples, #strands, #positions ]         | int
 Deletions | [ #samples, #strands, #positions ]         | int      
 Reference | [ #positions ]                             | int      
 
+An `HDF5` file has an internal structure that is similar to a file system, where groups are the directories and datasets are the files.
+The layout of the tally file is as follows:
+
+![The layout of a tally `HDF5` file.](tally.file.layout.png)
+
+A tally file can contain data from more than one study but each study will reside in a separte tree with a group named with the study-ID at its root and sub-groups for all the chromosomes / contigs that are present in the study. Attached to each of the chromosome groups are the 4 datasets described above.
+
+Additionally each chromsome group stores sample data about the samples involved in the experiment (patientID, type, location in the sample dimension) as `HDF5` attributes. Convenience functions for extracting the metadata are provided, see examples below.
+
 Interacting with tally files
 ----------------------------
 
@@ -74,16 +83,19 @@ Now we can have a look into the tally file. We use the `h5ls` function from the 
 library(rhdf5)
 h5ls(tallyFile)
 ```
-This returns a table of all the objects present within the tally file: `r tallyFile`. We can extract the separately stored sample data from the tally file by using the `getSampleData` function:
+This returns a table of all the objects present within the tally file: `r tallyFile`.
+This table encodes the tree-like structure shown in Figure 1.
+
+We can extract the separately stored sample data from the tally file by using the `getSampleData` function:
 ```{r}
 sampleData = getSampleData( tallyFile, "/ExampleStudy/16" )
 print(sampleData)
 ```
 
 Extracting data from a tally file
-
 ---------------------------------
-We use the `h5dapply` function as our general purpose accessor to data stored in HDF5 based tally files.
+
+We use the `h5dapply` function as our general purpose accessor to data stored in `HDF5` based tally files.
 We provide the following parameters:
 
 * file: The name of the tally file to interact with
@@ -107,25 +119,112 @@ data = h5dapply(
   verbose = TRUE
   )
 coverages = do.call( rbind, data )
-colnames(coverages) = sampleData$SampleNames[order(sampleData$SampleColumns)]
+colnames(coverages) = sampleData$Sample[order(sampleData$Column)]
 coverages
 ```
 
-The resturn value of `h5dapply` is a list with one element per block containing the output of the function `FUN` that will be applied to each block. In the example above we compute the sum of coverages per sample within each block, then use `do.call(rbind, data)` to merge the results into a matrix and set the column names to the respective sample ids that are specified in the `sampleData` object we loaded from the tally file.
+Here we want to apply the function `function(x) rowSums(x$Coverages)` to the genomic interval `16:29000000-29010000` in blocks of size `1000` and for each of the blocks we want to only extract the dataset "Coverages" since we only access this dataset in the applied function and extracting the others would be unneccessary additional work.
+
+The return value of `h5dapply` is a list with one element per block containing the output of the function `FUN` that will be applied to each block. In the example above we compute the sum of coverages per sample within each block, then use `do.call(rbind, data)` to merge the results into a matrix and set the column names to the respective sample ids that are specified in the `sampleData` object we loaded from the tally file.
 
 Calling Variants
 ----------------
 
 ```{r}
-calls = h5dapply(
+library(GenomicRanges)
+
+calls16 = h5dapply(
   file = tallyFile,
   group = "/ExampleStudy/16",
-  names = c( "Coverages", "Counts" ),
-  blocksize = 100000,
-  range = c(29000000,30000000),
+  names = c( "Coverages", "Counts", "Reference" ),
+  blocksize = 10000,
+  range = c(29950000,30000000),
   FUN = callVariantsPairedFancy,
-  sampleData
+  sampleData,
+  vcConfParams( returnDataPoints = TRUE )
   )
-calls = do.call(rbind, lapply( calls, function(x) do.call( rbind, lapply( x, as.data.frame ) )))
-str(calls)
+calls16 = do.call( rbind, lapply( calls16, function(x) do.call( rbind, lapply( x, as.data.frame ) )) )
+
+calls22 = h5dapply(
+  file = tallyFile,
+  group = "/ExampleStudy/22",
+  names = c( "Coverages", "Counts", "Reference" ),
+  blocksize = 10000,
+  range = c(39350000,39400000),
+  FUN = callVariantsPairedFancy,
+  sampleData,
+  vcConfParams( returnDataPoints = TRUE )
+  )
+calls22 = do.call( rbind, lapply( calls22, function(x) do.call( rbind, lapply( x, as.data.frame ) )) )
+
+calls = rbind(calls16, calls22)
 ```
+
+Plotting Variants
+-----------------
+
+We can use the `mismatchPlot` function to create plots of the suspected variant regions.
+First we extract a set of interesting positions:
+```{r}
+calls$Patient = sampleData$Patient[ match( calls$caseSample, sampleData$Sample) ]
+calls = subset( calls, pValueFwd < 0.05 & pValueRev < 0.05 )
+calls$varID = paste( calls$seqnames, calls$start, calls$altAllele, calls$Patient )
+calls = calls[!duplicated(calls$varID),]
+calls
+```
+The remaining two calls have good significance (`binom.test` against the estimated background error rate, i.e. the mean of the mismatch rates of all control samples in the cohort) and we filter out double entries that come from the same patient. You will see in the plots below, that patient 5 has the variant in both the primary and the relapse tumour.
+Now we can generate the mismatch plots.
+
+```{r}
+windowsize = 35
+for( i in seq(nrow(calls))){
+  position = calls$start[i] + 1
+  data = h5dapply(
+      file = tallyFile,
+      group = paste( "/ExampleStudy", calls$seqnames[i], sep="/" ),
+      names = c("Coverages","Counts"),
+      blocksize = windowsize * 3,
+      range = c( position - windowsize, position + windowsize)
+    )[[1]]
+  png( paste("example.plot", i, "png", sep="."), 1024, 600 )
+  p = mismatchPlot(
+    data = data,
+    sampledata = sampleData,
+    samples = sampleData$Sample[sampleData$Patient == calls$Patient[i]],
+    windowsize = windowsize,
+    position = position
+    )
+  print(p)
+  dev.off()
+}
+```
+
+The resulting plots are shown here:
+------
+![First Variant](example.plot.1.png)
+------
+![Second Variant](example.plot.2.png)
+
+Mutation Spectrum Analysis
+--------------------------
+
+We can also easily perform mutation spectrum analysis by using the function `mutationSpectrum` which works on a set of variant calls in `GRanges` form as it would be produced by a call to e.g. `callVariantsPairedFancy` and a BSgenome object of the respective reference (e.g. `Hsapiens`) as well as a context parameter, which specifies how much sequence context should be taken into account for the mutation spectrum. An example with context 1 (i.e. one base up- and one base downstream of the variant) is shown below.
+
+![Mutation Spectrum Example](mutation.spectrum.example.png)
+
+The calculations for creating this kind of plot are too demanding to be part of this vignette, the code would in principle look like this:
+```{r mutationSpectrum, eval=FALSE}
+library(BSgenome.Hsapiens.UCSC.hg19)
+calls$seqnames = paste("chr", calls$seqnames, sep="") #switch from ensembl to ucsc notation
+calls$seqnames[ calls$seqnames == "chrMT" ] = "chrM"
+print("calculating mutation spectra")
+ms = mutationSpectrum( calls, Hsapiens, context = 1 )
+print("plotting mutation spectra")
+print(
+  ggplot( ms, aes( x = paste(Prefix, Suffix, sep="." ), y = value ) ) +
+  geom_bar( aes(fill = Transition), stat="identity" ) + facet_grid( caseSample ~ Transition ) +
+  theme(axis.text.x  = element_text(angle=90, size = 12), legend.position = "top")
+  )
+```
+
+Note that this plot has been created on a differnet dataset containing 11 tumour samples. We show the observed counts of variants stratified by the type of mutation (`A>C`, `A>G`, `A>T`, `C>G`, `C>T`, `G>T`) in the columns and sample ids in the rows. The y axis shows the number of this kind of mutation and the x axis shows the sequence context (of size `1` in this case).

@@ -92,8 +92,8 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
   names(cases) = sampledata$Sample[cases]
   ret = lapply(seq(along=cases), function(i) {
     caseColumn    = sampledata$Column[cases[i]]
-    controlColumn = if( "SampleGroup" %in% colnames(sampledata) ){
-      with(sampledata, Column[ (SampleGroup == SampleGroup[cases[i]]) & (Type == "Control") ])
+    controlColumn = if( "Group" %in% colnames(sampledata) ){
+      with(sampledata, Column[ (Group == Group[cases[i]]) & (Type == "Control") ])
     }else{
       with(sampledata, Column[ (Patient == Patient[cases[i]]) & (Type == "Control") ])
     }
