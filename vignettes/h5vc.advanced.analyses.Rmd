@@ -1,0 +1,120 @@
+Advanced Analyses
+=================
+
+Prepare the environment
+-----------------------
+Firstly we need to make sure the tallyFile has been downloaded correctly and we load the sample data. See the vignette *h5vc* for more in-depth explanations of this step.
+
+```{r}
+library(h5vc)
+library(rhdf5)
+library(GenomicRanges)
+tallyFile = file.path( path = ".", "example.tally.hfs5")
+if( !file.exists( tallyFile ) ){
+  download.file("http://www.ebi.ac.uk/~pyl/h5vc/data/example.tally.hfs5", destfile = tallyFile, mode="wb")
+}
+sampleData = getSampleData( tallyFile, "/ExampleStudy/16" )
+```
+
+Calling Variants
+----------------
+
+We use the `callVariantsPairedFancy` function to perform variant calling in a cohort paired tumour/normal samples.
+This function has the following signature:
+```{r, eval = FALSE, tidy = FALSE}
+callVariantsPairedFancy <- function (data, sampledata, cl = vcConfParams())
+```
+
+Where `vcConfParams()` is a function used to configure the behaviour of the calling function, it returns a list of paramters.
+```{r}
+vcConfParams()
+```
+
+```{r}
+calls16 = h5dapply(
+  file = tallyFile,
+  group = "/ExampleStudy/16",
+  names = c( "Coverages", "Counts", "Reference" ),
+  blocksize = 10000,
+  range = c(29950000,30000000),
+  FUN = callVariantsPairedFancy,
+  sampleData,
+  vcConfParams( returnDataPoints = TRUE )
+  )
+calls16 = do.call( rbind, lapply( calls16, function(x) do.call( rbind, lapply( x, as.data.frame ) )) )
+
+calls22 = h5dapply(
+  file = tallyFile,
+  group = "/ExampleStudy/22",
+  names = c( "Coverages", "Counts", "Reference" ),
+  blocksize = 10000,
+  range = c(39350000,39400000),
+  FUN = callVariantsPairedFancy,
+  sampleData,
+  vcConfParams( returnDataPoints = TRUE )
+  )
+calls22 = do.call( rbind, lapply( calls22, function(x) do.call( rbind, lapply( x, as.data.frame ) )) )
+
+calls = rbind(calls16, calls22)
+```
+
+Plotting Variants
+-----------------
+
+We can use the `mismatchPlot` function to create plots of the suspected variant regions.
+First we extract a set of interesting positions:
+```{r}
+calls$Patient = sampleData$Patient[ match( calls$caseSample, sampleData$Sample) ]
+calls = subset( calls, pValueFwd < 0.05 & pValueRev < 0.05 )
+calls$varID = paste( calls$seqnames, calls$start, calls$altAllele, calls$Patient )
+calls = calls[!duplicated(calls$varID),]
+calls
+```
+The remaining two calls have good significance (`binom.test` against the estimated background error rate, i.e. the mean of the mismatch rates of all control samples in the cohort) and we filter out double entries that come from the same patient. You will see in the plots below, that patient 5 has the variant in both the primary and the relapse tumour.
+Now we can generate the mismatch plots.
+
+```{r, fig.width=18, fig.height=10}
+windowsize = 35
+for( i in seq(nrow(calls))){
+  position = calls$start[i] + 1
+  data = h5dapply(
+      file = tallyFile,
+      group = paste( "/ExampleStudy", calls$seqnames[i], sep="/" ),
+      names = c("Coverages","Counts"),
+      blocksize = windowsize * 3,
+      range = c( position - windowsize, position + windowsize)
+    )[[1]]
+  p = mismatchPlot(
+    data = data,
+    sampledata = sampleData,
+    samples = sampleData$Sample[sampleData$Patient == calls$Patient[i]],
+    windowsize = windowsize,
+    position = position
+    )
+  print(p)
+}
+```
+
+Mutation Spectrum Analysis
+--------------------------
+
+We can also easily perform mutation spectrum analysis by using the function `mutationSpectrum` which works on a set of variant calls in `GRanges` form as it would be produced by a call to e.g. `callVariantsPairedFancy` and a BSgenome object of the respective reference (e.g. `Hsapiens`) as well as a context parameter, which specifies how much sequence context should be taken into account for the mutation spectrum. An example with context 1 (i.e. one base up- and one base downstream of the variant) is shown below.
+
+![Mutation Spectrum Example](mutation.spectrum.example.png)
+
+The calculations for creating this kind of plot are too demanding to be part of this vignette, the code would in principle look like this:
+```{r mutationSpectrum, eval=FALSE}
+library(BSgenome.Hsapiens.UCSC.hg19)
+calls$seqnames = paste("chr", calls$seqnames, sep="") #switch from ensembl to ucsc notation
+calls$seqnames[ calls$seqnames == "chrMT" ] = "chrM"
+print("calculating mutation spectra")
+ms = mutationSpectrum( calls, Hsapiens, context = 1 )
+print("plotting mutation spectra")
+print(
+  ggplot( ms, aes( x = paste(Prefix, Suffix, sep="." ), y = value ) ) +
+  geom_bar( aes(fill = Transition), stat="identity" ) + facet_grid( caseSample ~ Transition ) +
+  theme(axis.text.x  = element_text(angle=90, size = 12), legend.position = "top")
+  )
+```
+
+Note that this plot has been created on a differnet dataset containing 11 tumour samples. We show the observed counts of variants stratified by the type of mutation (`A>C`, `A>G`, `A>T`, `C>G`, `C>T`, `G>T`) in the columns and sample ids in the rows. The y axis shows the number of this kind of mutation and the x axis shows the sequence context (of size `1` in this case).

@@ -105,8 +105,23 @@ We provide the following parameters:
 * range: The range of values within the dimension we apply over that we want to process
 * FUN: The function to apply to the blocks, always will be passed the parameter `data` which will contain the data for the current block. Defaults to returning the data as is
 
+### Using h5dapply blank to get the data directly
+When not specifying the function to be applied (argument `FUN`) we get the data returned that would otherwise be supplied to the function as it's first argument.
 
-An example call might look like this:
+```{r}
+data = h5dapply(
+  file = tallyFile,
+  group = "/ExampleStudy/16",
+  names = c( "Coverages" ),
+  blocksize = 10000,
+  range = c(29000000,29010000)
+  )
+str(data)
+```
+
+As you can see the `data`object is a list with one element for each dataset (only "Coverages" in our example; note the dimensions of the "Coverage" array are `[1:6, 1:2, 1:10000]`, i.e. 6 samples, 2 strands and 10000 position in the current block). Furthermore the slot "h5dapplyInfo" is being attached to the list `data` and is itself a list containing information about the current block ("Blockstart","Blockend"), the Datasets represented here (slot "Datasets") and the group we are processing right now ("/ExampleStudy/16"). This information can be used within the call to `FUN` to, e.g. calculate the correct offset for genomic positions by adding the block start etc.
+
+### Example of using `h5dapply` to extract coverage data
 
 ```{r}
 data = h5dapply(
@@ -127,104 +142,70 @@ Here we want to apply the function `function(x) rowSums(x$Coverages)` to the gen
 
 The return value of `h5dapply` is a list with one element per block containing the output of the function `FUN` that will be applied to each block. In the example above we compute the sum of coverages per sample within each block, then use `do.call(rbind, data)` to merge the results into a matrix and set the column names to the respective sample ids that are specified in the `sampleData` object we loaded from the tally file.
 
-Calling Variants
-----------------
+#### Example of more involved coverage analysis
 
 ```{r}
-library(GenomicRanges)
-
-calls16 = h5dapply(
-  file = tallyFile,
-  group = "/ExampleStudy/16",
-  names = c( "Coverages", "Counts", "Reference" ),
-  blocksize = 10000,
-  range = c(29950000,30000000),
-  FUN = callVariantsPairedFancy,
-  sampleData,
-  vcConfParams( returnDataPoints = TRUE )
-  )
-calls16 = do.call( rbind, lapply( calls16, function(x) do.call( rbind, lapply( x, as.data.frame ) )) )
-
-calls22 = h5dapply(
+data = h5dapply(
   file = tallyFile,
   group = "/ExampleStudy/22",
-  names = c( "Coverages", "Counts", "Reference" ),
-  blocksize = 10000,
-  range = c(39350000,39400000),
-  FUN = callVariantsPairedFancy,
-  sampleData,
-  vcConfParams( returnDataPoints = TRUE )
+  names = c( "Coverages" ),
+  blocksize = 500,
+  range = c(38000000,40000000),
+  FUN = binnedCoverage,
+  sampledata = sampleData
   )
-calls22 = do.call( rbind, lapply( calls22, function(x) do.call( rbind, lapply( x, as.data.frame ) )) )
-
-calls = rbind(calls16, calls22)
+data = do.call(rbind, data)
+rownames(data) = NULL
+head(data)
 ```
 
-Plotting Variants
------------------
-
-We can use the `mismatchPlot` function to create plots of the suspected variant regions.
-First we extract a set of interesting positions:
-```{r}
-calls$Patient = sampleData$Patient[ match( calls$caseSample, sampleData$Sample) ]
-calls = subset( calls, pValueFwd < 0.05 & pValueRev < 0.05 )
-calls$varID = paste( calls$seqnames, calls$start, calls$altAllele, calls$Patient )
-calls = calls[!duplicated(calls$varID),]
-calls
-```
-The remaining two calls have good significance (`binom.test` against the estimated background error rate, i.e. the mean of the mismatch rates of all control samples in the cohort) and we filter out double entries that come from the same patient. You will see in the plots below, that patient 5 has the variant in both the primary and the relapse tumour.
-Now we can generate the mismatch plots.
-
-```{r}
-windowsize = 35
-for( i in seq(nrow(calls))){
-  position = calls$start[i] + 1
-  data = h5dapply(
-      file = tallyFile,
-      group = paste( "/ExampleStudy", calls$seqnames[i], sep="/" ),
-      names = c("Coverages","Counts"),
-      blocksize = windowsize * 3,
-      range = c( position - windowsize, position + windowsize)
-    )[[1]]
-  png( paste("example.plot", i, "png", sep="."), 1024, 600 )
-  p = mismatchPlot(
-    data = data,
-    sampledata = sampleData,
-    samples = sampleData$Sample[sampleData$Patient == calls$Patient[i]],
-    windowsize = windowsize,
-    position = position
-    )
-  print(p)
-  dev.off()
+Now we annotate the results with the respective GC counts and adjust them for GC biases and library size.
+```{r, fig.width=18, fig.height=10}
+library(BSgenome.Hsapiens.UCSC.hg19)
+library(ggplot2)
+library(reshape2)
+library(locfit)
+data$GCCount = rowSums(alphabetFrequency(Views(subject=Hsapiens[["chr22"]], start=data$Start, width=500))[,c("G","C")])
+adjusted_data = data[,c("GCCount","Start")]
+par(mfrow=c(2,6))
+for( sample in names(data)[1:6] ){
+  f = locfit.robust( data$GCCount, data[[sample]] )
+  adjfac = 10000 / predict(f, data$GCCount)
+  adjusted_data[[sample]] = data[[sample]] * adjfac
+  smoothScatter( data$GCCount, data[[sample]], main = sample )
+  lines( seq(0,500), predict( f, seq(0,500) ) )
+  smoothScatter( adjusted_data$GCCount, adjusted_data[[sample]], main = paste( sample, "Adjusted", sep="" ), ylim = c(0,20000) )
 }
 ```
-
-The resulting plots are shown here:
-------
-![First Variant](example.plot.1.png)
-------
-![Second Variant](example.plot.2.png)
-
-Mutation Spectrum Analysis
---------------------------
-
-We can also easily perform mutation spectrum analysis by using the function `mutationSpectrum` which works on a set of variant calls in `GRanges` form as it would be produced by a call to e.g. `callVariantsPairedFancy` and a BSgenome object of the respective reference (e.g. `Hsapiens`) as well as a context parameter, which specifies how much sequence context should be taken into account for the mutation spectrum. An example with context 1 (i.e. one base up- and one base downstream of the variant) is shown below.
-
-![Mutation Spectrum Example](mutation.spectrum.example.png)
-
-The calculations for creating this kind of plot are too demanding to be part of this vignette, the code would in principle look like this:
-```{r mutationSpectrum, eval=FALSE}
-library(BSgenome.Hsapiens.UCSC.hg19)
-calls$seqnames = paste("chr", calls$seqnames, sep="") #switch from ensembl to ucsc notation
-calls$seqnames[ calls$seqnames == "chrMT" ] = "chrM"
-print("calculating mutation spectra")
-ms = mutationSpectrum( calls, Hsapiens, context = 1 )
-print("plotting mutation spectra")
-print(
-  ggplot( ms, aes( x = paste(Prefix, Suffix, sep="." ), y = value ) ) +
-  geom_bar( aes(fill = Transition), stat="identity" ) + facet_grid( caseSample ~ Transition ) +
-  theme(axis.text.x  = element_text(angle=90, size = 12), legend.position = "top")
-  )
+```{r, fig.width=18, fig.height=10}
+plot_data = melt(data, id.vars=c("GCCount", "Start"))
+colnames(plot_data) = c("GCCount", "Position", "Sample", "Depth")
+ggplot( plot_data, aes( x = GCCount, y = Depth ) ) + geom_density2d() + facet_wrap( ~ Sample, ncol = 3)
+plot_data = melt(adjusted_data, id.vars=c("GCCount", "Start"))
+colnames(plot_data) = c("GCCount", "Position", "Sample", "Depth")
+ggplot( plot_data, aes( x = GCCount, y = Depth ) ) + geom_density2d() + facet_wrap( ~ Sample, ncol = 3) + ylim(0,20000)
+ggplot( plot_data, aes( x = Position, y = Depth, color = Sample ) ) + geom_line() + facet_wrap( ~Sample, ncol = 3)
 ```
 
-Note that this plot has been created on a differnet dataset containing 11 tumour samples. We show the observed counts of variants stratified by the type of mutation (`A>C`, `A>G`, `A>T`, `C>G`, `C>T`, `G>T`) in the columns and sample ids in the rows. The y axis shows the number of this kind of mutation and the x axis shows the sequence context (of size `1` in this case).
+```{r, fig.width=18, fig.height=10}
+pairWiseRatio <- function( data, sampledata, trans = log2 ){
+  sampledata = subset( sampledata, Sample %in% colnames(data))
+  ret = data[,c("Start","GCCount")]
+  for( patient in sampledata$Patient){
+    control = subset(sampledata, Patient == patient & Type == "Control")$Sample
+    if( length(control) != 1 ){
+      stop(paste("Exactly one control sample per patient is expected. Found", length(control), "in patient", patient) )
+    }
+    for( case in subset(sampledata, Patient == patient & Type == "Case")$Sample){
+      ret[[ paste( case, control, sep="/") ]] = trans( data[[case]] / data[[control]] )
+    }
+  }
+  return(ret)
+}
+plot_data =  melt(pairWiseRatio( data, sampleData ), id.vars=c("GCCount", "Start"))
+colnames(plot_data) = c("GCCount", "Position", "Sample", "Depth")
+ggplot( plot_data, aes( x = Position, y = Depth, color = Sample ) ) + geom_line() + facet_wrap( ~Sample, ncol = 1)
+plot_data =  melt(pairWiseRatio( adjusted_data, sampleData ), id.vars=c("GCCount", "Start"))
+colnames(plot_data) = c("GCCount", "Position", "Sample", "Depth")
+ggplot( plot_data, aes( x = Position, y = Depth, color = Sample ) ) + geom_line() + facet_wrap( ~Sample, ncol = 1)
+```
