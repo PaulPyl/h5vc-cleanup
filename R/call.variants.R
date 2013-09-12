@@ -3,6 +3,10 @@ vcConfParams <- function(
   maxStrandCov = 200,
   minStrandAltSupport = 2,
   maxStrandAltSupportControl = 0,
+  minStrandDelSupport = 2,
+  maxStrandDelSupportControl = 0,
+  minStrandCovControl = 5,
+  maxStrandCovControl = 200,
   bases = 5:8,
   returnDataPoints = FALSE
   ){
@@ -12,6 +16,10 @@ vcConfParams <- function(
       maxStrandCov = maxStrandCov,
       minStrandAltSupport = minStrandAltSupport,
       maxStrandAltSupportControl = maxStrandAltSupportControl,
+      minStrandDelSupport = minStrandDelSupport,
+      maxStrandDelSupportControl = maxStrandDelSupportControl,
+      minStrandCovControl = minStrandCovControl,
+      maxStrandCovControl = maxStrandCovControl,
       bases = bases,
       returnDataPoints = returnDataPoints
       )
@@ -176,6 +184,86 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
     }
   })
 }
+
+callDeletionsPaired <- function( data, sampledata, cl = vcConfParams() ){
+  
+  cases = which( sampledata$Type == "Case" )
+  controls = which( sampledata$Type == "Control" )
+  stopifnot(length(cases)>0, length(controls)>0)
+  
+  ## Background Error Estimates
+  cc = sampledata$Column[controls]
+  controlDeletions = data$Deletions[cc,,]
+  controlCoverages = data$Coverages[cc,,]
+  deletionFrequencies = colSums(controlDeletions) / colSums(controlCoverages)
+  
+  names(cases) = sampledata$Sample[cases]
+  ret = lapply(seq(along=cases), function(i) {
+    caseColumn    = sampledata$Column[cases[i]]
+    controlColumn = if( "Group" %in% colnames(sampledata) ){
+      with(sampledata, Column[ (Group == Group[cases[i]]) & (Type == "Control") ])
+    }else{
+      with(sampledata, Column[ (Patient == Patient[cases[i]]) & (Type == "Control") ])
+    }
+    
+    if( length(controlColumn) != 1 ){
+      msg = paste("Number of 'Control' samples for patient", sampledata$Patient[cases[i]], "is", length(controlColumn) )
+      con = textConnection("tmpstr", open="w"); tmpstr=""; sink(con); print(sampledata); sink()
+      msg = paste(msg, "'sampledata' is:", paste(tmpstr, collapse="\n"), sep="\n") 
+      stop(msg)
+    }
+    
+    caseDeletions    = data$Deletions[caseColumn,,]
+    controlDeletions = data$Deletions[controlColumn,,]
+    caseCoverage     = data$Coverages[caseColumn,,]
+    controlCoverage  = data$Coverages[controlColumn,,]
+    
+    cov_filter = (caseCoverage[1,] >= cl$minStrandCov &
+                    caseCoverage[1,] <= cl$maxStrandCov &
+                    caseCoverage[2,] >= cl$minStrandCov &
+                    caseCoverage[2,] <= cl$maxStrandCov &
+                    controlCoverage[1,] >= cl$minStrandCovControl &
+                    controlCoverage[1,] <= cl$maxStrandCovControl &
+                    controlCoverage[2,] >= cl$minStrandCovControl &
+                    controlCoverage[2,] <= cl$maxStrandCovControl)
+    
+    deletions_filter = (caseDeletions[1,] >= cl$minStrandDelSupport &
+                      caseDeletions[2,] >= cl$minStrandDelSupport &
+                      controlDeletions[1,] <= cl$maxStrandDelSupportControl &
+                      controlDeletions[2,] <= cl$maxStrandDelSupportControl)
+    
+    combined_filter = cov_filter & deletions_filter
+    delpos = which(combined_filter)
+    if( length(delpos) > 0 ){
+      if( cl$returnDataPoints ){
+        tmp = data.frame(
+          Chrom = strsplit( data$h5dapplyInfo$Group, split="/")[[1]][3],
+          Position = delpos + data$h5dapplyInfo$Blockstart - 1,
+          Sample = names(cases)[i],
+          caseDelSupportFwd = sapply( delpos, function(j) caseDeletions[1,j]),
+          caseDelSupportRev = sapply( delpos, function(j) caseDeletions[2,j]),
+          controlDelSupportFwd = sapply( delpos, function(j) controlDeletions[1,j]),
+          controlDelSupportRev = sapply( delpos, function(j) controlDeletions[2,j]),
+          caseCoverageFwd = sapply( delpos, function(j) caseCoverage[1,j]),
+          caseCoverageRev = sapply( delpos, function(j) caseCoverage[2,j]),
+          controlCoverageFwd = sapply( delpos, function(j) controlCoverage[1,j]),
+          controlCoverageRev = sapply( delpos, function(j) controlCoverage[2,j]),
+          deletionFrequencyFwd = deletionFrequencies[1, delpos],
+          deletionFrequencyRev = deletionFrequencies[2, delpos],
+          pValueFwd = sapply( delpos, function( j ) binom.test( caseDeletions[1,j], caseCoverage[1,j], p = deletionFrequencies[1,j], alternative = "greater" )$p.value ),
+          pValueRev = sapply( delpos, function( j ) binom.test( caseDeletions[2,j], caseCoverage[2,j], p = deletionFrequencies[2,j], alternative = "greater" )$p.value )
+          )
+        return(tmp)
+      }else{
+        return( delpos + data$h5dapplyInfo$Blockstart )
+      }
+    }else{
+      return( NULL )
+    }
+  })
+  return( do.call( rbind, ret ) )
+}
+
 
 strandedMMFs <- function( data, sampledata ){
   controls = which( sampledata$Type == "Control" )

@@ -1,0 +1,268 @@
+Creating Tallies with h5py/Python
+=================================
+
+Software setup
+--------------
+
+You will need the following softwares intsalled on the system that you want to use for creating tallies.
+
+* Python
+* HDF5 libraries
+* samtools
+* Python modules:
+  * HTSeq
+  * h5py
+  * pysam
+
+Installation example on Ubuntu 12.04 LTS
+----------------------------------------
+We start with a fresh install of [Ubuntu 12.04 LTS](http://www.ubuntu.com/start-download?distro=desktop&bits=64&release=lts).
+
+### Installing needed system packages
+First we install required packages in the OS using the package manager (`apt-get`).
+```
+sudo apt-get install build-essential samtools python-dev swig cython python-numpy python-matplotlib hdf5-tools libhdf5-serial-1.8.4 libhdf5-serial-dev screen subversion git
+```
+### Getting the python modules
+Let's create a local `Software` directory to store our modules.
+```
+cd ~
+mkdir Software
+cd Software
+```
+#### Installing pysam
+```
+wget http://pysam.googlecode.com/files/pysam-0.7.5.tar.gz
+tar xvfz pysam-0.7.5.tar.gz
+cd pysam-0.7.5
+sudo python setup.py install
+```
+#### Installing HTSeq
+```
+cd ~/Software
+wget https://pypi.python.org/packages/source/H/HTSeq/HTSeq-0.5.4p3.tar.gz
+tar xvfz HTSeq-0.5.4p3.tar.gz
+cd HTSeq-0.5.4p3
+./build_it
+sudo python setup.py install
+```
+#### Installing h5py
+```
+cd ~/Software
+wget http://h5py.googlecode.com/files/h5py-2.2.0.tar.gz
+tar xvfz h5py-2.2.0.tar.gz
+cd h5py-2.2.0/
+sudo python setup.py install
+```
+
+Testing the installation
+------------------------
+Let's get the `tally.bam.py` python script and see if we can run it.
+```
+cd ~/Software
+wget http://www.ebi.ac.uk/~pyl/h5vc/tally.bam.py
+```
+### Running the tally script
+
+Calling the script with the `-h` option should print the following help message.
+```
+python tally.bam.py -h
+```
+
+```
+usage: tally.bam.py [-h] [--bam BAM [BAM ...]] [--reg REG [REG ...]]
+                   [--out OUT] [--group GROUP] [--log LOG]
+                   [--padding_front PADDING_FRONT]
+                   [--padding_back PADDING_BACK] [--readlen READLEN]
+                   [--min_mapq MIN_MAPQ] [--loglvl LOGLVL] [--debug]
+                   [--count_skipped] [--core] [--replace] [--gzip]
+
+A HTSeq script for tallying variant sites in a matched pair of samples
+
+optional arguments:
+ -h, --help            show this help message and exit
+ --bam BAM [BAM ...]   bam file to tally in, can be specified more than once;
+                       use "SampleID:PatientID:SampleType:BamFileName" to
+                       encode Sample ID, Patient ID and Sample Type!
+                       Examples: "Pt1Relapse:Patient1:Case:pt1r.bam",
+                       "Pt1Control:Patient1:Control:pt1c.bam"
+ --reg REG [REG ...]   region to tally in (e.g. X:10000-20000), can be
+                       specified more than once; use only the chromosome name
+                       for whole chromosome processing
+ --out OUT             output destination tag - will be prefixed with group
+                       and sample, e.g. VariantTally.case.output.hfs
+ --group GROUP         group_id for hfs5 output
+ --log LOG             msg-log destination
+ --padding_front PADDING_FRONT
+                       Number of cycles from the start of the read to
+                       consider as untrustworthy - defaults to 10
+ --padding_back PADDING_BACK
+                       Number of cycles from the end of the read to consider
+                       as untrustworthy - defaults to 10
+ --readlen READLEN     Length of the reads in the bam file (all reads in the
+                       input bam must have the same length - defaults to 101)
+ --min_mapq MIN_MAPQ   minimum mapping quality for a read to be considered -
+                       defaults to 5
+ --loglvl LOGLVL       ping every args.loglvl entries - defaults to 100000
+ --debug               Should debug information be printed, this can lead to
+                       really big log-files
+ --count_skipped       Should cigar operations denoting skipped bases be
+                       counted as deletions (CIGAR code "N")
+ --core                Should the hfs5 "core" driver be used, this loads the
+                       file into memory completely!
+ --replace             Replace output file if it exists!
+ --gzip                Use gzip compression in the hdf5 file
+
+Written by Paul Theodor Pyl (pyl@embl.de), European Molecular Biology
+Laboratory (EMBL). (c) 2012. Released under the terms of the GNU General
+Public License v3.
+```
+
+An example run with publicly available data
+-------------------------------------------
+
+**Warning: The following examples take time, compute power and disk space, you might need to spend a day on this :)**
+
+We will now perform a test run of the tally script using publicly available data from the [European Nucleotide Archive](https://www.ebi.ac.uk/ena/). Specifically we will get some WGS runs from two yeast strains (s288c and YB210) that have been sequenced with Illumina HiSeq 2000 machines.
+* The s2288c study is [SRP012243](http://www.ebi.ac.uk/ena/data/view/SRP012243) from which we will use run `SRR488141`
+* The YB210 study is [SRP012241](http://www.ebi.ac.uk/ena/data/view/SRP012241) from which we will use run `SRR488139`
+We suggest using aspera connect to get these files, but simple ftp is also fine, it might just take a long time.
+
+### wget FTP download of reads
+
+s288c runs
+```
+wget ftp.sra.ebi.ac.uk/vol1/fastq/SRR488/SRR488141/SRR488141_1.fastq.gz
+wget ftp.sra.ebi.ac.uk/vol1/fastq/SRR488/SRR488141/SRR488141_2.fastq.gz  
+```
+
+YB210 runs
+```
+wget ftp.sra.ebi.ac.uk/vol1/fastq/SRR488/SRR488139/SRR488139_1.fastq.gz
+wget ftp.sra.ebi.ac.uk/vol1/fastq/SRR488/SRR488139/SRR488139_2.fastq.gz
+```
+
+### aspera connect download of reads
+Firstly, install [AsperaConnect](http://www.asperasoft.com/download/sw/connect/AsperaConnect) into the Firefox browser shipped with Ubuntu. The executable will be in your `home` directory located at `~/.aspera/connect/bin`
+
+s288c runs
+```
+~/.aspera/connect/bin/ascp -QT -l 300m -i ~/.aspera/connect/etc/asperaweb_id_dsa.putty era-fasp@fasp.sra.ebi.ac.uk:/vol1/fastq/SRR488/SRR488141/SRR488141_1.fastq.gz .
+~/.aspera/connect/bin/ascp -QT -l 300m -i ~/.aspera/connect/etc/asperaweb_id_dsa.putty era-fasp@fasp.sra.ebi.ac.uk:/vol1/fastq/SRR488/SRR488141/SRR488141_2.fastq.gz .
+```
+
+YB210 runs
+```
+~/.aspera/connect/bin/ascp -QT -l 300m -i ~/.aspera/connect/etc/asperaweb_id_dsa.putty era-fasp@fasp.sra.ebi.ac.uk:/vol1/fastq/SRR488/SRR488139/SRR488139_1.fastq.gz .
+~/.aspera/connect/bin/ascp -QT -l 300m -i ~/.aspera/connect/etc/asperaweb_id_dsa.putty era-fasp@fasp.sra.ebi.ac.uk:/vol1/fastq/SRR488/SRR488139/SRR488139_2.fastq.gz .
+```
+
+### setting up the aligner and reference - `bwa` + ENSEMBL yeast genome
+We will use `bwa` as an example of how to align those reads, of course you may choose to utilise a different aligner. Our choice is purely for simplicity of the tutorial and there might be various reasons you could have for choosing more complex setups than this.
+
+#### Downloading the newest `bwa`
+```
+cd ~/Software
+git clone https://github.com/lh3/bwa.git
+cd bwa; make
+echo alias bwa='~/Software/bwa/bwa' > ~/.bashrc
+```
+
+#### Getting the reference Genome
+We download the reference from [Ensembl](http://www.ensembl.org).
+```
+mkdir Reference
+cd Reference
+wget ftp://ftp.ensembl.org/pub/release-73/fasta/saccharomyces_cerevisiae/dna/Saccharomyces_cerevisiae.EF4.73.dna.toplevel.fa.gz
+gunzip Saccharomyces_cerevisiae.EF4.73.dna.toplevel.fa.gz
+```
+
+#### Indexing the reference genome
+Before we can use the reference FASTA file to align reads we need to index it for the given aligner.
+```
+bwa index Saccharomyces_cerevisiae.EF4.73.dna.toplevel.fa
+```
+This should not take long.
+
+### Aligning the reads
+We align the reads using the `bwa mem` command with the following extra options:
+* `-t 4` using multithreading with 4 cores (depending on your machine this can be adjusted up or down)
+* `-M` activate notation of split alignments as secondary alignments to avoid errors with downstream tools (GATK doesn't like multiple primary alignments)
+* `-R '@RG\tID:s288c_one\tSM:ilumina'` This command adds read groups to the .bam files
+
+Assuming the .fastq.gz files were downloaded into separate sub-folders named for the respective strain of yeast (i.e. `s288c` and `YB210`) we can use the following commands to align the reads.
+
+**s288c**
+```
+bwa mem -t 4 -M -R '@RG\tID:s288c\tSM:ilumina' Reference/Saccharomyces_cerevisiae.EF4.73.dna.toplevel.fa s288c/SRR488141_1.fastq.gz s288c/SRR488141_2.fastq.gz | samtools view -Shb - > s288c.bam
+samtools sort s288c.bam s288c.sorted
+samtools index s288c.sorted.bam
+```
+**YB210**
+```
+bwa mem -t 4 -M -R '@RG\tID:YB210\tSM:ilumina' Reference/Saccharomyces_cerevisiae.EF4.73.dna.toplevel.fa YB210/SRR488139_1.fastq.gz YB210/SRR488139_2.fastq.gz | samtools view -Shb - > YB210.bam
+samtools sort YB210.bam YB210.sorted
+samtools index YB210.sorted.bam
+```
+
+#### Downloading the [GATK](http://www.broadinstitute.org/gatk/) for IndelRealignment
+This step has to be performed manually since an account with hte GATK forums is required before downloading the GATK.
+Eventhough it is highly recommended to perform indel realignment (as the GATK can do) for the purpose of this vignette you may skip this step and continue with the actually tallying.
+Once you have downloaded and extracted it, the folder should contain the following files (assuming you did `export GATK=/path/to/GATK/`):
+
+```
+cd $GATK
+ls -l
+```
+
+```
+-rw-r--r-- 1 pyl pyl 14436682 Aug 28 22:32 GenomeAnalysisTK.jar
+drwxr-xr-x 2 pyl pyl     4096 Sep 12 12:44 resources
+```
+
+#### Downloading Picard Tools
+
+```
+cd ~/Software
+wget http://downloads.sourceforge.net/project/picard/picard-tools/1.98/picard-tools-1.98.zip
+unzip picard-tools-1.98.zip
+```
+
+#### Prepare the Reference for use with GATK
+
+```
+cd ~/Reference
+java -jar ~/Software/picard-tools-1.98/CreateSequenceDictionary.jar R=Saccharomyces_cerevisiae.EF4.73.dna.toplevel.fa O=Saccharomyces_cerevisiae.EF4.73.dna.toplevel.dict
+samtools faidx Saccharomyces_cerevisiae.EF4.73.dna.toplevel.fa
+```
+
+You can now run the `RealignerTargetCreator` walker to create a set of intervals in which realignment might be necessary.
+You need Java 7 for this; i.e. do `sudo apt-get install openjdk-7-jre` first.
+
+```
+gatk -T RealignerTargetCreator -nt 4 -R Reference/Saccharomyces_cerevisiae.EF4.73.dna.toplevel.fa -I s288c.sorted.bam -I YB210.sorted.bam -o target.intervals
+```
+
+The parameters are:
+* `-nt 4` 4 threads in parallel
+* `-o target.intervals` this file will hold the target intervals to realign in
+* the rest should be self-explanatory
+
+The resulting file is simply a list of intervals in which indels might occur and that need to be realigned.
+```
+head -n 3 target.intervals 
+```
+
+```
+I:1723-1724
+I:2875-2876
+I:3889-3890
+```
+
+We can now run the `IndelRealigner` walker with the following command:
+
+```
+gatk -T IndelRealigner -R Reference/Saccharomyces_cerevisiae.EF4.73.dna.toplevel.fa -I s288c.sorted.bam -I YB210.sorted.bam --targetIntervals target.intervals -nWayOut realigned.bam
+```
+
+This might take a while ...
