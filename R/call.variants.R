@@ -195,7 +195,7 @@ callDeletionsPaired <- function( data, sampledata, cl = vcConfParams() ){
   cc = sampledata$Column[controls]
   controlDeletions = data$Deletions[cc,,]
   controlCoverages = data$Coverages[cc,,]
-  deletionFrequencies = colSums(controlDeletions) / colSums(controlCoverages)
+  deletionFrequencies = colSums(controlDeletions) / ( colSums(controlCoverages) + colSums(controlDeletions) )
   
   names(cases) = sampledata$Sample[cases]
   ret = lapply(seq(along=cases), function(i) {
@@ -250,8 +250,8 @@ callDeletionsPaired <- function( data, sampledata, cl = vcConfParams() ){
           controlCoverageRev = sapply( delpos, function(j) controlCoverage[2,j]),
           deletionFrequencyFwd = deletionFrequencies[1, delpos],
           deletionFrequencyRev = deletionFrequencies[2, delpos],
-          pValueFwd = sapply( delpos, function( j ) binom.test( caseDeletions[1,j], caseCoverage[1,j], p = deletionFrequencies[1,j], alternative = "greater" )$p.value ),
-          pValueRev = sapply( delpos, function( j ) binom.test( caseDeletions[2,j], caseCoverage[2,j], p = deletionFrequencies[2,j], alternative = "greater" )$p.value )
+          pValueFwd = sapply( delpos, function( j ) binom.test( caseDeletions[1,j], caseCoverage[1,j] + caseDeletions[1,j], p = deletionFrequencies[1,j], alternative = "greater" )$p.value ),
+          pValueRev = sapply( delpos, function( j ) binom.test( caseDeletions[2,j], caseCoverage[2,j] + caseDeletions[2,j], p = deletionFrequencies[2,j], alternative = "greater" )$p.value )
           )
         return(tmp)
       }else{
