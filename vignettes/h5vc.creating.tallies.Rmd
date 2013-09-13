@@ -258,11 +258,25 @@ I:1723-1724
 I:2875-2876
 I:3889-3890
 ```
-
+### Using the indel realignment pipeline of the GATK
 We can now run the `IndelRealigner` walker with the following command:
 
 ```
-gatk -T IndelRealigner -R Reference/Saccharomyces_cerevisiae.EF4.73.dna.toplevel.fa -I s288c.sorted.bam -I YB210.sorted.bam --targetIntervals target.intervals -nWayOut realigned.bam
+gatk -T IndelRealigner -R Reference/Saccharomyces_cerevisiae.EF4.73.dna.toplevel.fa -I s288c.sorted.bam -I YB210.sorted.bam --targetIntervals target.intervals -nWayOut .realigned.bam
 ```
 
 This might take a while ...
+
+The tallying is based on the `MD` tag in the `.bam` file which encodes mismatches, this can be invalidated by hte realignment and therefore has to be recomputed.
+```
+samtools calmd s288c.sorted.realigned.bam Reference/Saccharomyces_cerevisiae.EF4.73.dna.toplevel.fa -b | samtools view -bh - > s288c.final.bam
+samtools calmd YB210.sorted.realigned.bam Reference/Saccharomyces_cerevisiae.EF4.73.dna.toplevel.fa -b | samtools view -bh - > YB210.final.bam
+samtools index s288c.final.bam
+samtools index YB210.final.bam
+```
+### Creating the tally
+Now we have our realigned files with correct `MD` tags and indexes and can **finally** use them to create the tally.
+We specify the sample `s288c` as control and the sample `YB210` as case, create the gzipped output file `yeast.hfs5` and specify the readlength, which is `100` we also specify all the chromosomes as regions to tally in. In a human sample we would most likely utilise a compute cluster and parallelize on the chromosome level, but for the yeast genome this is not neccessary.
+```
+python tally.bam.py --bam s288c:yeast:Control:s288c.final.bam --bam YB210:yeast:Case:YB210.final.bam --out yeast.hfs5 --group yeast --reg I --reg II --reg III --reg IV --reg V --reg VI --reg VII --reg VIII --reg IX --reg X --reg XI --reg XII --reg XIII --reg XIV --reg XV --reg XVI --reg Mito --gzip --readlen 100 --replace
+```
