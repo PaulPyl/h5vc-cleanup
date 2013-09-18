@@ -35,8 +35,6 @@ h5dapply( filename, group, blocksize, FUN = function(x) x, ... , names, dims, ra
 \value{
 A list with .......
 }
-\references{
-}
 \author{
 Paul Pyl
 }

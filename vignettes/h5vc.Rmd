@@ -144,6 +144,7 @@ The return value of `h5dapply` is a list with one element per block containing t
 
 #### Example of more involved coverage analysis
 
+Let's extract the coverage in 500 kb bins from a 2 megabase region of chromosome 22 like so.
 ```{r}
 data = h5dapply(
   file = tallyFile,
@@ -159,34 +160,48 @@ rownames(data) = NULL
 head(data)
 ```
 
-Now we annotate the results with the respective GC counts and adjust them for GC biases and library size.
+The library size can be estimated from the `colSums` of the data object.
+```{r}
+librarySizes = colSums(data[,1:6])
+sizeFactors = librarySizes / mean(librarySizes)
+sizeFactors
+```
+
+```{r}
+for( n in names(sizeFactors) ){
+  data[[n]] = data[[n]] / sizeFactors[n]
+}
+```
+
+We will now annotate the results with the respective GC counts and adjust them for GC biases.
 ```{r, fig.width=18, fig.height=10}
-library(BSgenome.Hsapiens.UCSC.hg19)
-library(ggplot2)
-library(reshape2)
-library(locfit)
+suppressPackageStartupMessages(library(BSgenome.Hsapiens.UCSC.hg19))
+suppressPackageStartupMessages(library(ggplot2))
+suppressPackageStartupMessages(library(reshape))
+suppressPackageStartupMessages(library(locfit))
 data$GCCount = rowSums(alphabetFrequency(Views(subject=Hsapiens[["chr22"]], start=data$Start, width=500))[,c("G","C")])
 adjusted_data = data[,c("GCCount","Start")]
 par(mfrow=c(2,6))
 for( sample in names(data)[1:6] ){
   f = locfit.robust( data$GCCount, data[[sample]] )
-  adjfac = 10000 / predict(f, data$GCCount)
+  adjfac = median( data[[sample]], na.rm = TRUE) / predict(f, data$GCCount)
   adjusted_data[[sample]] = data[[sample]] * adjfac
   smoothScatter( data$GCCount, data[[sample]], main = sample )
   lines( seq(0,500), predict( f, seq(0,500) ) )
   smoothScatter( adjusted_data$GCCount, adjusted_data[[sample]], main = paste( sample, "Adjusted", sep="" ), ylim = c(0,20000) )
 }
 ```
+We plot counts vs. GC content for all samples in the unadjusted and adjusted state.
 ```{r, fig.width=18, fig.height=10}
 plot_data = melt(data, id.vars=c("GCCount", "Start"))
 colnames(plot_data) = c("GCCount", "Position", "Sample", "Depth")
 ggplot( plot_data, aes( x = GCCount, y = Depth ) ) + geom_density2d() + facet_wrap( ~ Sample, ncol = 3)
 plot_data = melt(adjusted_data, id.vars=c("GCCount", "Start"))
 colnames(plot_data) = c("GCCount", "Position", "Sample", "Depth")
-ggplot( plot_data, aes( x = GCCount, y = Depth ) ) + geom_density2d() + facet_wrap( ~ Sample, ncol = 3) + ylim(0,20000)
-ggplot( plot_data, aes( x = Position, y = Depth, color = Sample ) ) + geom_line() + facet_wrap( ~Sample, ncol = 3)
+ggplot( plot_data, aes( x = GCCount, y = Depth ) ) + geom_density2d() + facet_wrap( ~ Sample, ncol = 3)
 ```
 
+Next we plot the pairwise log2 ratios of coverage of both the unadjusted and adjusted data.
 ```{r, fig.width=18, fig.height=10}
 pairWiseRatio <- function( data, sampledata, trans = log2 ){
   sampledata = subset( sampledata, Sample %in% colnames(data))

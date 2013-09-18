@@ -26,9 +26,10 @@ mismatchPlot( data, sampledata, samples=sampledata$Sample, windowsize, position 
   Explanations ...
 }
 \value{
-A list with .......
-}
-\references{
+  Creates a plot centered on \code{position} using the coverage and
+  mismatch counts stored in \code{data}, annotating it with sample
+  information provided in the data.frame \code{sampledata} and showing
+  all samples listed in \code{sample}.
 }
 \author{
 Paul Pyl

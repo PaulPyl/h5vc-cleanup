@@ -3,14 +3,14 @@
 h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, verbose = FALSE) {
   itemlist = h5ls( filename )
   itemlist = itemlist[grep( group, itemlist$group ), ]
-  datasets = subset( itemlist, group == group & otype == "H5I_DATASET" )
+  datasets = itemlist[ itemlist$group == group & itemlist$otype == "H5I_DATASET", ]
   if(nrow(datasets)==0)
       stop(sprintf("No datasets match the specified value of 'group': %s.", paste(group, collapse=", ")))
 
   if(!missing(names)) {
     if(!all(names %in% datasets$name))
       warning("Not all datasets specified in the 'names' argument are present in the file, your function calls might fail!")
-    datasets = subset( datasets, name %in% names )
+    datasets = datasets[ datasets$name %in% names, ]
     name_order = sapply( names, function(name) which( datasets$name == name ) ) ## to do: use 'match'
     datasets = datasets[ name_order, ]
   }

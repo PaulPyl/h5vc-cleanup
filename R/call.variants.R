@@ -34,10 +34,10 @@ callVariantsPairedSimple <- function( data, sampledata, cl = vcConfParams() ){
   names(cases) <- sampledata$Sample[cases]
   lapply(cases, function(i) {
     case_column    = sampledata$Column[i]
-    if( "SampleGroup" %in% colnames(sampledata) ){
-      control_column = with(sampledata, Column[ (SampleGroup == SampleGroup[i]) & (Type == "Control") ])
+    control_column = if( "Group" %in% colnames(sampledata) ){
+      sampledata$Column[ (sampledata$Group == sampledata$Group[cases[i]]) & (sampledata$Type == "Control") ]
     }else{
-      control_column = with(sampledata, Column[ (Patient == Patient[i]) & (Type == "Control") ])
+      sampledata$Column[ (sampledata$Patient == sampledata$Patient[cases[i]]) & (sampledata$Type == "Control") ]
     }
         
     if( length(control_column) != 1 ){
@@ -101,9 +101,9 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
   ret = lapply(seq(along=cases), function(i) {
     caseColumn    = sampledata$Column[cases[i]]
     controlColumn = if( "Group" %in% colnames(sampledata) ){
-      with(sampledata, Column[ (Group == Group[cases[i]]) & (Type == "Control") ])
+      sampledata$Column[ (sampledata$Group == sampledata$Group[cases[i]]) & (sampledata$Type == "Control") ]
     }else{
-      with(sampledata, Column[ (Patient == Patient[cases[i]]) & (Type == "Control") ])
+      sampledata$Column[ (sampledata$Patient == sampledata$Patient[cases[i]]) & (sampledata$Type == "Control") ]
     }
         
     if( length(controlColumn) != 1 ){
@@ -201,9 +201,9 @@ callDeletionsPaired <- function( data, sampledata, cl = vcConfParams() ){
   ret = lapply(seq(along=cases), function(i) {
     caseColumn    = sampledata$Column[cases[i]]
     controlColumn = if( "Group" %in% colnames(sampledata) ){
-      with(sampledata, Column[ (Group == Group[cases[i]]) & (Type == "Control") ])
+      sampledata$Column[ (sampledata$Group == sampledata$Group[cases[i]]) & (sampledata$Type == "Control") ]
     }else{
-      with(sampledata, Column[ (Patient == Patient[cases[i]]) & (Type == "Control") ])
+      sampledata$Column[ (sampledata$Patient == sampledata$Patient[cases[i]]) & (sampledata$Type == "Control") ]
     }
     
     if( length(controlColumn) != 1 ){

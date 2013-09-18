@@ -24,16 +24,17 @@ bases
     A BSgenome object, e.g. \code{Hsapiens}
   }
   \item{context}{
-    An integer specifying the size ofthe context that should be
+    An integer specifying the size of the context that should be
     considered (i.e. the length of the prefix and suffix of the variant
     call)}
 }
 \details{
+  The context describes the size of the suffix / prefix in the genome
+  that should be used to stratify the mutation counts by.
 }
 \value{
-A list with .......
-}
-\references{
+A table listing the counts of mutations stratified by allele, sequence
+  context and sample.
 }
 \author{
 Paul Pyl

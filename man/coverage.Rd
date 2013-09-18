@@ -25,8 +25,6 @@ binnedCoverage( data, sampledata )
 \value{
 A list with .......
 }
-\references{
-}
 \author{
 Paul Pyl
 }

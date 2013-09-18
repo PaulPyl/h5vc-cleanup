@@ -14,8 +14,7 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
   for( i in 1:4 ){
     counts$Count[ counts$Base == i ] = counts$Count[ counts$Base == i ] + counts$Count[ counts$Base == i + 8 ]
   }
-  counts = subset(counts, Base %in% 1:8)
-  
+  counts = counts[ counts$Base %in% 1:8, ]
   plot_bases = c( "A_lq", "C_lq", "G_lq", "T_lq", "A", "C", "G", "T" )
   counts$Base = plot_bases[counts$Base]
   counts$Base = factor( counts$Base, levels = c("A", "C", "G", "T", "A_lq", "C_lq", "G_lq", "T_lq") )
@@ -28,7 +27,7 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
   for( sample in unique( counts$Sample ) ){
     for( strand in 1:2 ){
       for( b in levels(counts$Base) ){
-        ss =  subset( counts, Strand == strand & Base == b & counts$Sample == sample )$Count
+        ss = counts$Count[counts$Strand == strand & counts$Base == b & counts$Sample == sample]
         counts$Count[ counts$Strand == strand & counts$Base == b & counts$Sample == sample ] = counts$Count[ counts$Strand == strand & counts$Base == b & counts$Sample == sample ] + tmp
         counts$Bottom[ counts$Strand == strand & counts$Base == b & counts$Sample == sample ] = tmp
         tmp = tmp + ss
@@ -39,8 +38,8 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
   counts$Count[counts$Strand == 2] <- -1*counts$Count[counts$Strand == 2]
   counts$Bottom[counts$Strand == 2] <- -1*counts$Bottom[counts$Strand == 2]
   ggplot( cvg ) +
-    geom_rect(data = cvg, aes(xmin=Position, xmax=Position +1, ymax=Coverage, ymin = 0), fill="#C5C5C5") +
-    geom_rect( data = counts, aes( xmin=Position, xmax=Position +1, ymin = Bottom, ymax=Count, fill = Base ) ) +
+    geom_rect( data = cvg, aes_string( xmin = 'Position', xmax = 'Position + 1', ymax = 'Coverage', ymin = '0' ), fill = "#C5C5C5" ) +
+    geom_rect( data = counts, aes_string( xmin = 'Position', xmax = 'Position + 1', ymin = 'Bottom', ymax = 'Count', fill = 'Base' ) ) +
     scale_fill_manual( breaks = c("A_lq", "C_lq", "G_lq", "T_lq", "A", "C", "G", "T"), values = c("#15D515", "#D51515", "#1515D5", "#D5D515", "#75D575", "#D57575", "#7575D5", "#D5D575") ) +
     geom_hline( aes( yintercept = 0 ), colour = "#555555" ) +
     geom_vline( aes( xintercept = 0:1 ), colour = "#555555" ) +

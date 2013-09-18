@@ -26,12 +26,8 @@ strandedMMFs( data, sampledata )
     present should contribute to the histogram.}
 }
 \details{
-  Explanations ...
-}
-\value{
-A list with .......
-}
-\references{
+  These functions are helpers for extracting allele/mismatch frequencies
+  from a tally file.
 }
 \author{
 Paul Pyl
