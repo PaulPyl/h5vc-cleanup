@@ -29,8 +29,11 @@ bases
     call)}
 }
 \details{
-  The context describes the size of the suffix / prefix in the genome
-  that should be used to stratify the mutation counts by.
+  This function takes a set of variant calls (SNVs) and a genome object as well
+  as a context size and tabulates the number of observed mutations
+  stratified by type (refAllele->altAllele) and sequence context
+  (i.e. the prefix and suffix of size \code{context} around the variant
+  position in the genome)
 }
 \value{
 A table listing the counts of mutations stratified by allele, sequence
@@ -41,5 +44,11 @@ Paul Pyl
 }
 
 \examples{
- ## TO DO: add example
+\dontrun{
+library(BSgenome.Hsapiens.UCSC.hg19)
+ms = mutationSpectrum( variants, Hsapiens, context = 0 ) #count only the
+mutations themselves
+ms = mutationSpectrum( variants, Hsapiens, context = 2 ) #consider
+context of size 1
+}
 }

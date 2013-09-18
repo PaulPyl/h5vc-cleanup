@@ -23,14 +23,16 @@ mismatchPlot( data, sampledata, samples=sampledata$Sample, windowsize, position 
   \item{position}{The position at which the plot shall be centered}
 }
 \details{
-  Explanations ...
-}
-\value{
   Creates a plot centered on \code{position} using the coverage and
   mismatch counts stored in \code{data}, annotating it with sample
   information provided in the data.frame \code{sampledata} and showing
   all samples listed in \code{sample}.
 }
+\value{
+  A \code{ggplot} object containing the mismatch plot, this can be used
+  like any other ggplot object, i.e. additional layers and styles my be
+  applied by simply adding them to the plot.
+  }
 \author{
 Paul Pyl
 }

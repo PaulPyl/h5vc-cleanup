@@ -23,12 +23,15 @@ binnedCoverage( data, sampledata )
   This feature is not implemented yet!
 }
 \value{
-A list with .......
+  Returns a \code{data.frame} with columns containing the coverage with
+  the current bin for all samples provided in \code{sampledata}.
+  The binsize is determined by the \code{blocksize} argument given to
+  \code{h5dapply} when this function is run directly on a tally file.
 }
 \author{
 Paul Pyl
 }
 
 \examples{
- ## TO DO: add example
+ ## Have a look at the vignettes for example of how to use this function.
 }

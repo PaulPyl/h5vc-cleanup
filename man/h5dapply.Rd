@@ -30,15 +30,29 @@ h5dapply( filename, group, blocksize, FUN = function(x) x, ... , names, dims, ra
   \item{...}{Further parameters to be handed over to \code{FUN}}
 }
 \details{
-  Explanations
+This function applys parameter \code{FUN} to blocks along a specified
+axis within the tally file, group and specified datasets. It creates a
+list of arrays (one for each dataset) and processes that list with the
+function \code{FUN}
 }
 \value{
-A list with .......
+A list with one entry per block, which is the result of applying
+\code{FUN} to the datasets specified in the parameter \code{names}
+within the block.
 }
 \author{
 Paul Pyl
 }
 
 \examples{
- ## TO DO: add example
+ \dontrun{
+data = h5dapply(
+  file = tallyFile,
+  group = "/ExampleStudy/16",
+  names = c( "Coverages" ),
+  blocksize = 10000,
+  range = c(29000000,29010000)
+  )
+str(data)
+}
 }

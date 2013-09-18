@@ -28,6 +28,13 @@ strandedMMFs( data, sampledata )
 \details{
   These functions are helpers for extracting allele/mismatch frequencies
   from a tally file.
+  \item{binAFs}{This function returns a list containing one data frame
+    per sample specified in \code{sampledata} with the counts and
+    bin-mids of the histogram of observed allele frequencies for that
+    sample in \code{data$Counts}}
+  \item{getMMFs}{This function returns a list containing one array
+    per sample specified in \code{sampledata} with the observed mismatch
+    frequencies in \code{data$Counts}}
 }
 \author{
 Paul Pyl
