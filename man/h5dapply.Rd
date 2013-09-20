@@ -3,8 +3,8 @@
 
 \title{h5dapply}
 \description{
-The central function of the h5vc package, allows an apply operation
-along common dimensions of datasets in a tally file.
+This is the central function of the h5vc package, allows an apply
+operation along common dimensions of datasets in a tally file.
 }
 \usage{
 h5dapply( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, verbose = FALSE)
@@ -33,7 +33,11 @@ h5dapply( filename, group, blocksize, FUN = function(x) x, ... , names, dims, ra
 This function applys parameter \code{FUN} to blocks along a specified
 axis within the tally file, group and specified datasets. It creates a
 list of arrays (one for each dataset) and processes that list with the
-function \code{FUN}
+function \code{FUN}.
+
+This is by far the most essential and powerful function within this
+package since it allows the user to execute their own analysis functions
+on the tallies stored within the HDF5 tally file.
 }
 \value{
 A list with one entry per block, which is the result of applying
@@ -45,14 +49,14 @@ Paul Pyl
 }
 
 \examples{
- \dontrun{
+\dontrun{
 data = h5dapply(
   file = tallyFile,
   group = "/ExampleStudy/16",
   names = c( "Coverages" ),
   blocksize = 10000,
   range = c(29000000,29010000)
-  )
+Xg)
 str(data)
 }
 }

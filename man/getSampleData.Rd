@@ -19,10 +19,11 @@ setSampleData( filename, name, sampleData )
 }
 }
 \details{
-The data.frame \code{sampledata} contains information about the sample
-ids, sample columns in the sample dimension of the \code{Counts}
-dataset, the type of sample (must be one of \code{c("Case","Control")}
-to be used with the provided SNV calling function).
+The returned data.frame contains information about the sample
+ids, sample columns in the sample dimension of the dataset.
+The type of sample must be one of \code{c("Case","Control")}
+to be used with the provided SNV calling function.
+Additional relevant per-sample information may be stored here.
 }
 \value{
 \item{sampledata}{A \code{data.frame} with \code{k} rows (one for each
@@ -36,11 +37,11 @@ Paul Pyl
 
 \examples{
 \dontrun{
-  sampleData = getSampleData( "data/example.tally.hfs5", "/ExampleStudy/22" )
   # extract sample data
-  sampleData$Patient = paste( "Example", sampleData$Patient, sep = "" )
+  sampleData = getSampleData( "data/example.tally.hfs5", "/ExampleStudy/22" )
   # modify patient IDs
-  setSampleData( "example.tally.hfs5", "/ExampleStudy/22", sampleData )
+  sampleData$Patient = paste( "Example", sampleData$Patient, sep = "" )
   # write back to tally file
+  setSampleData( "example.tally.hfs5", "/ExampleStudy/22", sampleData )
 }
 }

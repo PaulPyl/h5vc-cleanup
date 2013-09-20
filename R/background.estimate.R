@@ -1,4 +1,4 @@
-binAFs <- function( data, sampledata, nbins = 100, bases = 5:8, removeZeros = TRUE ){
+binAFs <- function( data, sampledata, nbins = 100, bases = 5:8, removeZeros = TRUE, min_cov = 0 ){
   ret = lapply(
     sampledata$Column,
     function(column) {
@@ -6,6 +6,9 @@ binAFs <- function( data, sampledata, nbins = 100, bases = 5:8, removeZeros = TR
       if( removeZeros ){
         tmp = tmp[ tmp > 0 ]
       }
+      cov_filt = data$Coverages[column,,] > min_cov
+      cov_filt = array( rep(cov_filt, length(bases)), dim = dim(tmp) )
+      tmp = tmp[cov_filt]
       as.data.frame( hist( tmp, plot=FALSE, breaks = seq( 0, 1, 1/nbins ) )[c("counts","mids")] )
     } )
   names(ret) = sampledata$Sample
