@@ -188,7 +188,7 @@ for( sample in names(data)[1:6] ){
   adjusted_data[[sample]] = data[[sample]] * adjfac
   smoothScatter( data$GCCount, data[[sample]], main = sample )
   lines( seq(0,500), predict( f, seq(0,500) ) )
-  smoothScatter( adjusted_data$GCCount, adjusted_data[[sample]], main = paste( sample, "Adjusted", sep="" ), ylim = c(0,20000) )
+  smoothScatter( adjusted_data$GCCount, adjusted_data[[sample]], main = paste( sample, "Adjusted", sep="" ), ylim = c(0,50000) )
 }
 ```
 We plot counts vs. GC content for all samples in the unadjusted and adjusted state.
