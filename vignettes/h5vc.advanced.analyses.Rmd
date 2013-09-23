@@ -80,7 +80,7 @@ for( i in seq(nrow(calls))){
   data = h5dapply(
       file = tallyFile,
       group = paste( "/ExampleStudy", calls$seqnames[i], sep="/" ),
-      names = c("Coverages","Counts"),
+      names = c("Coverages","Counts","Deletions"),
       blocksize = windowsize * 3,
       range = c( position - windowsize, position + windowsize)
     )[[1]]
