@@ -280,3 +280,49 @@ We specify the sample `s288c` as control and the sample `YB210` as case, create 
 ```
 python tally.bam.py --bam s288c:yeast:Control:s288c.final.bam --bam YB210:yeast:Case:YB210.final.bam --out yeast.hfs5 --group yeast --reg I --reg II --reg III --reg IV --reg V --reg VI --reg VII --reg VIII --reg IX --reg X --reg XI --reg XII --reg XIII --reg XIV --reg XV --reg XVI --reg Mito --gzip --readlen 100 --replace
 ```
+
+### Did it work
+We can now use the tools provided by `h5vc` and `rhdf5` to have a look into our tally file.
+
+```
+library(h5vc)
+library(rhdf5)
+h5ls("yeast.hfs5")
+```
+Here we see a list of all the chromsoomes and datasets, since we put all chromosomes into the same file this is pretty long.
+```
+         group      name       otype  dclass                  dim
+0            /     yeast   H5I_GROUP
+1       /yeast         I   H5I_GROUP
+2     /yeast/I    Counts H5I_DATASET INTEGER  12 x 2 x 2 x 230218
+3     /yeast/I Coverages H5I_DATASET INTEGER       2 x 2 x 230218
+4     /yeast/I Deletions H5I_DATASET INTEGER       2 x 2 x 230218
+5     /yeast/I Reference H5I_DATASET INTEGER               230218
+6       /yeast        II   H5I_GROUP
+7    /yeast/II    Counts H5I_DATASET INTEGER  12 x 2 x 2 x 813184
+8    /yeast/II Coverages H5I_DATASET INTEGER       2 x 2 x 813184
+9    /yeast/II Deletions H5I_DATASET INTEGER       2 x 2 x 813184
+10   /yeast/II Reference H5I_DATASET INTEGER               813184
+
+[...]
+
+81      /yeast       XVI   H5I_GROUP
+82  /yeast/XVI    Counts H5I_DATASET INTEGER  12 x 2 x 2 x 948066
+83  /yeast/XVI Coverages H5I_DATASET INTEGER       2 x 2 x 948066
+84  /yeast/XVI Deletions H5I_DATASET INTEGER       2 x 2 x 948066
+85  /yeast/XVI Reference H5I_DATASET INTEGER               948066
+```
+Note how the last dimension (the genomic position) differs from chromosome to chromosome, while the first dimensions (bases, samples and strands) stay the same.
+
+We check if the sample data was correctly added.
+```
+getSampleData( "yeast.hfs5", "/yeast/I" )
+```
+This data frame is quite small since we only have 2 samples in this cohort. We can see that s288c was calles Control and written into the first slot in the sample dimension (i.e. the coverage of s288c on chromosome I is found in the respective 'Coverages' dataset like so: data$Coverages[1,,], assuming we have used h5dapply to extract the data. See the other vignettes for details.)
+```
+  Sample Column Patient    Type     SampleFiles
+1  YB210      2   yeast    Case YB210.final.bam
+2  s288c      1   yeast Control s288c.final.bam
+```
+
+Now we can go on and find differences between the samples with the tools described in the other vignettes.
