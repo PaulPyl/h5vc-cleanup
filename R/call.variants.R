@@ -93,8 +93,8 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
   
   ## Background Error Estimates
   cc = sampledata$Column[controls]
-  controlCounts = data$Counts[1:4,cc,,] + data$Counts[5:8,cc,,] + data$Counts[9:12,cc,,]
-  controlCoverages = data$Coverages[cc,,]
+  controlCounts = data$Counts[1:4,cc,,,drop=F] + data$Counts[5:8,cc,,,drop=F] + data$Counts[9:12,cc,,,drop=F]
+  controlCoverages = data$Coverages[cc,,,drop=F]
   mismatchFrequencies = colSums(colSums( controlCounts )) / colSums(controlCoverages)
   
   names(cases) = sampledata$Sample[cases]
@@ -262,13 +262,4 @@ callDeletionsPaired <- function( data, sampledata, cl = vcConfParams() ){
     }
   })
   return( do.call( rbind, ret ) )
-}
-
-
-strandedMMFs <- function( data, sampledata ){
-  controls = which( sampledata$Type == "Control" )
-  controlCounts = data$Counts[5:8,sampledata$Column[controls],,]
-  controlCoverages = data$Coverages[sampledata$Column[controls],,]
-  mismatchFrequencies = colSums(colSums( controlCounts )) / colSums(controlCoverages)
-  return(mismatchFrequencies)
 }

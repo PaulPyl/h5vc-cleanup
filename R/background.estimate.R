@@ -1,11 +1,11 @@
-binAFs <- function( data, sampledata, nbins = 100, bases = 5:8, removeZeros = TRUE, min_cov = 0 ){
+binAFs <- function( data, sampledata, nbins = 100, bases = 5:8, removeZeros = TRUE, minCov = 0 ){
   ret = lapply(
     sampledata$Column,
     function(column) {
 
       tmp = lapply( bases, function(base){
         afs = data$Counts[base,column,,] / data$Coverages[column,,]
-        afs[ data$Coverages[column,,] < min_cov ] = NA
+        afs[ data$Coverages[column,,] < minCov ] = NA
         if( removeZeros ){
           afs[afs == 0] = NA
         }

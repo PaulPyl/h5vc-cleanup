@@ -7,7 +7,8 @@
 Functions for extracting mismatch and allele frequencies from a tally file.
 }
 \usage{
-binAFs( data, sampledata, nbins = 100, bases = 5:8, removeZeros = TRUE )
+binAFs( data, sampledata, nbins = 100, bases = 5:8, removeZeros = TRUE,
+minCov = 0 )
 getMMFs( data, sampledata, bases = 5:8 )
 }
 \arguments{
@@ -22,6 +23,8 @@ getMMFs( data, sampledata, bases = 5:8 )
     sequencing cycle bins.}
   \item{removeZeros}{Boolean flag specifying if alleles that are not
     present should contribute to the histogram.}
+  \item{minCov}{Minimal coverage required at a position for it to
+    be counted}
 }
 
 \details{

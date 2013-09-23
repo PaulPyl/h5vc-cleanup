@@ -47,7 +47,7 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
     geom_rect( data = cvg, aes_string( xmin = 'Position', xmax = 'Position + 1', ymax = 'Coverage', ymin = '0' ), fill = "#C5C5C5" ) +
     geom_rect( data = counts, aes_string( xmin = 'Position', xmax = 'Position + 1', ymin = 'Bottom', ymax = 'Count', fill = 'Base' ) ) +
     geom_rect( data = dels, aes_string( xmin = 'Position', xmax = 'Position + 1', ymin = 'Coverage', ymax = 'Coverage + Deletions', fill = 'Type' ) ) +
-    scale_fill_manual( breaks = c("A_lq", "C_lq", "G_lq", "T_lq", "A", "C", "G", "T", "Del"), values = c("A_lq" = "#15D515", "C_lq" = "#D51515", "G_lq" = "#1515D5", "T_lq" = "#D5D515", "A"="#75D575", "C"="#D57575", "G"="#7575D5", "T"="#D5D575", "Del" = "purple") ) +
+    scale_fill_manual( values = c("A" = "#15D515", "C" = "#D51515", "G" = "#1515D5", "T" = "#D5D515", "Del" = "purple", "A_lq"="#75D575", "C_lq"="#D57575", "G_lq"="#7575D5", "T_lq"="#D5D575") ) +
     geom_hline( aes( yintercept = 0 ), colour = "#555555" ) +
     geom_vline( aes( xintercept = 0:1 ), colour = "#555555" ) +
     scale_x_continuous(
