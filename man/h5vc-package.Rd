@@ -46,9 +46,6 @@ Paul Pyl
 Maintainer: Paul Pyl pyl@embl.de
 }
 
-\references{
-}
-
 \examples{
 \dontrun{
 library(h5vc)
