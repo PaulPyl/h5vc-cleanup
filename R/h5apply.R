@@ -51,7 +51,7 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
     seq(along=blocks),
     function( b ){
       if(verbose)
-        message( "Processing Block #", b, ": ", blocks[b], "\n", sep="")
+        message( "Processing Block #", b, ": ", blocks[b], sep="")
       vec = vector(mode="list", length=nrow(datasets))
       names(vec) = datasets$name 
       for( i in seq_len(nrow(datasets)) ){
