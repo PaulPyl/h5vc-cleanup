@@ -155,7 +155,7 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
         gr_cr_cont  = sapply( seq(along = gr_pos), function( j ) controlCoverage[2,gr_pos[j]] )
         ret = GRanges(
           strsplit( data$h5dapplyInfo$Group, split="/")[[1]][3],
-          ranges = IRanges(
+          ranges = IRanges::IRanges(
             start = as.vector(gr_pos + data$h5dapplyInfo$Blockstart - 1),
             width = 1
             ),
