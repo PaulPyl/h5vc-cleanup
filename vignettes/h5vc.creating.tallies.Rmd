@@ -121,7 +121,7 @@ Public License v3.
 An example run with publicly available data
 -------------------------------------------
 
-**Warning: The following examples take time, compute power and disk space, you might need to spend a day on this :)**
+**Warning: The following examples take time, compute power and disk space, you might need to spend a day or two on this :)**
 
 We will now perform a test run of the tally script using publicly available data from the [European Nucleotide Archive](https://www.ebi.ac.uk/ena/). Specifically we will get some WGS runs from two yeast strains (s288c and YB210) that have been sequenced with Illumina HiSeq 2000 machines.
 * The s2288c study is [SRP012243](http://www.ebi.ac.uk/ena/data/view/SRP012243) from which we will use run `SRR488141`
@@ -206,7 +206,7 @@ samtools index YB210.sorted.bam
 ```
 
 #### Downloading the [GATK](http://www.broadinstitute.org/gatk/) for IndelRealignment
-This step has to be performed manually since an account with hte GATK forums is required before downloading the GATK.
+This step has to be performed manually since an account with the GATK forums is required before downloading the GATK.
 Eventhough it is highly recommended to perform indel realignment (as the GATK can do) for the purpose of this vignette you may skip this step and continue with the actually tallying.
 Once you have downloaded and extracted it, the folder should contain the following files (assuming you did `export GATK=/path/to/GATK/`):
 
@@ -325,4 +325,4 @@ This data frame is quite small since we only have 2 samples in this cohort. We c
 2  s288c      1   yeast Control s288c.final.bam
 ```
 
-Now we can go on and find differences between the samples with the tools described in the other vignettes.
+Now we can go on and find differences between the samples with the tools described in the other vignettes or build a genome browser and have a look at the contents of our tally file (see *h5vc.simple.genome.browser* for this).
