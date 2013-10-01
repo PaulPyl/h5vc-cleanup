@@ -8,7 +8,11 @@ vcConfParams <- function(
   minStrandCovControl = 5,
   maxStrandCovControl = 200,
   bases = 5:8,
-  returnDataPoints = FALSE
+  returnDataPoints = FALSE,
+  annotateWithBackground = FALSE,
+  mergeCalls = FALSE,
+  mergeAggregator = mean,
+  pValueAggregator = max
   ){
   return(
     list(
@@ -21,82 +25,26 @@ vcConfParams <- function(
       minStrandCovControl = minStrandCovControl,
       maxStrandCovControl = maxStrandCovControl,
       bases = bases,
-      returnDataPoints = returnDataPoints
+      returnDataPoints = returnDataPoints,
+      annotateWithBackground = annotateWithBackground,
+      mergeCalls = mergeCalls,
+      mergeAggregator = mergeAggregator,
+      pValueAggregator = pValueAggregator
       )
     )
 }
 
-callVariantsPairedSimple <- function( data, sampledata, cl = vcConfParams() ){
-
-  cases = which( sampledata$Type == "Case" )
-  controls = which( sampledata$Type == "Control" )
-  
-  names(cases) <- sampledata$Sample[cases]
-  lapply(cases, function(i) {
-    case_column    = sampledata$Column[i]
-    control_column = if( "Group" %in% colnames(sampledata) ){
-      sampledata$Column[ (sampledata$Group == sampledata$Group[cases[i]]) & (sampledata$Type == "Control") ]
-    }else{
-      sampledata$Column[ (sampledata$Patient == sampledata$Patient[cases[i]]) & (sampledata$Type == "Control") ]
-    }
-        
-    if( length(control_column) != 1 ){
-      msg = paste("Number of 'Control' samples for patient", sampledata$Patient[i], "is", length(control_column) )
-      con = textConnection("tmpstr", open="w"); tmpstr=""; sink(con); print(sampledata); sink()
-      msg = paste(msg, "'sampledata' is:", paste(tmpstr, collapse="\n"), sep="\n") 
-      stop(msg)
-    }
-    
-    caseCounts      = data$Counts[cl$bases,case_column,,]
-    controlCounts   = data$Counts[cl$bases,control_column,,]
-    caseCoverage    = data$Coverages[case_column,,]
-    controlCoverage = data$Coverages[control_column,,]
-      
-    cov_filter = (caseCoverage[1,] >= cl$minStrandCov &
-                  caseCoverage[1,] <= cl$maxStrandCov &
-                  caseCoverage[2,] >= cl$minStrandCov &
-                  caseCoverage[2,] <= cl$maxStrandCov &
-                  controlCoverage[1,] >= cl$minStrandCov &
-                  controlCoverage[1,] <= cl$maxStrandCov &
-                  controlCoverage[2,] >= cl$minStrandCov &
-                  controlCoverage[2,] <= cl$maxStrandCov)
-      
-    count_filter = (caseCounts[,1,] >= cl$minStrandAltSupport &
-                    caseCounts[,2,] >= cl$minStrandAltSupport &
-                    controlCounts[,1,] <= cl$maxStrandAltSupportControl &
-                    controlCounts[,2,] <= cl$maxStrandAltSupportControl)
-      
-    combined_filter = matrix(
-      rep( cov_filter, dim(count_filter)[1] ),
-      nrow = dim(count_filter)[1], byrow=TRUE ) & count_filter
-    
-    varpos = which(colSums( combined_filter ) > 0)
-    if( cl$returnDataPoints ){
-      return( list(
-        Positions = varpos + data$h5dapplyInfo$Blockstart,
-        caseCounts = caseCounts[,,varpos],
-        caseCoverage = caseCoverage[,varpos],
-        controlCounts = controlCounts[,,varpos],
-        controlCoverage = controlCoverage[,varpos]
-        ) )
-    }else{
-      return( varpos + data$h5dapplyInfo$Blockstart )
-    }
-  })
-}
-
-callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
-
+callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
   cases = which( sampledata$Type == "Case" )
   controls = which( sampledata$Type == "Control" )
   stopifnot(length(cases)>0, length(controls)>0)
-  
-  ## Background Error Estimates
-  cc = sampledata$Column[controls]
-  controlCounts = data$Counts[1:4,cc,,,drop=F] + data$Counts[5:8,cc,,,drop=F] + data$Counts[9:12,cc,,,drop=F]
-  controlCoverages = data$Coverages[cc,,,drop=F]
-  mismatchFrequencies = colSums(colSums( controlCounts )) / colSums(controlCoverages)
-  
+  if( cl$annotateWithBackground ){
+    ## Background Error Estimates
+    cc = sampledata$Column[controls]
+    controlCounts = data$Counts[1:4,cc,,,drop=F] + data$Counts[5:8,cc,,,drop=F] + data$Counts[9:12,cc,,,drop=F]
+    controlCoverages = data$Coverages[cc,,,drop=F]
+    mismatchFrequencies = colSums(colSums( controlCounts )) / colSums(controlCoverages)
+  }
   names(cases) = sampledata$Sample[cases]
   ret = lapply(seq(along=cases), function(i) {
     caseColumn    = sampledata$Column[cases[i]]
@@ -105,20 +53,17 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
     }else{
       sampledata$Column[ (sampledata$Patient == sampledata$Patient[cases[i]]) & (sampledata$Type == "Control") ]
     }
-        
     if( length(controlColumn) != 1 ){
       msg = paste("Number of 'Control' samples for patient", sampledata$Patient[cases[i]], "is", length(controlColumn) )
       con = textConnection("tmpstr", open="w"); tmpstr=""; sink(con); print(sampledata); sink()
       msg = paste(msg, "'sampledata' is:", paste(tmpstr, collapse="\n"), sep="\n") 
       stop(msg)
     }
-    
     caseCounts      = data$Counts[cl$bases,caseColumn,,]
     ## sum up all mismatches, also the low quality ones
     controlCounts   = data$Counts[1:4,controlColumn,,] + data$Counts[5:8,controlColumn,,] + data$Counts[9:12,controlColumn,,] 
     caseCoverage    = data$Coverages[caseColumn,,]
-    controlCoverage = data$Coverages[controlColumn,,]
-        
+    controlCoverage = data$Coverages[controlColumn,,]   
     cov_filter = (caseCoverage[1,] >= cl$minStrandCov &
                   caseCoverage[1,] <= cl$maxStrandCov &
                   caseCoverage[2,] >= cl$minStrandCov &
@@ -127,16 +72,13 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
                   controlCoverage[1,] <= cl$maxStrandCov &
                   controlCoverage[2,] >= cl$minStrandCov &
                   controlCoverage[2,] <= cl$maxStrandCov)
-      
     count_filter = (caseCounts[,1,] >= cl$minStrandAltSupport &
                     caseCounts[,2,] >= cl$minStrandAltSupport &
                     controlCounts[,1,] <= cl$maxStrandAltSupportControl &
                     controlCounts[,2,] <= cl$maxStrandAltSupportControl)
-      
     combined_filter = matrix(
       rep( cov_filter, dim(count_filter)[1] ),
       nrow = dim(count_filter)[1], byrow=TRUE ) & count_filter
-    
     varpos = which(colSums( combined_filter ) > 0)
     if( cl$returnDataPoints ){
       if( length(varpos) > 0 ){
@@ -153,12 +95,11 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
         gr_mmr_cont = sapply( seq(along = gr_pos), function( j ) controlCounts[idxs[j],2,gr_pos[j]] )
         gr_cf_cont  = sapply( seq(along = gr_pos), function( j ) controlCoverage[1,gr_pos[j]] )
         gr_cr_cont  = sapply( seq(along = gr_pos), function( j ) controlCoverage[2,gr_pos[j]] )
-        ret = GRanges(
-          strsplit( data$h5dapplyInfo$Group, split="/")[[1]][3],
-          ranges = IRanges::IRanges(
-            start = as.vector(gr_pos + data$h5dapplyInfo$Blockstart - 1),
-            width = 1
-            ),
+        tmp = data.frame(
+          Chrom = strsplit( data$h5dapplyInfo$Group, split="/")[[1]][3],
+          Start = gr_pos + data$h5dapplyInfo$Blockstart - 1,
+          End = gr_pos + data$h5dapplyInfo$Blockstart,
+          Sample = names(cases)[i],
           altAllele = gr_aa,
           refAllele = bases[ data$Reference[gr_pos] + 1 ],
           caseCountFwd = gr_mmf_case,
@@ -168,14 +109,15 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
           controlCountFwd = gr_mmf_cont,
           controlCountRev = gr_mmr_cont,
           controlCoverageFwd = gr_cf_cont,
-          controlCoverageRev = gr_cr_cont,
-          mismatchFrequencyFwd = mismatchFrequencies[1, gr_pos],
-          mismatchFrequencyRev = mismatchFrequencies[2, gr_pos],
-          pValueFwd = sapply( seq(along=gr_pos), function( j ) binom.test( caseCounts[idxs[j],1,gr_pos[j]], caseCoverage[1,gr_pos[j]], p = mismatchFrequencies[1,gr_pos[j]], alternative = "greater" )$p.value ),
-          pValueRev = sapply( seq(along=gr_pos), function( j ) binom.test( caseCounts[idxs[j],2,gr_pos[j]], caseCoverage[2,gr_pos[j]], p = mismatchFrequencies[2,gr_pos[j]], alternative = "greater" )$p.value ),
-          caseSample = names(cases)[i]
-          )
-        return(ret)
+          controlCoverageRev = gr_cr_cont
+        )
+        if( cl$annotateWithBackground ){
+          tmp$backgroundFrequencyFwd = mismatchFrequencies[1, gr_pos]
+          tmp$backgroundFrequencyRev = mismatchFrequencies[2, gr_pos]
+          tmp$pValueFwd = sapply( seq(along=gr_pos), function( j ) binom.test( caseCounts[idxs[j],1,gr_pos[j]], caseCoverage[1,gr_pos[j]], p = mismatchFrequencies[1,gr_pos[j]], alternative = "greater" )$p.value )
+          tmp$pValueRev = sapply( seq(along=gr_pos), function( j ) binom.test( caseCounts[idxs[j],2,gr_pos[j]], caseCoverage[2,gr_pos[j]], p = mismatchFrequencies[2,gr_pos[j]], alternative = "greater" )$p.value )
+        }
+        return(tmp)
       }else{
         return( NULL )
       }
@@ -183,20 +125,20 @@ callVariantsPairedFancy <- function( data, sampledata, cl = vcConfParams() ){
       return( varpos + data$h5dapplyInfo$Blockstart )
     }
   })
+  return( do.call( rbind, ret ) )
 }
 
 callDeletionsPaired <- function( data, sampledata, cl = vcConfParams() ){
-  
   cases = which( sampledata$Type == "Case" )
   controls = which( sampledata$Type == "Control" )
   stopifnot(length(cases)>0, length(controls)>0)
-  
-  ## Background Error Estimates
-  cc = sampledata$Column[controls]
-  controlDeletions = data$Deletions[cc,,]
-  controlCoverages = data$Coverages[cc,,]
-  deletionFrequencies = colSums(controlDeletions) / ( colSums(controlCoverages) + colSums(controlDeletions) )
-  
+  if( cl$annotateWithBackground ){
+    ## Background Error Estimates
+    cc = sampledata$Column[controls]
+    controlDeletions = data$Deletions[cc,,]
+    controlCoverages = data$Coverages[cc,,]
+    deletionFrequencies = colSums(controlDeletions) / ( colSums(controlCoverages) + colSums(controlDeletions) )
+  }
   names(cases) = sampledata$Sample[cases]
   ret = lapply(seq(along=cases), function(i) {
     caseColumn    = sampledata$Column[cases[i]]
@@ -205,19 +147,16 @@ callDeletionsPaired <- function( data, sampledata, cl = vcConfParams() ){
     }else{
       sampledata$Column[ (sampledata$Patient == sampledata$Patient[cases[i]]) & (sampledata$Type == "Control") ]
     }
-    
     if( length(controlColumn) != 1 ){
       msg = paste("Number of 'Control' samples for patient", sampledata$Patient[cases[i]], "is", length(controlColumn) )
       con = textConnection("tmpstr", open="w"); tmpstr=""; sink(con); print(sampledata); sink()
       msg = paste(msg, "'sampledata' is:", paste(tmpstr, collapse="\n"), sep="\n") 
       stop(msg)
     }
-    
     caseDeletions    = data$Deletions[caseColumn,,]
     controlDeletions = data$Deletions[controlColumn,,]
     caseCoverage     = data$Coverages[caseColumn,,]
     controlCoverage  = data$Coverages[controlColumn,,]
-    
     cov_filter = (caseCoverage[1,] >= cl$minStrandCov &
                     caseCoverage[1,] <= cl$maxStrandCov &
                     caseCoverage[2,] >= cl$minStrandCov &
@@ -226,33 +165,83 @@ callDeletionsPaired <- function( data, sampledata, cl = vcConfParams() ){
                     controlCoverage[1,] <= cl$maxStrandCovControl &
                     controlCoverage[2,] >= cl$minStrandCovControl &
                     controlCoverage[2,] <= cl$maxStrandCovControl)
-    
     deletions_filter = (caseDeletions[1,] >= cl$minStrandDelSupport &
                       caseDeletions[2,] >= cl$minStrandDelSupport &
                       controlDeletions[1,] <= cl$maxStrandDelSupportControl &
                       controlDeletions[2,] <= cl$maxStrandDelSupportControl)
-    
     combined_filter = cov_filter & deletions_filter
     delpos = which(combined_filter)
     if( length(delpos) > 0 ){
       if( cl$returnDataPoints ){
         tmp = data.frame(
           Chrom = strsplit( data$h5dapplyInfo$Group, split="/")[[1]][3],
-          Position = delpos + data$h5dapplyInfo$Blockstart - 1,
+          Start = delpos + data$h5dapplyInfo$Blockstart - 1,
+          End = delpos + data$h5dapplyInfo$Blockstart,
           Sample = names(cases)[i],
-          caseDelSupportFwd = sapply( delpos, function(j) caseDeletions[1,j]),
-          caseDelSupportRev = sapply( delpos, function(j) caseDeletions[2,j]),
-          controlDelSupportFwd = sapply( delpos, function(j) controlDeletions[1,j]),
-          controlDelSupportRev = sapply( delpos, function(j) controlDeletions[2,j]),
+          caseCountFwd = sapply( delpos, function(j) caseDeletions[1,j]),
+          caseCountRev = sapply( delpos, function(j) caseDeletions[2,j]),
           caseCoverageFwd = sapply( delpos, function(j) caseCoverage[1,j]),
           caseCoverageRev = sapply( delpos, function(j) caseCoverage[2,j]),
+          controlCountFwd = sapply( delpos, function(j) controlDeletions[1,j]),
+          controlCountRev = sapply( delpos, function(j) controlDeletions[2,j]),
           controlCoverageFwd = sapply( delpos, function(j) controlCoverage[1,j]),
-          controlCoverageRev = sapply( delpos, function(j) controlCoverage[2,j]),
-          deletionFrequencyFwd = deletionFrequencies[1, delpos],
-          deletionFrequencyRev = deletionFrequencies[2, delpos],
-          pValueFwd = sapply( delpos, function( j ) binom.test( caseDeletions[1,j], caseCoverage[1,j] + caseDeletions[1,j], p = deletionFrequencies[1,j], alternative = "greater" )$p.value ),
-          pValueRev = sapply( delpos, function( j ) binom.test( caseDeletions[2,j], caseCoverage[2,j] + caseDeletions[2,j], p = deletionFrequencies[2,j], alternative = "greater" )$p.value )
-          )
+          controlCoverageRev = sapply( delpos, function(j) controlCoverage[2,j])
+        )
+        # Deletions don't count as coverage but the reads still span that position
+        tmp$caseCoverageFwd = tmp$caseCoverageFwd + tmp$caseCountFwd
+        tmp$caseCoverageRev = tmp$caseCoverageRev + tmp$caseCountRev
+        tmp$controlCoverageFwd = tmp$controlCoverageFwd + tmp$controlCountFwd
+        tmp$controlCoverageRev = tmp$controlCoverageRev + tmp$controlCountRev
+        if( cl$annotateWithBackground ){  
+          tmp$pValueFwd = sapply( delpos, function( j ) binom.test( caseDeletions[1,j], caseCoverage[1,j] + caseDeletions[1,j], p = deletionFrequencies[1,j], alternative = "greater" )$p.value )
+          tmp$pValueRev = sapply( delpos, function( j ) binom.test( caseDeletions[2,j], caseCoverage[2,j] + caseDeletions[2,j], p = deletionFrequencies[2,j], alternative = "greater" )$p.value )
+          tmp$backgroundFrequencyFwd = deletionFrequencies[1, delpos]
+          tmp$backgroundFrequencyRev = deletionFrequencies[2, delpos]
+        }
+        if( cl$mergeCalls ){
+          sample_gr = list()
+          chrom = strsplit( data$h5dapplyInfo$Group, split="/")[[1]][3]
+          if( nrow(tmp) != 0 ){
+            tmp_gr = GRanges( IRanges:::Rle( tmp$Chrom ), ranges = IRanges:::IRanges( start = tmp$Start, end = tmp$End ) )
+            reduced_gr = IRanges:::reduce(tmp_gr)
+            reduced_gr$Sample = names(cases)[i]
+            ol = IRanges:::findOverlaps(reduced_gr, tmp_gr)
+            reduced_gr$caseCountFwd = NA
+            reduced_gr$caseCountRev = NA
+            reduced_gr$caseCoverageFwd = NA
+            reduced_gr$caseCoverageRev = NA
+            reduced_gr$controlCountFwd = NA
+            reduced_gr$controlCountRev = NA
+            reduced_gr$controlCoverageFwd = NA
+            reduced_gr$controlCoverageRev = NA
+            if( cl$annotateWithBackground ){
+              reduced_gr$pValueFwd = NA
+              reduced_gr$pValueRev = NA
+              reduced_gr$backgroundFrequencyFwd = NA
+              reduced_gr$backgroundFrequencyRev =NA
+            }
+            for( id in seq( length(reduced_gr) ) ){
+              reduced_gr$caseCoverageFwd[id] = cl$mergeAggregator(tmp$caseCoverageFwd[ol@subjectHits[ol@queryHits==id]])
+              reduced_gr$caseCoverageRev[id] = cl$mergeAggregator(tmp$caseCoverageRev[ol@subjectHits[ol@queryHits==id]])
+              reduced_gr$caseCountFwd[id] = cl$mergeAggregator(tmp$caseCountFwd[ol@subjectHits[ol@queryHits==id]])
+              reduced_gr$caseCountRev[id] = cl$mergeAggregator(tmp$caseCountRev[ol@subjectHits[ol@queryHits==id]])
+              reduced_gr$controlCoverageFwd[id] = cl$mergeAggregator(tmp$controlCoverageFwd[ol@subjectHits[ol@queryHits==id]])
+              reduced_gr$controlCoverageRev[id] = cl$mergeAggregator(tmp$controlCoverageRev[ol@subjectHits[ol@queryHits==id]])
+              reduced_gr$controlCountFwd[id] = cl$mergeAggregator(tmp$controlCountFwd[ol@subjectHits[ol@queryHits==id]])
+              reduced_gr$controlCountRev[id] = cl$mergeAggregator(tmp$controlCountRev[ol@subjectHits[ol@queryHits==id]])
+              if( cl$annotateWithBackground ){
+                reduced_gr$pValueFwd[id] = cl$pValueAggregator(tmp$pValueFwd[ol@subjectHits[ol@queryHits==id]])
+                reduced_gr$pValueRev[id] = cl$pValueAggregator(tmp$pValueRev[ol@subjectHits[ol@queryHits==id]])
+                reduced_gr$backgroundFrequencyFwd[id] = cl$mergeAggregator(tmp$backgroundFrequencyFwd[ol@subjectHits[ol@queryHits==id]])
+                reduced_gr$backgroundFrequencyRev[id] = cl$mergeAggregator(tmp$backgroundFrequencyRev[ol@subjectHits[ol@queryHits==id]])
+              }
+            }
+            tmp = as.data.frame( reduced_gr )
+            tmp$width = NULL
+            tmp$strand = NULL
+            colnames(tmp)[1:3] = c( "Chrom", "Start", "End" )
+          }
+        }
         return(tmp)
       }else{
         return( delpos + data$h5dapplyInfo$Blockstart )

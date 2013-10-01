@@ -19,10 +19,10 @@ sampleData = getSampleData( tallyFile, "/ExampleStudy/16" )
 Calling Variants
 ----------------
 
-We use the `callVariantsPairedFancy` function to perform variant calling in a cohort paired tumour/normal samples.
+We use the `callVariantsPaired` function to perform variant calling in a cohort paired tumour/normal samples.
 This function has the following signature:
 ```{r, eval = FALSE, tidy = FALSE}
-callVariantsPairedFancy <- function (data, sampledata, cl = vcConfParams())
+callVariantsPaired <- function (data, sampledata, cl = vcConfParams())
 ```
 
 Where `vcConfParams()` is a function used to configure the behaviour of the calling function, it returns a list of paramters.
@@ -37,11 +37,10 @@ calls16 = h5dapply(
   names = c( "Coverages", "Counts", "Reference" ),
   blocksize = 10000,
   range = c(29950000,30000000),
-  FUN = callVariantsPairedFancy,
+  FUN = callVariantsPaired,
   sampleData,
-  vcConfParams( returnDataPoints = TRUE )
+  vcConfParams( returnDataPoints = TRUE, annotateWithBackground = TRUE )
   )
-calls16 = do.call( rbind, lapply( calls16, function(x) do.call( rbind, lapply( x, as.data.frame ) )) )
 
 calls22 = h5dapply(
   file = tallyFile,
@@ -49,13 +48,12 @@ calls22 = h5dapply(
   names = c( "Coverages", "Counts", "Reference" ),
   blocksize = 10000,
   range = c(39350000,39400000),
-  FUN = callVariantsPairedFancy,
+  FUN = callVariantsPaired,
   sampleData,
-  vcConfParams( returnDataPoints = TRUE )
+  vcConfParams( returnDataPoints = TRUE, annotateWithBackground = TRUE )
   )
-calls22 = do.call( rbind, lapply( calls22, function(x) do.call( rbind, lapply( x, as.data.frame ) )) )
 
-calls = rbind(calls16, calls22)
+calls = rbind(do.call(rbind,calls16), do.call(rbind,calls22))
 ```
 
 Plotting Variants
@@ -64,7 +62,7 @@ Plotting Variants
 We can use the `mismatchPlot` function to create plots of the suspected variant regions.
 First we extract a set of interesting positions:
 ```{r}
-calls$Patient = sampleData$Patient[ match( calls$caseSample, sampleData$Sample) ]
+calls$Patient = sampleData$Patient[ match( calls$Sample, sampleData$Sample) ]
 calls = subset( calls, pValueFwd < 0.05 & pValueRev < 0.05 )
 calls$varID = paste( calls$seqnames, calls$start, calls$altAllele, calls$Patient )
 calls = calls[!duplicated(calls$varID),]
@@ -76,10 +74,10 @@ Now we can generate the mismatch plots.
 ```{r, fig.width=18, fig.height=10}
 windowsize = 35
 for( i in seq(nrow(calls))){
-  position = calls$start[i] + 1
+  position = calls$Start[i] + 1
   data = h5dapply(
       file = tallyFile,
-      group = paste( "/ExampleStudy", calls$seqnames[i], sep="/" ),
+      group = paste( "/ExampleStudy", calls$Chrom[i], sep="/" ),
       names = c("Coverages","Counts","Deletions"),
       blocksize = windowsize * 3,
       range = c( position - windowsize, position + windowsize)
