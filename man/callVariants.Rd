@@ -7,8 +7,7 @@
 These functions implement various attempts at variant calling.
 }
 \usage{
-callVariantsPairedSimple( data, sampledata, cl = vcConfParams() )
-callVariantsPairedFancy( data, sampledata, cl = vcConfParams() )
+callVariantsPaired( data, sampledata, cl = vcConfParams() )
 callDeletionsPaired( data, sampledata, cl = vcConfParams() )
 
 vcConfParams(
@@ -22,7 +21,10 @@ vcConfParams(
   maxStrandCovControl = 200,
   bases = 5:8,
   returnDataPoints = FALSE,
-  annotateWithBackground = FALSE
+  annotateWithBackground = FALSE,
+  mergeCalls = FALSE,
+  mergeAggregator = mean,
+  pValueAggregator = max
 )
 }
 \arguments{
@@ -61,6 +63,15 @@ sequencing cycle bins.}
   samples in the cohort should be added to the output. A simple binomial
   test will be performed as well. Only usefull if \code{returnDataPoints
     == TRUE}}
+\item{mergeCalls}{Boolean flag to specify that adjacent calls should be
+  merged where appropriate (used by \code{callDeletionsPaired}).
+  Only usefull applied if \code{returnDataPoints == TRUE}}
+\item{mergeAggregator}{Aggregator function for merging adjacent calls,
+  defaults to \code{mean}, which means that a deletion larger than 1bp
+  will be annotated with the means of the counts and coverages}
+\item{pValueAggregator}{ Aggregator function for combining the p-values
+  of adjacent calls when merging, defaults to \code{max}. Is only
+  applied if \code{annotateWithBackground == TRUE}}
 }
 \details{
 
@@ -90,7 +101,8 @@ sequencing cycle bins.}
 \value{
 The result is either a list of positions with SNVs / deletions or a
   \code{data.frame} containing the calls themselves which might contain
-  annotations.
+  annotations. Adjacent calls might be merged and calls might be
+  annotated with p-values depending on configuration parameters.
 }
 \author{
 Paul Pyl
