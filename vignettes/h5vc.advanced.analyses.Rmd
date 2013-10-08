@@ -1,3 +1,7 @@
+<!--
+%\VignetteEngine{knitr}
+%\VignetteIndexEntry{Advanced analyses}
+-->
 Advanced Analyses
 =================
 

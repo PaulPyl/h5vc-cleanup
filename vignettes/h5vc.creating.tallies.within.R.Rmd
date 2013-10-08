@@ -1,7 +1,8 @@
+
 Creating Tallies from within R
 ========================================================
 
-In this vignette we shoe how to create tally files form bam files within an interactive R session (note that this is not a good idea for large datasets).
+In this vignette we show how to create tally files form bam files within an interactive R session (note that this is not a good idea for large datasets).
 
 Preparations
 ------------
