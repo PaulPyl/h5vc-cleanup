@@ -1,0 +1,156 @@
+Creating Tallies from within R
+========================================================
+
+In this vignette we shoe how to create tally files form bam files within an interactive R session (note that this is not a good idea for large datasets).
+
+Preparations
+------------
+First we load necessary packages and check for the example .bam files shipped with `h5vc`.
+```{r}
+suppressPackageStartupMessages(library(h5vc)) # h5vc is needed
+suppressPackageStartupMessages(library(rhdf5)) # rhdf5 is needed
+suppressPackageStartupMessages(library(deepSNV)) # we use deepSNV for tallying
+bamFiles = list.files( system.file("data",package="h5vc"), pattern="*.bam$", full.names=TRUE )
+```
+
+Those bam files contain reads from a matched pair of samples from an AML patient focusing on the region containing the gene NRAS (Chromosome 1: 115,247,090-115,259,515).
+
+We will now create the tally file and create the groups that represent the study and chromosome we want to work on.
+
+```{r}
+chrom = "1"
+study = "/NRAS"
+tallyFile = "NRAS.tally.hfs5"
+if( file.exists(tallyFile) ){
+  file.remove(tallyFile)
+}
+h5createFile(tallyFile)
+group = paste( study, chrom, sep = "/" )
+h5createGroup(tallyFile, study) # create the toplevel group first
+h5createGroup(tallyFile, group)
+h5createDataset(tallyFile, paste(group, "Counts", sep = "/"), dims=c(12,2,2,249250621), storage.mode="integer") #Creating the Counts group for chromosome 1 with 12 bases, 2 samples, 2 strands and 249250621 positions
+h5createDataset(tallyFile, paste(group, "Deletions", sep = "/"), dims=c(2,2,249250621), storage.mode="integer") #Creating the Deletions group for chromosome 1 with 2 samples, 2 strands and 249250621 positions
+h5createDataset(tallyFile, paste(group, "Coverages", sep = "/"), dims=c(2,2,249250621), storage.mode="integer") #Creating the Coverages group for chromosome 1 with 2 samples, 2 strands and 249250621 positions
+h5createDataset(tallyFile, paste(group, "Reference", sep = "/"), dims=c(249250621), storage.mode="integer") #Creating the Reference group for chromosome 1 with 249250621 positions
+h5ls(tallyFile)
+```
+
+Note that we use the default layout for tzally files with 12 slots for bases (based on `c("A","C","G","T")` times the `3` bins for sequencing cycle, i.e. start, middle, end ). The function `bam2R` from the `deepSNV` package, which we will use to create the tally actually does not stratify like this so we will leave the first and last 4 slots for bases empty for now.
+
+Now we will attach the `sampleData` to the group.
+```{r}
+#TODO: fix legacy issue with field names or simply drop fixed fields in getSampleData
+sampleData = data.frame(
+  SampleNames = c("AML","Control"),
+  SampleColumns = c(0,1),
+  SamplePatients = c("Pt1","Pt1"),
+  SampleTypes = c("Case","Control"),
+  stringsAsFactors = FALSE
+  )
+setSampleData( tallyFile, group, sampleData )
+getSampleData( tallyFile, group )
+```
+
+Extracting tallies from the bam files
+-------------------------------------
+
+Now it is time to extract tally information from the bam files.
+```{r}
+startpos = 115247090
+endpos = 115259515
+Counts = lapply( bamFiles, function(bamf){
+  bam2R( file = bamf, chr = chrom, start = startpos, stop = endpos, head.clip = 10 )#we tell it to ignore the first and last 10 sequencing cycles
+})
+```
+
+When we now have a look at the resulting matrix we can see that some transformations will be needed to make the data compatible with the `h5vc` tally file format. The good news is that we can get counts for both strands at all positions and even get deletions and insertion counts (we will ignore the latter for now). Unfortunately `bam2R` choses not to store the coverage separately and instead stored it implicitly in the sum of counts (technically the deletions have to be added in also here). This means we will have counts in the slot corresponding to the reference base which would break some of the downstream functions of `h5vc`. We will calculate the coverages by summing up the counts and deletions for each position and strand.
+
+```{r}
+Counts[[1]][5000:5010,]
+Coverages = lapply( Counts, function(count) matrix( c(rowSums(count[,c("A","C","G","T","DEL")]), rowSums(count[,c("a","c","g","t","del")])), ncol = 2, byrow = FALSE, dimnames = list(NULL, c("Fwd","Rev") ) ) )
+Coverages[[1]][5000:5010,]
+Deletions = lapply( Counts, function(count) count[,c("DEL","del")] )
+```
+
+Normally one would at this point load the reference sequence and mask out the counts for the reference base at each position. For simplicity, speed and since we want to illustrate comparative analyses mostly we will estimate the reference base as the base with the most counts in both strands and samples (potentially losing e.g. homozygous germline variants in the process).
+
+```{r}
+Counts = lapply(Counts, function(count) count[,c("A","C","G","T","a","c","g","t")] ) # kick out all unnecessary columns
+ref = apply(Counts[[1]][,1:4] + Counts[[1]][5:8] + Counts[[2]][,1:4] + Counts[[2]][5:8], 1, which.max)
+for( i in seq(length(ref))){
+  Counts[[1]][i,ref[i]] = 0 #Set the forward strand in the first sample to zero
+  Counts[[1]][i,(ref[i] + 4)] = 0
+  Counts[[2]][i,ref[i]] = 0
+  Counts[[2]][i,(ref[i] + 4)] = 0 #Set the reverse strand in the first sample to zero
+}
+Reference = ref - 1 #the tally file encodes the reference as A=0,C=1,G=2,T=3
+```
+
+Writing to the HSF5 file
+------------------------
+
+Now we will write the data to the tally file.
+```{r}
+for( sample in 1:2 ){
+  h5write( t(Counts[[sample]][,1:4]), tallyFile, paste( group, "Counts", sep = "/" ), index = list( 5:8, sample, 1, startpos:endpos ) ) #Sample One Forward Strand
+  h5write( t(Counts[[sample]][,5:8]), tallyFile, paste( group, "Counts", sep = "/" ), index = list( 5:8, sample, 2, startpos:endpos ) ) #Sample One Reverse Strand
+
+  h5write( Coverages[[sample]][,"Fwd"], tallyFile, paste( group, "Coverages", sep = "/" ), index = list( sample, 1, startpos:endpos ) ) #Sample One Forward Strand
+  h5write( Coverages[[sample]][,"Rev"], tallyFile, paste( group, "Coverages", sep = "/" ), index = list( sample, 2, startpos:endpos ) ) #Sample One Reverse Strand
+
+  h5write( Deletions[[sample]][,"DEL"], tallyFile, paste( group, "Deletions", sep = "/" ), index = list( sample, 1, startpos:endpos ) ) #Sample Two Forward Strand
+  h5write( Deletions[[sample]][,"del"], tallyFile, paste( group, "Deletions", sep = "/" ), index = list( sample, 2, startpos:endpos ) ) #Sample Two Reverse Strand
+}
+h5write( Reference, tallyFile, paste( group, "Reference", sep = "/" ), index = list( startpos:endpos ) ) #The Reference
+h5ls(tallyFile)
+```
+This very explicit step-by-step implementation can be stremalined quite a bit to prevent so much code-duplication.
+
+Checking if everything worked
+-----------------------------
+
+We will use the `h5dapply` function provided by `h5vc` to extract the data again and have a look at it.
+```{r}
+data = h5dapply(
+    tallyFile,
+    group,
+    blocksize = 1e8,
+    range = c(startpos, endpos)
+  )[[1]]
+str(data)
+```
+
+We will call variants within this gene now:
+```{r}
+vars = h5dapply(
+    tallyFile,
+    group,
+    blocksize = 1000,
+    range = c(startpos, endpos),
+    FUN = callVariantsPaired,
+    getSampleData(tallyFile,group),
+    vcConfParams(returnDataPoints=TRUE)
+  )
+vars = do.call(rbind, vars)
+vars
+```
+
+By cleverly selecting the example data we have found exactly one variant that seems ot be interesting and will now plot the region in question to also check if the `mismatchPlot` function will work with the tally data we created.
+
+```{r}
+position = vars$End[1]
+windowsize = 50
+data = h5dapply(
+    tallyFile,
+    group,
+    blocksize = 1e8,
+    range = c(position - windowsize, position + windowsize)
+  )[[1]]
+p = mismatchPlot( data, getSampleData(tallyFile,group), samples = c("AML","Control"),windowsize=windowsize,position=position )
+```
+
+```{r fig.width=18, fig.height=12}
+print(p)
+```
+
+It would seem that we have found a reliable variant here.
