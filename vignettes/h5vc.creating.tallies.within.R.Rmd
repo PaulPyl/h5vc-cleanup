@@ -1,8 +1,7 @@
 <!--
 %\VignetteEngine{knitr}
-%\VignetteIndexEntry{Creating Tallies from within R}
+%\VignetteIndexEntry{Creating Tallies wiithin R}
 -->
-
 Creating Tallies from within R
 ========================================================
 
@@ -15,7 +14,13 @@ First we load necessary packages and check for the example .bam files shipped wi
 suppressPackageStartupMessages(library(h5vc)) # h5vc is needed
 suppressPackageStartupMessages(library(rhdf5)) # rhdf5 is needed
 suppressPackageStartupMessages(library(deepSNV)) # we use deepSNV for tallying
-bamFiles = list.files( system.file("examples/data",package="h5vc"), pattern="*.bam$", full.names=TRUE )
+files = c("NRAS.AML.bam","NRAS.AML.bam.bai","NRAS.Control.bam","NRAS.Control.bam.bai")
+files = file.path( path = ".", files)
+for(f in files){      
+  download.file(paste("http://www.ebi.ac.uk/~pyl/h5vc/data", f, sep = "/"), destfile = f, mode="wb")
+  print( paste( f, "downloaded!" ) )
+}
+bamFiles = grep("bam$", files, value=TRUE)
 ```
 
 Those bam files contain reads from a matched pair of samples from an AML patient focusing on the region containing the gene NRAS (Chromosome 1: 115,247,090-115,259,515).
