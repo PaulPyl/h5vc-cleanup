@@ -1,3 +1,7 @@
+<!--
+%\VignetteEngine{knitr}
+%\VignetteIndexEntry{Creating Tallies from within R}
+-->
 
 Creating Tallies from within R
 ========================================================
@@ -11,7 +15,7 @@ First we load necessary packages and check for the example .bam files shipped wi
 suppressPackageStartupMessages(library(h5vc)) # h5vc is needed
 suppressPackageStartupMessages(library(rhdf5)) # rhdf5 is needed
 suppressPackageStartupMessages(library(deepSNV)) # we use deepSNV for tallying
-bamFiles = list.files( system.file("data",package="h5vc"), pattern="*.bam$", full.names=TRUE )
+bamFiles = list.files( system.file("examples/data",package="h5vc"), pattern="*.bam$", full.names=TRUE )
 ```
 
 Those bam files contain reads from a matched pair of samples from an AML patient focusing on the region containing the gene NRAS (Chromosome 1: 115,247,090-115,259,515).
@@ -29,10 +33,10 @@ h5createFile(tallyFile)
 group = paste( study, chrom, sep = "/" )
 h5createGroup(tallyFile, study) # create the toplevel group first
 h5createGroup(tallyFile, group)
-h5createDataset(tallyFile, paste(group, "Counts", sep = "/"), dims=c(12,2,2,249250621), storage.mode="integer") #Creating the Counts group for chromosome 1 with 12 bases, 2 samples, 2 strands and 249250621 positions
-h5createDataset(tallyFile, paste(group, "Deletions", sep = "/"), dims=c(2,2,249250621), storage.mode="integer") #Creating the Deletions group for chromosome 1 with 2 samples, 2 strands and 249250621 positions
-h5createDataset(tallyFile, paste(group, "Coverages", sep = "/"), dims=c(2,2,249250621), storage.mode="integer") #Creating the Coverages group for chromosome 1 with 2 samples, 2 strands and 249250621 positions
-h5createDataset(tallyFile, paste(group, "Reference", sep = "/"), dims=c(249250621), storage.mode="integer") #Creating the Reference group for chromosome 1 with 249250621 positions
+h5createDataset(tallyFile, paste(group, "Counts", sep = "/"), dims=c(12,2,2,249250621), storage.mode="integer", level=9) #Creating the Counts group for chromosome 1 with 12 bases, 2 samples, 2 strands and 249250621 positions
+h5createDataset(tallyFile, paste(group, "Deletions", sep = "/"), dims=c(2,2,249250621), storage.mode="integer", level=9) #Creating the Deletions group for chromosome 1 with 2 samples, 2 strands and 249250621 positions
+h5createDataset(tallyFile, paste(group, "Coverages", sep = "/"), dims=c(2,2,249250621), storage.mode="integer", level=9) #Creating the Coverages group for chromosome 1 with 2 samples, 2 strands and 249250621 positions
+h5createDataset(tallyFile, paste(group, "Reference", sep = "/"), dims=c(249250621), storage.mode="integer", level=9) #Creating the Reference group for chromosome 1 with 249250621 positions
 h5ls(tallyFile)
 ```
 
