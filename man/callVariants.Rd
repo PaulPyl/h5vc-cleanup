@@ -108,8 +108,44 @@ The result is either a list of positions with SNVs / deletions or a
 Paul Pyl
 }
 \examples{
-\dontrun{
-callDeletionsPaired( data, sampledata, cl = vcConfParams( minStrandCov =
-  10, minStrandDelSupport = 5, returnDataPoints = TRUE) )
-}
+# loading library and example data
+  library(h5vc)
+  tallyFile = file.path( tempdir(), "example.tally.hfs5" )
+  if( !file.exists(tallyFile) ){
+    download.file(
+      "http://www.ebi.ac.uk/~pyl/h5vc/data/example.tally.hfs5",
+      destfile = tallyFile,
+      mode="wb"
+    )
+  }
+  sampleData = getSampleData( tallyFile, "/ExampleStudy/16" )
+  position = 29979629
+  windowsize = 1000
+  samples = sampleData$Sample[sampleData$Patient == "Patient8"]
+  # Calling Variants
+  vars = h5dapply(
+    file = tallyFile,
+    group = "/ExampleStudy/16",
+    names = c("Coverages", "Counts", "Reference"),
+    blocksize = 10000,
+    range = c(position - windowsize, position + windowsize),
+    FUN = callVariantsPaired,
+    sampleData,
+    vcConfParams(returnDataPoints=TRUE)
+  )[[1]]
+  # We did find a variant
+  vars
+  # Calling Deletions
+  dels = h5dapply(
+    file = tallyFile,
+    group = "/ExampleStudy/16",
+    names = c("Coverages", "Deletions", "Reference"),
+    blocksize = 10000,
+    range = c(position - windowsize, position + windowsize),
+    FUN = callDeletionsPaired,
+    sampleData,
+    vcConfParams(returnDataPoints=TRUE)
+  )[[1]]
+  # unfortunately this example dataset does not contain a deletion here
+  dels
 }

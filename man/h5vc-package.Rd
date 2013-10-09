@@ -45,18 +45,3 @@ with h5py/Python'
 Paul Pyl
 Maintainer: Paul Pyl pyl@embl.de
 }
-
-\examples{
-\dontrun{
-library(h5vc)
-library(rhdf5)
-# Listing the contents of a tally file
-tallyFile = "example.tally.hfs5"
-h5ls(tallyfile)
-study = "/ExampleStudy"
-chrom = "22"
-group = paste( study, chrom, sep="/" )
-#Getting the sample data stored for a given study and chromosome
-getSampleData( tallyFile, group )
-}
-}

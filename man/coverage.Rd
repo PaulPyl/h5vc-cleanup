@@ -33,5 +33,28 @@ Paul Pyl
 }
 
 \examples{
- ## Have a look at the vignettes for example of how to use this function.
+  # loading library and example data
+  library(h5vc)
+  tallyFile = file.path( tempdir(), "example.tally.hfs5" )
+  if( !file.exists(tallyFile) ){
+    download.file(
+      "http://www.ebi.ac.uk/~pyl/h5vc/data/example.tally.hfs5",
+      destfile = tallyFile,
+      mode="wb"
+    )
+  }
+  sampleData = getSampleData( tallyFile, "/ExampleStudy/22" )
+  # extractting coverage binned at 1000 bases
+  data = h5dapply(
+    file = tallyFile,
+    group = "/ExampleStudy/22",
+    names = c( "Coverages" ),
+    blocksize = 1000,
+    range = c(38900000,39000000),
+    FUN = binnedCoverage,
+    sampledata = sampleData
+  )
+  data = do.call(rbind, data)
+  rownames(data) = NULL
+  head(data)
 }

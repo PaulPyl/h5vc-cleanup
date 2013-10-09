@@ -13,9 +13,13 @@ Firstly we need to make sure the tallyFile has been downloaded correctly and we 
 library(h5vc)
 library(rhdf5)
 library(GenomicRanges)
-tallyFile = file.path( path = ".", "example.tally.hfs5")
-if( !file.exists( tallyFile ) ){
-  download.file("http://www.ebi.ac.uk/~pyl/h5vc/data/example.tally.hfs5", destfile = tallyFile, mode="wb")
+tallyFile = file.path( tempdir(), "example.tally.hfs5" )
+if( !file.exists(tallyFile) ){
+  download.file(
+    "http://www.ebi.ac.uk/~pyl/h5vc/data/example.tally.hfs5",
+    destfile = tallyFile,
+    mode="wb"
+  )
 }
 sampleData = getSampleData( tallyFile, "/ExampleStudy/16" )
 ```
@@ -100,23 +104,70 @@ for( i in seq(nrow(calls))){
 Mutation Spectrum Analysis
 --------------------------
 
-We can also easily perform mutation spectrum analysis by using the function `mutationSpectrum` which works on a set of variant calls in `GRanges` form as it would be produced by a call to e.g. `callVariantsPairedFancy` and a BSgenome object of the respective reference (e.g. `Hsapiens`) as well as a context parameter, which specifies how much sequence context should be taken into account for the mutation spectrum. An example with context 1 (i.e. one base up- and one base downstream of the variant) is shown below.
+We can also easily perform mutation spectrum analysis by using the function `mutationSpectrum` which works on a set of variant calls in a `data.frame` form as it would be produced by a call to e.g. `callVariantsPaired` and a tallyFile parameter specifying hte location of a tally file as well as a context parameter.
+The context parameter specifies how much sequence context should be taken into account for the mutation spectrum. An example with context 1 (i.e. one base up- and one base downstream of the variant) is shown below.
 
-![Mutation Spectrum Example](mutation.spectrum.example.png)
+We skip the calling of variants (since ittakes al ong time on larger regions) and load the corresponding example data instead, we would generate the calls like this:
+```{r variantCallingForMutationSpectrum, eval=FALSE}
+# loading library and example data
+library(h5vc)
+tallyFile = file.path( path = ".", "example.tally.hfs5")
+if( file.exists( tallyFile ) ){
+  file.remove(tallyFile)
+}
+download.file("http://www.ebi.ac.uk/~pyl/h5vc/data/example.tally.hfs5", destfile = tallyFile, mode="wb")
+sampleData = getSampleData( tallyFile, "/ExampleStudy/16" )
+windowsize = 100000
+samples = sampleData$Sample[sampleData$Patient == "Patient8"]
+# Calling Variants
+vars = h5dapply(
+  file = tallyFile,
+  group = "/ExampleStudy/16",
+  names = c("Coverages", "Counts", "Reference"),
+  blocksize = 10000,
+  range = c(29000000, 30000000),
+  FUN = callVariantsPaired,
+  sampleData,
+  vcConfParams(returnDataPoints=TRUE)
+)
 
-The calculations for creating this kind of plot are too demanding to be part of this vignette, the code would in principle look like this:
-```{r mutationSpectrum, eval=FALSE}
-library(BSgenome.Hsapiens.UCSC.hg19)
-calls$seqnames = paste("chr", calls$seqnames, sep="") #switch from ensembl to ucsc notation
-calls$seqnames[ calls$seqnames == "chrMT" ] = "chrM"
-print("calculating mutation spectra")
-ms = mutationSpectrum( calls, Hsapiens, context = 1 )
-print("plotting mutation spectra")
-print(
-  ggplot( ms, aes( x = paste(Prefix, Suffix, sep="." ), y = value ) ) +
-  geom_bar( aes(fill = Transition), stat="identity" ) + facet_grid( caseSample ~ Transition ) +
-  theme(axis.text.x  = element_text(angle=90, size = 12), legend.position = "top")
-  )
+variantCalls = do.call(rbind, vars)
+
+vars = h5dapply(
+  file = tallyFile,
+  group = "/ExampleStudy/22",
+  names = c("Coverages", "Counts", "Reference"),
+  blocksize = 10000,
+  range = c(38000000, 40000000),
+  FUN = callVariantsPaired,
+  sampleData,
+  vcConfParams(returnDataPoints=TRUE)
+)
+
+variantCalls = rbind( variantCalls, do.call(rbind, vars) )
+rownames(variantCalls) = NULL
+
+save(variantCalls, file = "example.variants.RDa")
 ```
 
-Note that this plot has been created on a different dataset containing 11 tumour samples. We show the observed counts of variants stratified by the type of mutation (`A>C`, `A>G`, `A>T`, `C>G`, `C>T`, `G>T`) in the columns and sample ids in the rows. The y axis shows the number of this kind of mutation and the x axis shows the sequence context (of size `1` in this case). At this point one could go on to perform a NMF-based analysis of the mutation spectra as is described in *Nik-Zainal et. al.* - [Mutational Processes Molding the Genomes of 21 Breast Cancers](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3414841/)
+The mutation spectrum can now be extracted from the tallyFile and variant calls like so:
+```{r}
+data("example.variants", package="h5vc")
+ms = mutationSpectrum( variantCalls, tallyFile, "/ExampleStudy" )
+head(ms)
+```
+
+An overview is given in the following plot:
+```{r mutationSpectrumPlot, fig.width=18, fig.height=10}
+suppressPackageStartupMessages(library(ggplot2))
+p = ggplot( ms, aes( x = paste( Prefix, Suffix, sep = "." ), fill = Transition) ) + 
+  geom_bar() + 
+  facet_grid( Sample ~ Transition) +
+  scale_y_discrete(name="Number of Events") +
+  scale_x_discrete(name="Mutation Context") +
+  theme(
+    axis.text.x = element_text( angle = 90, hjust = 0 )
+    )
+print(p)
+```
+The y axis shows the number of this kind of mutation and the x axis shows the sequence context (of size `1` in this case). At this point one could go on to perform a NMF-based analysis of the mutation spectra as is described in *Nik-Zainal et. al.* - [Mutational Processes Molding the Genomes of 21 Breast Cancers](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3414841/)

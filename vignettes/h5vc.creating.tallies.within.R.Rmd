@@ -14,13 +14,8 @@ First we load necessary packages and check for the example .bam files shipped wi
 suppressPackageStartupMessages(library(h5vc)) # h5vc is needed
 suppressPackageStartupMessages(library(rhdf5)) # rhdf5 is needed
 suppressPackageStartupMessages(library(deepSNV)) # we use deepSNV for tallying
-files = c("NRAS.AML.bam","NRAS.AML.bam.bai","NRAS.Control.bam","NRAS.Control.bam.bai")
-files = file.path( path = ".", files)
-for(f in files){      
-  download.file(paste("http://www.ebi.ac.uk/~pyl/h5vc/data", f, sep = "/"), destfile = f, mode="wb")
-  print( paste( f, "downloaded!" ) )
-}
-bamFiles = grep("bam$", files, value=TRUE)
+files = c("NRAS.AML.bam","NRAS.Control.bam")
+bamFiles = file.path( system.file("extdata", package = "h5vc"), files)
 ```
 
 Those bam files contain reads from a matched pair of samples from an AML patient focusing on the region containing the gene NRAS (Chromosome 1: 115,247,090-115,259,515).
@@ -164,3 +159,30 @@ print(p)
 ```
 
 It would seem that we have found a reliable variant here.
+
+Example of how to set the Reference based on a FASTA file
+---------------------------------------------------------
+
+Below you can see the code used to fill in the `Reference` dataset in the example tally file, we do not run it here since we do not have the FASTA file available. This code could easily be adapted to replace the majority-vote reference calling used in the above examples.
+
+```{r, eval=FALSE}
+library(h5vc)
+library(rhdf5)
+tallyFile = "example.tally.hfs5"
+library(ShortRead)
+reference = readDNAStringSet("GRCh37.72.fa")
+names(reference) = sapply( strsplit( names(reference), " " ), function(x) x[1] )
+
+regions = list(
+  "16" = c(29000000,30000000),
+  "22" = c(38000000,40000000)
+)
+
+for( chrom in names(regions) ){
+  start = regions[[chrom]][1]
+  end = regions[[chrom]][2]
+  ref = Views( reference[[chrom]], start = start, end = end )
+  ds = encodeDNAString(ref[[1]])
+  h5write( ds, tallyFile, paste( "/ExampleStudy", chrom, "Reference", sep = "/" ), index = list( start:end ) )
+}
+```

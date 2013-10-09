@@ -47,36 +47,6 @@ Paul Pyl
 
 \examples{
 formatGenomicPosition(123456789)
-\dontrun{
-  library(h5vc)
-  library(rhdf5)
-  library(ShortRead)
-   
-  tallyFile = "yeast.hfs5"
-  study = "/yeast"
-  
-  chromosomes = subset( h5ls(tallyFile), otype == "H5I_GROUP" & name != "yeast" )$name
-  
-  #read in the reference
-  sc = readFasta("Reference/Saccharomyces_cerevisiae.EF4.73.dna.toplevel.fa")
-  sc_ids = sapply( strsplit( as.character(id(sc)), split = " " ), function(x) x[1] )
-  
-  for( chrom in chromosomes ){
-    dss_index = which( sc_ids == chrom )
-    group = paste( study, chrom, sep = "/" )
-    ref = h5dapply(
-      tallyFile,
-      group,
-      names=c("Reference"),
-      blocksize = 100000,
-      verbose=TRUE
-      )
-    ref = unlist(lapply( ref, function(x) x$Reference))
-    names(ref) = NULL
-    ds = sread(sc)[[dss_index]]
-    newref = encodeReference(ds)
-    h5write( obj = newref, file = tallyFile, name = paste( group, "Reference", sep = "/" ) )
-    print(paste(chrom, "done!"))
-  }
-}
+library(Biostrings)
+lapply( DNAStringSet( c("simple"="ACGT", "movie"="GATTACA") ), encodeDNAString )
 }
