@@ -49,14 +49,26 @@ Paul Pyl
 }
 
 \examples{
-\dontrun{
+# loading library and example data
+library(h5vc)
+tallyFile = file.path( path = ".", "example.tally.hfs5")
+if( !file.exists( tallyFile ) ){
+  download.file("http://www.ebi.ac.uk/~pyl/h5vc/data/example.tally.hfs5", destfile = tallyFile, mode="wb")
+}
+sampleData = getSampleData( tallyFile, "/ExampleStudy/16" )
+# check the available samples and sampleData
+print(sampleData)
+#extract coverage using h5dapply
 data = h5dapply(
   file = tallyFile,
   group = "/ExampleStudy/16",
   names = c( "Coverages" ),
-  blocksize = 10000,
-  range = c(29000000,29010000)
-Xg)
-str(data)
-}
+  blocksize = 1000,
+  range = c(29000000,29010000),
+  FUN = function(x) rowSums(x$Coverages),
+  verbose = TRUE
+  )
+coverages = do.call( rbind, data )
+colnames(coverages) = sampleData$Sample[order(sampleData$Column)]
+coverages
 }

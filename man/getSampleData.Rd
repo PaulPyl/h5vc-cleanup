@@ -36,12 +36,19 @@ Paul Pyl
 }
 
 \examples{
-\dontrun{
-  # extract sample data
-  sampleData = getSampleData( "data/example.tally.hfs5", "/ExampleStudy/22" )
-  # modify patient IDs
-  sampleData$Patient = paste( "Example", sampleData$Patient, sep = "" )
-  # write back to tally file
-  setSampleData( "example.tally.hfs5", "/ExampleStudy/22", sampleData )
-}
+  # loading library and example data
+  library(h5vc)
+  tallyFile = file.path( path = ".", "example.tally.hfs5")
+  if( !file.exists( tallyFile ) ){
+    download.file("http://www.ebi.ac.uk/~pyl/h5vc/data/example.tally.hfs5", destfile = tallyFile, mode="wb")
+  }
+  sampleData = getSampleData( tallyFile, "/ExampleStudy/16" )
+  sampleData
+  # modify  the sample data
+  sampleData$Patient = paste( sampleData$Patient, "Modified" )
+  # write to tallyFile
+  setSampleData( tallyFile, "/ExampleStudy/16", sampleData )
+  # re-load and check if it worked
+  sampleData = getSampleData( tallyFile, "/ExampleStudy/16" )
+  sampleData
 }

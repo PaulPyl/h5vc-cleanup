@@ -38,5 +38,30 @@ Paul Pyl
 }
 
 \examples{
- ## TO DO: add example
+  # loading library and example data
+  library(h5vc)
+  tallyFile = file.path( path = ".", "example.tally.hfs5")
+  if( file.exists( tallyFile ) ){
+     file.remove(tallyFile)
+  }
+  download.file("http://www.ebi.ac.uk/~pyl/h5vc/data/example.tally.hfs5", destfile = tallyFile, mode="wb")
+  sampleData = getSampleData( tallyFile, "/ExampleStudy/16" )
+  position = 29979629
+  windowsize = 30
+  samples = sampleData$Sample[sampleData$Patient == "Patient8"]
+  data = h5dapply(
+    file = tallyFile,
+    group = "/ExampleStudy/16",
+    names = c("Coverages", "Counts", "Deletions"),
+    blocksize = windowsize * 3,
+    range = c(position - windowsize, position + windowsize)
+  )[[1]]
+  p = mismatchPlot(
+    data = data,
+    sampledata = sampleData,
+    samples = samples,
+    windowsize = windowsize,
+    position = position
+  )
+  print(p)
 }
