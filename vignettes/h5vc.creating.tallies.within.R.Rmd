@@ -1,6 +1,6 @@
 <!--
 %\VignetteEngine{knitr}
-%\VignetteIndexEntry{Creating Tallies wiithin R}
+%\VignetteIndexEntry{Creating Tallies within R}
 -->
 Creating Tallies from within R
 ========================================================

@@ -103,6 +103,30 @@ The result is either a list of positions with SNVs / deletions or a
   \code{data.frame} containing the calls themselves which might contain
   annotations. Adjacent calls might be merged and calls might be
   annotated with p-values depending on configuration parameters.
+  
+  When the configuration parameter \code{returnDataPoints} is \code{FALSE} the functions return the positions of potential variants as a list containing one integer vector of positions for each sample, if no positions were found for a sample the list will contain \code{NULL} instead. In the case of \code{returnDatapoints == TRUE} the functions return either \code{NULL} if no poisitions were found or a \code{data.frame} with the following slots:
+  \item{Chrom}{The chromosome the potential variant / deletion is on}
+  \item{Start}{The starting position of the variant / deletion}
+  \item{End}{The end position of the variant / deletions (equal to Start for SNVs and single basepair deletions)}
+  \item{Sample}{The \code{Case} sample in which the variant was observed}
+  \item{altAllele}{The alternate allele for SNVs (skipped for deletions, would be \code{"-"})}
+  \item{refAllele}{The reference allele for SNVs (skipped for deletions since the tally file might not contain all the information necessary to extract it)}
+  \item{caseCountFwd}{Support for the variant in the \code{Case} sample on the forward strand}
+  \item{caseCountRev}{Support for the variant in the \code{Case} sample on the reverse strand}
+  \item{caseCoverageFwd}{Coverage of the variant position in the \code{Case} sample on the forward strand}
+  \item{caseCoverageRev}{Coverage of the variant position in the \code{Case} sample on the reverse strand}
+  \item{controlCountFwd}{Support for the variant in the \code{Control} sample on the forward strand}
+  \item{controlCountRev}{Support for the variant in the \code{Control} sample on the reverse strand}
+  \item{controlCoverageFwd}{Coverage of the variant position in the \code{Control} sample on the forward strand}
+  \item{controlCoverageRev}{Coverage of the variant position in the \code{Control} sample on the reverse strand}
+  
+  If the \code{annotateWithBackground} option is set the following extra columns are returned
+  \item{backgroundFrequencyFwd}{The averaged frequency of mismatches / deletions at the position of all samples of type \code{Control} on the forward strand}
+  \item{backgroundFrequencyRev}{The averaged frequency of mismatches / deletions at the position of all samples of type \code{Control} on the reverse strand}
+  \item{pValueFwd}{The \code{p.value} of the test \code{binom.test( caseCountFwd, caseCoverageFwd, p = backgroundFrequencyFwd, alternative = "greater")}}
+  \item{pValueRev}{The \code{p.value} of the test \code{binom.test( caseCountRev, caseCoverageRev, p = backgroundFrequencyRev, alternative = "greater")}}
+  
+  The function \code{callDeletionsPaired} merges adjacent single-base deletion calls if the option \code{mergeCalls} is set to \code{TRUE}, in that case the counts and coverages ( e.g. \code{caseCountFwd} ) are aggregated using the function supplied in the \code{mergeAggregator} option of the configuration list (defaults to \code{mean}) and the p-values \code{pValueFwd} and \code{pValueFwd} (if \code{annotateWithBackground} is \code{TRUE}), are aggregated using the function supplied in the \code{pValueAggregator} option (defaults to \code{max}).
 }
 \author{
 Paul Pyl

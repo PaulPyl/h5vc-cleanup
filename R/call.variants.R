@@ -97,7 +97,7 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
         gr_cr_cont  = sapply( seq(along = gr_pos), function( j ) controlCoverage[2,gr_pos[j]] )
         tmp = data.frame(
           Chrom = strsplit( data$h5dapplyInfo$Group, split="/")[[1]][3],
-          Start = gr_pos + data$h5dapplyInfo$Blockstart - 1,
+          Start = gr_pos + data$h5dapplyInfo$Blockstart,
           End = gr_pos + data$h5dapplyInfo$Blockstart,
           Sample = names(cases)[i],
           altAllele = gr_aa,
@@ -122,7 +122,11 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
         return( NULL )
       }
     }else{
-      return( varpos + data$h5dapplyInfo$Blockstart )
+      if( length(varpos) > 0 ){
+        return( varpos + data$h5dapplyInfo$Blockstart )
+      }else{
+        return( NULL )
+      }
     }
   })
   return( do.call( rbind, ret ) )
@@ -175,7 +179,7 @@ callDeletionsPaired <- function( data, sampledata, cl = vcConfParams() ){
       if( cl$returnDataPoints ){
         tmp = data.frame(
           Chrom = strsplit( data$h5dapplyInfo$Group, split="/")[[1]][3],
-          Start = delpos + data$h5dapplyInfo$Blockstart - 1,
+          Start = delpos + data$h5dapplyInfo$Blockstart,
           End = delpos + data$h5dapplyInfo$Blockstart,
           Sample = names(cases)[i],
           caseCountFwd = sapply( delpos, function(j) caseDeletions[1,j]),
