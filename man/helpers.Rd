@@ -46,7 +46,7 @@ Paul Pyl
 }
 
 \examples{
-formatGenomicPosition(123456789)
-library(Biostrings)
-lapply( DNAStringSet( c("simple"="ACGT", "movie"="GATTACA") ), encodeDNAString )
+  formatGenomicPosition(123456789)
+  library(Biostrings)
+  lapply( DNAStringSet( c("simple"="ACGT", "movie"="GATTACA") ), encodeDNAString )
 }

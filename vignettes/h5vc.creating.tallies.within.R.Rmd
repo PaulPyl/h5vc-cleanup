@@ -14,8 +14,8 @@ First we load necessary packages and check for the example .bam files shipped wi
 suppressPackageStartupMessages(library(h5vc)) # h5vc is needed
 suppressPackageStartupMessages(library(rhdf5)) # rhdf5 is needed
 suppressPackageStartupMessages(library(deepSNV)) # we use deepSNV for tallying
-files = c("NRAS.AML.bam","NRAS.Control.bam")
-bamFiles = file.path( system.file("extdata", package = "h5vc"), files)
+files <- c("NRAS.AML.bam","NRAS.Control.bam")
+bamFiles <- file.path( system.file("extdata", package = "h5vcData"), files)
 ```
 
 Those bam files contain reads from a matched pair of samples from an AML patient focusing on the region containing the gene NRAS (Chromosome 1: 115,247,090-115,259,515).
@@ -23,14 +23,14 @@ Those bam files contain reads from a matched pair of samples from an AML patient
 We will now create the tally file and create the groups that represent the study and chromosome we want to work on.
 
 ```{r}
-chrom = "1"
-study = "/NRAS"
-tallyFile = "NRAS.tally.hfs5"
+chrom <- "1"
+study <- "/NRAS"
+tallyFile <- file.path( tempdir(), "NRAS.tally.hfs5" )
 if( file.exists(tallyFile) ){
   file.remove(tallyFile)
 }
 h5createFile(tallyFile)
-group = paste( study, chrom, sep = "/" )
+group <- paste( study, chrom, sep = "/" )
 h5createGroup(tallyFile, study) # create the toplevel group first
 h5createGroup(tallyFile, group)
 h5createDataset(tallyFile, paste(group, "Counts", sep = "/"), dims=c(12,2,2,249250621), storage.mode="integer", level=9) #Creating the Counts group for chromosome 1 with 12 bases, 2 samples, 2 strands and 249250621 positions
@@ -45,11 +45,11 @@ Note that we use the default layout for tzally files with 12 slots for bases (ba
 Now we will attach the `sampleData` to the group.
 ```{r}
 #TODO: fix legacy issue with field names or simply drop fixed fields in getSampleData
-sampleData = data.frame(
-  SampleNames = c("AML","Control"),
-  SampleColumns = c(0,1),
-  SamplePatients = c("Pt1","Pt1"),
-  SampleTypes = c("Case","Control"),
+sampleData <- data.frame(
+  Sample = c("AML","Control"),
+  Column = c(0,1),
+  Patient = c("Pt1","Pt1"),
+  Type = c("Case","Control"),
   stringsAsFactors = FALSE
   )
 setSampleData( tallyFile, group, sampleData )
@@ -61,9 +61,9 @@ Extracting tallies from the bam files
 
 Now it is time to extract tally information from the bam files.
 ```{r}
-startpos = 115247090
-endpos = 115259515
-Counts = lapply( bamFiles, function(bamf){
+startpos <- 115247090
+endpos <- 115259515
+Counts <- lapply( bamFiles, function(bamf){
   bam2R( file = bamf, chr = chrom, start = startpos, stop = endpos, head.clip = 10 )#we tell it to ignore the first and last 10 sequencing cycles
 })
 ```
@@ -72,23 +72,23 @@ When we now have a look at the resulting matrix we can see that some transformat
 
 ```{r}
 Counts[[1]][5000:5010,]
-Coverages = lapply( Counts, function(count) matrix( c(rowSums(count[,c("A","C","G","T","DEL")]), rowSums(count[,c("a","c","g","t","del")])), ncol = 2, byrow = FALSE, dimnames = list(NULL, c("Fwd","Rev") ) ) )
+Coverages <- lapply( Counts, function(count) matrix( c(rowSums(count[,c("A","C","G","T","DEL")]), rowSums(count[,c("a","c","g","t","del")])), ncol = 2, byrow = FALSE, dimnames = list(NULL, c("Fwd","Rev") ) ) )
 Coverages[[1]][5000:5010,]
-Deletions = lapply( Counts, function(count) count[,c("DEL","del")] )
+Deletions <- lapply( Counts, function(count) count[,c("DEL","del")] )
 ```
 
 Normally one would at this point load the reference sequence and mask out the counts for the reference base at each position. For simplicity, speed and since we want to illustrate comparative analyses mostly we will estimate the reference base as the base with the most counts in both strands and samples (potentially losing e.g. homozygous germline variants in the process).
 
 ```{r}
-Counts = lapply(Counts, function(count) count[,c("A","C","G","T","a","c","g","t")] ) # kick out all unnecessary columns
-ref = apply(Counts[[1]][,1:4] + Counts[[1]][5:8] + Counts[[2]][,1:4] + Counts[[2]][5:8], 1, which.max)
+Counts <- lapply(Counts, function(count) count[,c("A","C","G","T","a","c","g","t")] ) # kick out all unnecessary columns
+ref <- apply(Counts[[1]][,1:4] + Counts[[1]][5:8] + Counts[[2]][,1:4] + Counts[[2]][5:8], 1, which.max)
 for( i in seq(length(ref))){
-  Counts[[1]][i,ref[i]] = 0 #Set the forward strand in the first sample to zero
-  Counts[[1]][i,(ref[i] + 4)] = 0
-  Counts[[2]][i,ref[i]] = 0
-  Counts[[2]][i,(ref[i] + 4)] = 0 #Set the reverse strand in the first sample to zero
+  Counts[[1]][i,ref[i]] <- 0 #Set the forward strand in the first sample to zero
+  Counts[[1]][i,(ref[i] + 4)] <- 0
+  Counts[[2]][i,ref[i]] <- 0
+  Counts[[2]][i,(ref[i] + 4)] <- 0 #Set the reverse strand in the first sample to zero
 }
-Reference = ref - 1 #the tally file encodes the reference as A=0,C=1,G=2,T=3
+Reference <- ref - 1 #the tally file encodes the reference as A=0,C=1,G=2,T=3
 ```
 
 Writing to the HSF5 file
@@ -109,17 +109,18 @@ for( sample in 1:2 ){
 h5write( Reference, tallyFile, paste( group, "Reference", sep = "/" ), index = list( startpos:endpos ) ) #The Reference
 h5ls(tallyFile)
 ```
-This very explicit step-by-step implementation can be stremalined quite a bit to prevent so much code-duplication.
+
+This very explicit step-by-step implementation can be streamlined quite a bit to prevent much of the code-duplication.
 
 Checking if everything worked
 -----------------------------
 
 We will use the `h5dapply` function provided by `h5vc` to extract the data again and have a look at it.
 ```{r}
-data = h5dapply(
-    tallyFile,
-    group,
-    blocksize = 1e8,
+data <- h5dapply(
+    filename = tallyFile,
+    group = group,
+    blocksize = 1e8, # we use a blocksize larger than the range to get all data in one block (extracted by [[1]])
     range = c(startpos, endpos)
   )[[1]]
 str(data)
@@ -127,31 +128,31 @@ str(data)
 
 We will call variants within this gene now:
 ```{r}
-vars = h5dapply(
-    tallyFile,
-    group,
+vars <- h5dapply(
+    filename = tallyFile,
+    group = group,
     blocksize = 1000,
-    range = c(startpos, endpos),
     FUN = callVariantsPaired,
-    getSampleData(tallyFile,group),
-    vcConfParams(returnDataPoints=TRUE)
+    sampledata = getSampleData(tallyFile,group),
+    cl = vcConfParams(returnDataPoints=TRUE),
+    range = c(startpos, endpos)
   )
-vars = do.call(rbind, vars)
+vars <- do.call(rbind, vars)
 vars
 ```
 
 By cleverly selecting the example data we have found exactly one variant that seems ot be interesting and will now plot the region in question to also check if the `mismatchPlot` function will work with the tally data we created.
 
 ```{r}
-position = vars$End[1]
-windowsize = 50
-data = h5dapply(
-    tallyFile,
-    group,
+position <- vars$End[1]
+windowsize <- 50
+data <- h5dapply(
+    filename = tallyFile,
+    group = group,
     blocksize = 1e8,
     range = c(position - windowsize, position + windowsize)
   )[[1]]
-p = mismatchPlot( data, getSampleData(tallyFile,group), samples = c("AML","Control"),windowsize=windowsize,position=position )
+p <- mismatchPlot( data, getSampleData(tallyFile,group), samples = c("AML","Control"),windowsize=windowsize,position=position )
 ```
 
 ```{r fig.width=18, fig.height=12}
@@ -168,21 +169,21 @@ Below you can see the code used to fill in the `Reference` dataset in the exampl
 ```{r, eval=FALSE}
 library(h5vc)
 library(rhdf5)
-tallyFile = "example.tally.hfs5"
+tallyFile <- system.file( "extdata/example.tally.hfs5", package = "h5vcData" )
 library(ShortRead)
-reference = readDNAStringSet("GRCh37.72.fa")
-names(reference) = sapply( strsplit( names(reference), " " ), function(x) x[1] )
+reference <- readDNAStringSet("GRCh37.72.fa")
+names(reference) <- sapply( strsplit( names(reference), " " ), function(x) x[1] )
 
-regions = list(
+regions <- list(
   "16" = c(29000000,30000000),
   "22" = c(38000000,40000000)
 )
 
 for( chrom in names(regions) ){
-  start = regions[[chrom]][1]
-  end = regions[[chrom]][2]
-  ref = Views( reference[[chrom]], start = start, end = end )
-  ds = encodeDNAString(ref[[1]])
+  start <- regions[[chrom]][1]
+  end <- regions[[chrom]][2]
+  ref <- Views( reference[[chrom]], start = start, end = end )
+  ds <- encodeDNAString(ref[[1]])
   h5write( ds, tallyFile, paste( "/ExampleStudy", chrom, "Reference", sep = "/" ), index = list( start:end ) )
 }
 ```

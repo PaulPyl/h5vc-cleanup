@@ -57,14 +57,7 @@ Paul Pyl
 
 \examples{
   library(h5vc)
-  tallyFile = file.path( tempdir(), "example.tally.hfs5" )
-  if( !file.exists(tallyFile) ){
-    download.file(
-      "http://www.ebi.ac.uk/~pyl/h5vc/data/example.tally.hfs5",
-      destfile = tallyFile,
-      mode="wb"
-    )
-  }
-  data("example.variants", package="h5vc")
-  head(mutationSpectrum( variantCalls, tallyFile, "/ExampleStudy" ))
+  tallyFile <- system.file( "extdata/example.tally.hfs5", package = "h5vcData" )
+  data( "example.variants", package = "h5vcData" )
+  head( mutationSpectrum( variantCalls, tallyFile, "/ExampleStudy" ) )
 }

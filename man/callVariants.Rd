@@ -108,44 +108,33 @@ The result is either a list of positions with SNVs / deletions or a
 Paul Pyl
 }
 \examples{
-# loading library and example data
-  library(h5vc)
-  tallyFile = file.path( tempdir(), "example.tally.hfs5" )
-  if( !file.exists(tallyFile) ){
-    download.file(
-      "http://www.ebi.ac.uk/~pyl/h5vc/data/example.tally.hfs5",
-      destfile = tallyFile,
-      mode="wb"
-    )
-  }
-  sampleData = getSampleData( tallyFile, "/ExampleStudy/16" )
-  position = 29979629
-  windowsize = 1000
-  samples = sampleData$Sample[sampleData$Patient == "Patient8"]
-  # Calling Variants
-  vars = h5dapply(
-    file = tallyFile,
+  library(h5vc) # loading library
+  tallyFile <- system.file( "extdata/example.tally.hfs5", package = "h5vcData" )
+  sampleData <- getSampleData( tallyFile, "/ExampleStudy/16" )
+  position <- 29979629
+  windowsize <- 1000
+  vars <- h5dapply( # Calling Variants
+    filename = tallyFile,
     group = "/ExampleStudy/16",
-    names = c("Coverages", "Counts", "Reference"),
-    blocksize = 10000,
-    range = c(position - windowsize, position + windowsize),
+    blocksize = 500,
     FUN = callVariantsPaired,
-    sampleData,
-    vcConfParams(returnDataPoints=TRUE)
-  )[[1]]
-  # We did find a variant
-  vars
-  # Calling Deletions
-  dels = h5dapply(
-    file = tallyFile,
+    sampledata = sampleData,
+    cl = vcConfParams(returnDataPoints=TRUE),
+    names = c("Coverages", "Counts", "Reference"),
+    range = c(position - windowsize, position + windowsize)
+  )
+  vars <- do.call( rbind, vars ) # merge the results from all blocks by row
+  vars # We did find a variant
+  dels <- h5dapply( # Calling Deletions
+    filename = tallyFile,
     group = "/ExampleStudy/16",
-    names = c("Coverages", "Deletions", "Reference"),
-    blocksize = 10000,
-    range = c(position - windowsize, position + windowsize),
+    blocksize = 500,
     FUN = callDeletionsPaired,
-    sampleData,
-    vcConfParams(returnDataPoints=TRUE)
-  )[[1]]
-  # unfortunately this example dataset does not contain a deletion here
-  dels
+    sampledata = sampleData,
+    cl = vcConfParams(returnDataPoints=TRUE),
+    names = c("Coverages", "Deletions", "Reference"),
+    range = c(position - windowsize, position + windowsize)
+  )
+  dels <- do.call( rbind, dels ) # merge the results from all blocks by row
+  dels # unfortunately this example dataset does not contain a deletion here
 }

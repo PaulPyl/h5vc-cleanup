@@ -1,6 +1,6 @@
-setSampleData <- function( filename, name, sampleData ){
+setSampleData <- function( filename, group, sampleData ){
   f = H5Fopen(filename)
-  g = H5Gopen(f, name )
+  g = H5Gopen(f, group)
   for( column in colnames(sampleData) ){
     h5writeAttribute( attr = sampleData[[column]], h5obj = g, name = column )
   }

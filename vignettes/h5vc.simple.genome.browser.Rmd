@@ -67,12 +67,12 @@ The main calculations happen in `output$mismatchPlot`, were we take the chromoso
 library(shiny)
 library(h5vc)
 library(rhdf5)
-tallyFile = "yeast.hfs5"
-study = "/yeast"
+tallyFile <- "yeast.hfs5"
+study <- "/yeast"
 h5ls( tallyFile )
-chromosomes  = h5ls( tallyFile )
-chromlengths = as.numeric(subset( chromosomes, otype == "H5I_DATASET" & name == "Reference" )$dim)
-chromosomes  = subset( chromosomes, otype == "H5I_GROUP" & name != "yeast" )$name
+chromosomes  <- h5ls( tallyFile )
+chromlengths <- as.numeric(subset( chromosomes, otype == "H5I_DATASET" & name == "Reference" )$dim)
+chromosomes  <- subset( chromosomes, otype == "H5I_GROUP" & name != "yeast" )$name
 names(chromlengths) = chromosomes
 
 # Define server logic required to generate and plot a random distribution
@@ -86,20 +86,20 @@ shinyServer(function(input, output) {
     sliderInput( "gpos", "Genomic Position:", min = 10, max = chromlengths[input$chrom] - 10, value = 200 )
   })
   
-  group = reactive({ paste( study, input$chrom, sep="/" ) })
+  group <- reactive({ paste( study, input$chrom, sep="/" ) })
   
-  sampleData = reactive({ sd = getSampleData( tallyFile, group() ); sd$Sample = c("YB210","s288c"); sd })
+  sampleData <- reactive({ sd = getSampleData( tallyFile, group() ); sd$Sample = c("YB210","s288c"); sd })
   
-  pos = reactive({
+  pos <- reactive({
     min( max( input$windowsize + 1, input$gpos ), chromlengths[input$chrom] - input$windowsize - 1 )
   })
   
-  data = reactive({
+  data <- reactive({
     h5dapply(
       tallyFile,
       group(),
-      names = c("Coverages","Counts","Deletions"),
       blocksize = input$windowsize*3,
+      names = c("Coverages","Counts","Deletions"),
       range = c( max( pos() - input$windowsize, 0 ), min( pos() + input$windowsize, chromlengths[input$chrom] )  )
     )[[1]]
     
@@ -130,35 +130,32 @@ We use the following code to call variants using the build-in functionality of `
 library(rhdf5)
 library(h5vc)
 setwd("~/ShinyApps/Yeast")
-tallyFile = "yeast.hfs5"
-study = "/yeast"
+tallyFile <- "yeast.hfs5"
+study <- "/yeast"
 h5ls( tallyFile )
-chromosomes = h5ls( tallyFile )
-chromosomes = subset( chromosomes, otype == "H5I_GROUP" & name != "yeast" )$name
+chromosomes <- h5ls( tallyFile )
+chromosomes <- subset( chromosomes, otype == "H5I_GROUP" & name != "yeast" )$name
 variantCalls <- list()
 for( chrom in chromosomes ){
-  group = paste( study, chrom, sep = "/" )
-  sdat = getSampleData( tallyFile, group )
-  sdat$Group = "yeast"
+  group <- paste( study, chrom, sep = "/" )
+  sdat <- getSampleData( tallyFile, group )
+  sdat$Group <- "yeast"
   variantCalls[[chrom]] <- h5dapply(
     filename = tallyFile,
     group = group,
-    names = c( "Counts", "Coverages", "Reference" ),
     blocksize = 100000,
     FUN = callVariantsPairedFancy,
     sampledata = sdat,
     cl = vcConfParams( returnDataPoints = TRUE, minStrandAltSupport = 4 ),
+    names = c( "Counts", "Coverages", "Reference" ),
     verbose = TRUE
   )
 }
-library(GenomicRanges)
 for( chrom in chromosomes ){
-  variantCalls[[chrom]] = do.call( rbind, lapply( variantCalls[[chrom]], function(x) do.call( rbind, lapply(x, as.data.frame) ) ) )
+  variantCalls[[chrom]] <- do.call( rbind, variantCalls[[chrom]] )
 }
-variantCalls = do.call( rbind, variantCalls )
+variantCalls <- do.call( rbind, variantCalls )
 rownames(variantCalls) = NULL
-variantCalls$caseSample = NULL
-variantCalls$Sample = "YB210"
 variantCalls$Support = variantCalls$caseCountFwd + variantCalls$caseCountRev
 variantCalls$Coverage = variantCalls$caseCoverageFwd + variantCalls$caseCoverageRev
 variantCalls$AF = variantCalls$Support / variantCalls$Coverage
@@ -236,8 +233,8 @@ library(rhdf5)
 library(ggplot2)
 library(grid)
 
-tallyFile = "yeast.hfs5"
-study = "/yeast"
+tallyFile <- "yeast.hfs5"
+study <- "/yeast"
 h5ls( tallyFile )
 chromosomes  = h5ls( tallyFile )
 chromlengths = as.numeric(subset( chromosomes, otype == "H5I_DATASET" & name == "Reference" )$dim)
@@ -245,8 +242,8 @@ chromosomes  = subset( chromosomes, otype == "H5I_GROUP" & name != "yeast" )$nam
 names(chromlengths) = chromosomes
 
 load(file="yeast.variants.RDa")
-variantCalls$start = variantCalls$start + 1
-variantCalls$end = variantCalls$end + 1
+variantCalls$start <- variantCalls$start + 1 #fixing difference in counting 0-based vs. 1-based
+variantCalls$end <- variantCalls$end + 1
 # Define server logic required to generate and plot a random distribution
 shinyServer(function(input, output) {
   
@@ -254,11 +251,11 @@ shinyServer(function(input, output) {
     selectInput( "chrom", "Chromosome", choices = c("I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI", "Mito"))
   })
   
-  group = reactive({ paste( study, input$chrom, sep="/" ) })
+  group <- reactive({ paste( study, input$chrom, sep="/" ) })
   
-  sampleData = reactive({ sd = getSampleData( tallyFile, group() ); sd$Sample = c("YB210","s288c"); sd })
+  sampleData <- reactive({ sd = getSampleData( tallyFile, group() ); sd$Sample = c("YB210","s288c"); sd })
   
-  variants = reactive({
+  variants <- reactive({
     subset( variantCalls, seqnames == input$chrom & AF >= input$af[1] & AF <= input$af[2] & Support >= input$minSupport & Coverage >= input$minCoverage )
   })
   
@@ -268,17 +265,17 @@ shinyServer(function(input, output) {
     selectInput( "var", "Variant:", choices = tmp )
   })
   
-  pos = reactive({
+  pos <- reactive({
     variants()$start[as.numeric(input$var)]
   })
   
-  data = reactive({
+  data <- reactive({
     if( nrow(variants()) > 0 ){
       h5dapply(
-        tallyFile,
-        group(),
-        names = c("Coverages","Counts","Deletions"),
+        filename = tallyFile,
+        group = group(),
         blocksize = input$windowsize*3,
+        names = c("Coverages","Counts","Deletions"),
         range = c( max( pos() - input$windowsize, 0 ), min( pos() + input$windowsize, chromlengths[input$chrom] )  )
       )[[1]]
     }else{

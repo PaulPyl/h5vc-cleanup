@@ -13,15 +13,8 @@ Firstly we need to make sure the tallyFile has been downloaded correctly and we 
 library(h5vc)
 library(rhdf5)
 library(GenomicRanges)
-tallyFile = file.path( tempdir(), "example.tally.hfs5" )
-if( !file.exists(tallyFile) ){
-  download.file(
-    "http://www.ebi.ac.uk/~pyl/h5vc/data/example.tally.hfs5",
-    destfile = tallyFile,
-    mode="wb"
-  )
-}
-sampleData = getSampleData( tallyFile, "/ExampleStudy/16" )
+tallyFile <- system.file( "extdata/example.tally.hfs5", package = "h5vcData" )
+sampleData <- getSampleData( tallyFile, "/ExampleStudy/16" )
 ```
 
 Calling Variants
@@ -39,29 +32,29 @@ vcConfParams()
 ```
 
 ```{r, tidy=FALSE}
-calls16 = h5dapply(
-  file = tallyFile,
+calls16 <- h5dapply(
+  filename = tallyFile,
   group = "/ExampleStudy/16",
-  names = c( "Coverages", "Counts", "Reference" ),
   blocksize = 10000,
-  range = c(29950000,30000000),
   FUN = callVariantsPaired,
-  sampleData,
-  vcConfParams( returnDataPoints = TRUE, annotateWithBackground = TRUE )
+  sampledata = sampleData,
+  cl = vcConfParams( returnDataPoints = TRUE, annotateWithBackground = TRUE ),
+  names = c( "Coverages", "Counts", "Reference" ),
+  range = c(29950000,30000000)
   )
 
-calls22 = h5dapply(
-  file = tallyFile,
+calls22 <- h5dapply(
+  filename = tallyFile,
   group = "/ExampleStudy/22",
-  names = c( "Coverages", "Counts", "Reference" ),
   blocksize = 10000,
-  range = c(39350000,39400000),
   FUN = callVariantsPaired,
-  sampleData,
-  vcConfParams( returnDataPoints = TRUE, annotateWithBackground = TRUE )
+  sampledata = sampleData,
+  cl = vcConfParams( returnDataPoints = TRUE, annotateWithBackground = TRUE ),
+  names = c( "Coverages", "Counts", "Reference" ),
+  range = c(39350000,39400000)
   )
 
-calls = rbind(do.call(rbind,calls16), do.call(rbind,calls22))
+calls <- rbind(do.call(rbind,calls16), do.call(rbind,calls22))
 ```
 
 Plotting Variants
@@ -71,26 +64,26 @@ We can use the `mismatchPlot` function to create plots of the suspected variant 
 First we extract a set of interesting positions:
 ```{r}
 calls$Patient = sampleData$Patient[ match( calls$Sample, sampleData$Sample) ]
-calls = subset( calls, pValueFwd < 0.05 & pValueRev < 0.05 )
+calls <- subset( calls, pValueFwd < 0.05 & pValueRev < 0.05 )
 calls$varID = paste( calls$seqnames, calls$start, calls$altAllele, calls$Patient )
-calls = calls[!duplicated(calls$varID),]
+calls <- calls[!duplicated(calls$varID),]
 calls
 ```
 The remaining two calls have good significance (`binom.test` against the estimated background error rate, i.e. the mean of the mismatch rates of all control samples in the cohort) and we filter out double entries that come from the same patient. You will see in the plots below, that patient 5 has the variant in both the primary and the relapse tumour.
 Now we can generate the mismatch plots.
 
 ```{r, fig.width=18, fig.height=10}
-windowsize = 35
+windowsize <- 35
 for( i in seq(nrow(calls))){
-  position = calls$Start[i] + 1
-  data = h5dapply(
-      file = tallyFile,
+  position <- calls$Start[i] + 1
+  data <- h5dapply(
+      filename = tallyFile,
       group = paste( "/ExampleStudy", calls$Chrom[i], sep="/" ),
-      names = c("Coverages","Counts","Deletions"),
       blocksize = windowsize * 3,
+      names = c("Coverages","Counts","Deletions"),
       range = c( position - windowsize, position + windowsize)
     )[[1]]
-  p = mismatchPlot(
+  p <- mismatchPlot(
     data = data,
     sampledata = sampleData,
     samples = sampleData$Sample[sampleData$Patient == calls$Patient[i]],
@@ -111,56 +104,52 @@ We skip the calling of variants (since ittakes al ong time on larger regions) an
 ```{r variantCallingForMutationSpectrum, eval=FALSE}
 # loading library and example data
 library(h5vc)
-tallyFile = file.path( path = ".", "example.tally.hfs5")
-if( file.exists( tallyFile ) ){
-  file.remove(tallyFile)
-}
-download.file("http://www.ebi.ac.uk/~pyl/h5vc/data/example.tally.hfs5", destfile = tallyFile, mode="wb")
-sampleData = getSampleData( tallyFile, "/ExampleStudy/16" )
-windowsize = 100000
-samples = sampleData$Sample[sampleData$Patient == "Patient8"]
+tallyFile <- system.file( "extdata/example.tally.hfs5", package = "h5vcData" )
+sampleData <- getSampleData( tallyFile, "/ExampleStudy/16" )
+windowsize <- 100000
+samples <- sampleData$Sample[sampleData$Patient == "Patient8"]
 # Calling Variants
-vars = h5dapply(
-  file = tallyFile,
+vars <- h5dapply(
+  filename = tallyFile,
   group = "/ExampleStudy/16",
-  names = c("Coverages", "Counts", "Reference"),
   blocksize = 10000,
-  range = c(29000000, 30000000),
   FUN = callVariantsPaired,
-  sampleData,
-  vcConfParams(returnDataPoints=TRUE)
+  sampledata = sampleData,
+  cl = vcConfParams(returnDataPoints=TRUE),
+  names = c("Coverages", "Counts", "Reference"),
+  range = c(29000000, 30000000)
 )
 
-variantCalls = do.call(rbind, vars)
+variantCalls <- do.call(rbind, vars)
 
-vars = h5dapply(
-  file = tallyFile,
+vars <- h5dapply(
+  filename = tallyFile,
   group = "/ExampleStudy/22",
-  names = c("Coverages", "Counts", "Reference"),
   blocksize = 10000,
-  range = c(38000000, 40000000),
   FUN = callVariantsPaired,
-  sampleData,
-  vcConfParams(returnDataPoints=TRUE)
+  sampledata = sampleData,
+  cl = vcConfParams(returnDataPoints=TRUE),
+  names = c("Coverages", "Counts", "Reference"),
+  range = c(38000000, 40000000)
 )
 
-variantCalls = rbind( variantCalls, do.call(rbind, vars) )
-rownames(variantCalls) = NULL
+variantCalls <- rbind( variantCalls, do.call(rbind, vars) )
+rownames(variantCalls) <- NULL
 
 save(variantCalls, file = "example.variants.RDa")
 ```
 
 The mutation spectrum can now be extracted from the tallyFile and variant calls like so:
 ```{r}
-data("example.variants", package="h5vc")
-ms = mutationSpectrum( variantCalls, tallyFile, "/ExampleStudy" )
+data("example.variants", package="h5vcData")
+ms <- mutationSpectrum( variantCalls, tallyFile, "/ExampleStudy" )
 head(ms)
 ```
 
 An overview is given in the following plot:
 ```{r mutationSpectrumPlot, fig.width=18, fig.height=10}
 suppressPackageStartupMessages(library(ggplot2))
-p = ggplot( ms, aes( x = paste( Prefix, Suffix, sep = "." ), fill = Transition) ) + 
+p <- ggplot( ms, aes( x = paste( Prefix, Suffix, sep = "." ), fill = Transition) ) + 
   geom_bar() + 
   facet_grid( Sample ~ Transition) +
   scale_y_discrete(name="Number of Events") +

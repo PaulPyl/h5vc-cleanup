@@ -19,7 +19,7 @@ estimation, mutation spectrum analysis, etc.) it is crucial to
 collate this information in an easily accessible format.
 Here we propose the use of `HDF5` as this format and give concrete
 examples of the internal layout of a tally-`HDF5` file and possible
-applications. We introduce tools for the creation of a tall file from
+applications. We introduce tools for the creation of a tally file from
 a set of `.bam` files and tools for interacting with the tally file and
 performing genomics analyses.
 
@@ -76,14 +76,7 @@ Interacting with tally files
 In the first step we load the *h5vc* package and fetch an example tally file (unless it is already present).
 ```{r loadtallyfile}
 library(h5vc)
-tallyFile = file.path( tempdir(), "example.tally.hfs5" )
-if( !file.exists(tallyFile) ){
-  download.file(
-    "http://www.ebi.ac.uk/~pyl/h5vc/data/example.tally.hfs5",
-    destfile = tallyFile,
-    mode="wb"
-  )
-}
+tallyFile <- system.file( "extdata/example.tally.hfs5", package = "h5vcData" )
 ```
 
 Now we can have a look into the tally file. We use the `h5ls` function from the *rhdf5* package.
@@ -96,7 +89,7 @@ This table encodes the tree-like structure shown in Figure 1.
 
 We can extract the separately stored sample data from the tally file by using the `getSampleData` function:
 ```{r checksampledata}
-sampleData = getSampleData( tallyFile, "/ExampleStudy/16" )
+sampleData <- getSampleData( tallyFile, "/ExampleStudy/16" )
 print(sampleData)
 ```
 
@@ -117,8 +110,8 @@ We provide the following parameters:
 When not specifying the function to be applied (argument `FUN`) we get the data returned that would otherwise be supplied to the function as it's first argument.
 
 ```{r directdataextraction}
-data = h5dapply(
-  file = tallyFile,
+data <- h5dapply(
+  filename = tallyFile,
   group = "/ExampleStudy/16",
   names = c( "Coverages" ),
   blocksize = 10000,
@@ -132,8 +125,8 @@ As you can see the `data`object is a list with one element for each dataset (onl
 ### Example of using `h5dapply` to extract coverage data
 
 ```{r coverageexample}
-data = h5dapply(
-  file = tallyFile,
+data <- h5dapply(
+  filename = tallyFile,
   group = "/ExampleStudy/16",
   names = c( "Coverages" ),
   blocksize = 1000,
@@ -141,8 +134,8 @@ data = h5dapply(
   FUN = function(x) rowSums(x$Coverages),
   verbose = TRUE
   )
-coverages = do.call( rbind, data )
-colnames(coverages) = sampleData$Sample[order(sampleData$Column)]
+coverages <- do.call( rbind, data )
+colnames(coverages) <- sampleData$Sample[order(sampleData$Column)]
 coverages
 ```
 
@@ -154,8 +147,8 @@ The return value of `h5dapply` is a list with one element per block containing t
 
 Let's extract the coverage in 500 base bins from a small region on chromosome 22.
 ```{r binnedCoverageExample}
-data = h5dapply(
-  file = tallyFile,
+data <- h5dapply(
+  filename = tallyFile,
   group = "/ExampleStudy/22",
   names = c( "Coverages" ),
   blocksize = 500,
@@ -163,21 +156,21 @@ data = h5dapply(
   FUN = binnedCoverage,
   sampledata = sampleData
   )
-data = do.call(rbind, data)
+data <- do.call(rbind, data)
 rownames(data) = NULL
 head(data)
 ```
 
 The library size can be estimated from the `colSums` of the data object.
 ```{r sizeFactors}
-librarySizes = colSums(data[,1:6])
-sizeFactors = librarySizes / mean(librarySizes)
+librarySizes <- colSums(data[,1:6])
+sizeFactors <- librarySizes / mean(librarySizes)
 sizeFactors
 ```
 
 ```{r adjustForSizeFactors}
 for( n in names(sizeFactors) ){
-  data[[n]] = data[[n]] / sizeFactors[n]
+  data[[n]] <- data[[n]] / sizeFactors[n]
 }
 ```
 
@@ -186,20 +179,20 @@ Next we plot the pairwise log2 ratios of the size factor adjusted coverage.
 suppressPackageStartupMessages(library(reshape))
 suppressPackageStartupMessages(library(ggplot2))
 pairWiseRatio <- function( data, sampledata, trans = log2 ){
-  sampledata = subset( sampledata, Sample %in% colnames(data))
-  ret = data.frame(Start = data$Start)
+  sampledata <- subset( sampledata, Sample %in% colnames(data))
+  ret <- data.frame(Start = data$Start)
   for( patient in sampledata$Patient){
-    control = subset(sampledata, Patient == patient & Type == "Control")$Sample
+    control <- subset(sampledata, Patient == patient & Type == "Control")$Sample
     if( length(control) != 1 ){
       stop(paste("Exactly one control sample per patient is expected. Found", length(control), "in patient", patient) )
     }
     for( case in subset(sampledata, Patient == patient & Type == "Case")$Sample){
-      ret[[ paste( case, control, sep="/") ]] = trans( data[[case]] / data[[control]] )
+      ret[[ paste( case, control, sep="/") ]] <- trans( data[[case]] / data[[control]] )
     }
   }
   return(ret)
 }
-plot_data =  melt(pairWiseRatio( data, sampleData ), id.vars=c("Start"))
+plot_data <- melt(pairWiseRatio( data, sampleData ), id.vars=c("Start"))
 colnames(plot_data) = c("Position", "Samples", "Ratio")
 ggplot( plot_data, aes( x = Position, y = Ratio, color = Samples ) ) + geom_line() + facet_wrap( ~Samples, ncol = 1)
 ```

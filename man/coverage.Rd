@@ -35,26 +35,18 @@ Paul Pyl
 \examples{
   # loading library and example data
   library(h5vc)
-  tallyFile = file.path( tempdir(), "example.tally.hfs5" )
-  if( !file.exists(tallyFile) ){
-    download.file(
-      "http://www.ebi.ac.uk/~pyl/h5vc/data/example.tally.hfs5",
-      destfile = tallyFile,
-      mode="wb"
-    )
-  }
-  sampleData = getSampleData( tallyFile, "/ExampleStudy/22" )
-  # extractting coverage binned at 1000 bases
-  data = h5dapply(
-    file = tallyFile,
+  tallyFile <- system.file( "extdata/example.tally.hfs5", package = "h5vcData" )
+  sampleData <- getSampleData( tallyFile, "/ExampleStudy/22" )
+  data <- h5dapply( # extractting coverage binned at 1000 bases
+    filename = tallyFile,
     group = "/ExampleStudy/22",
-    names = c( "Coverages" ),
     blocksize = 1000,
-    range = c(38900000,39000000),
     FUN = binnedCoverage,
-    sampledata = sampleData
+    sampledata = sampleData,
+    names = c( "Coverages" ),
+    range = c(38900000,39000000)
   )
-  data = do.call(rbind, data)
-  rownames(data) = NULL
+  data <- do.call(rbind, data)
+  rownames(data) <- NULL
   head(data)
 }
