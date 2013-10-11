@@ -75,7 +75,7 @@ Now we can generate the mismatch plots.
 ```{r, fig.width=18, fig.height=10}
 windowsize <- 35
 for( i in seq(nrow(calls))){
-  position <- calls$Start[i] + 1
+  position <- calls$Start[i]
   data <- h5dapply(
       filename = tallyFile,
       group = paste( "/ExampleStudy", calls$Chrom[i], sep="/" ),
@@ -155,7 +155,11 @@ p <- ggplot( ms, aes( x = paste( Prefix, Suffix, sep = "." ), fill = Transition)
   scale_y_discrete(name="Number of Events") +
   scale_x_discrete(name="Mutation Context") +
   theme(
-    axis.text.x = element_text( angle = 90, hjust = 0 )
+    axis.text = element_text( size = 14 ),
+    axis.title = element_text( size = 16 ),
+    axis.text.x = element_text( angle = 90, hjust = 0 ),
+    strip.text = element_text(size = 14),
+    legend.position="none"
     )
 print(p)
 ```

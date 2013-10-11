@@ -17,17 +17,17 @@ h5dapply( filename, group, blocksize, FUN = function(x) x, ... , names, dims, ra
   \item{FUN}{The function to apply to each block, defaults to
     \code{function(x) x}, which returns the data as is (a list of
     arrays) }
+  \item{...}{Further parameters to be handed over to \code{FUN}}
   \item{names}{The names of the datasets to extract,
-    e.g. \code{c("Counts","Coverages")}}
+    e.g. \code{c("Counts","Coverages")} - optional (defaults to all datasets)}
   \item{dims}{The dimension to apply along for each dataset in the same
     order as \code{names}, these should correspond to compatible
-    dimensions between the datsets.}
+    dimensions between the datsets. - optional (defaults to the genomic position dimension)}
   \item{range}{The range along the specified dimensions which should be
     processed, this allows for limiting the apply to a specific region
-    or set of samples, etc.}
+    or set of samples, etc. - optional (defaults to the whole chromosome)}
   \item{verbose}{Boolean flag that controls the amount of messages being
     printed by \code{h5dapply}}
-  \item{...}{Further parameters to be handed over to \code{FUN}}
 }
 \details{
 This function applys parameter \code{FUN} to blocks along a specified

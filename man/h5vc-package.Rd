@@ -14,8 +14,8 @@ Managing alignment tallies using a hdf5 backend
 \tabular{ll}{
 Package: \tab h5vc\cr
 Type: \tab Package\cr
-Version: \tab 0.0.11\cr
-Date: \tab 2013-09-19\cr
+Version: \tab 0.99.12\cr
+Date: \tab 2013-10-11\cr
 License: \tab GPL (>= 3)\cr
 }
 This package is desgned to facilitate the analysis of genomics data
@@ -35,10 +35,9 @@ tally file encodes for the organisatorial levels of 'Study' and
 vignettes.
 
 Creating those HDF5 tally files can be accomplished from within R
-(though no ready-to-use implementation exists so far). However we
-provide a Python script that will generate a tally file from a set of
-.bam files. The workflow is described in the vignette 'Creating Tallies
-with h5py/Python'
+or through a Python script that will generate a tally file from a set of
+.bam files. The workflow is described in the vignettes
+\code{h5vc.creating.tallies} and \code{h5vc.creating.tallies.within.R}.
 
 }
 \author{
