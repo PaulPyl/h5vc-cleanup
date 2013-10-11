@@ -169,7 +169,7 @@ Below you can see the code used to fill in the `Reference` dataset in the exampl
 ```{r, eval=FALSE}
 library(h5vc)
 library(rhdf5)
-tallyFile <- system.file( "extdata/example.tally.hfs5", package = "h5vcData" )
+tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
 library(ShortRead)
 reference <- readDNAStringSet("GRCh37.72.fa")
 names(reference) <- sapply( strsplit( names(reference), " " ), function(x) x[1] )

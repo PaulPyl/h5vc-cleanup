@@ -13,7 +13,7 @@ Firstly we need to make sure the tallyFile has been downloaded correctly and we 
 library(h5vc)
 library(rhdf5)
 library(GenomicRanges)
-tallyFile <- system.file( "extdata/example.tally.hfs5", package = "h5vcData" )
+tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
 sampleData <- getSampleData( tallyFile, "/ExampleStudy/16" )
 ```
 
@@ -104,7 +104,7 @@ We skip the calling of variants (since ittakes al ong time on larger regions) an
 ```{r variantCallingForMutationSpectrum, eval=FALSE}
 # loading library and example data
 library(h5vc)
-tallyFile <- system.file( "extdata/example.tally.hfs5", package = "h5vcData" )
+tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
 sampleData <- getSampleData( tallyFile, "/ExampleStudy/16" )
 windowsize <- 100000
 samples <- sampleData$Sample[sampleData$Patient == "Patient8"]

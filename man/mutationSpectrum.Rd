@@ -57,7 +57,7 @@ Paul Pyl
 
 \examples{
   library(h5vc)
-  tallyFile <- system.file( "extdata/example.tally.hfs5", package = "h5vcData" )
+  tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
   data( "example.variants", package = "h5vcData" )
   head( mutationSpectrum( variantCalls, tallyFile, "/ExampleStudy" ) )
 }

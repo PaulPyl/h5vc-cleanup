@@ -51,7 +51,7 @@ Paul Pyl
 \examples{
   # loading library and example data
   library(h5vc)
-  tallyFile <- system.file( "extdata/example.tally.hfs5", package = "h5vcData" )
+  tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
   sampleData <- getSampleData( tallyFile, "/ExampleStudy/16" )
   # check the available samples and sampleData
   print(sampleData)

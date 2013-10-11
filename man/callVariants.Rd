@@ -133,7 +133,7 @@ Paul Pyl
 }
 \examples{
   library(h5vc) # loading library
-  tallyFile <- system.file( "extdata/example.tally.hfs5", package = "h5vcData" )
+  tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
   sampleData <- getSampleData( tallyFile, "/ExampleStudy/16" )
   position <- 29979629
   windowsize <- 1000

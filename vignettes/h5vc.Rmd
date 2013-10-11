@@ -76,7 +76,7 @@ Interacting with tally files
 In the first step we load the *h5vc* package and fetch an example tally file (unless it is already present).
 ```{r loadtallyfile}
 library(h5vc)
-tallyFile <- system.file( "extdata/example.tally.hfs5", package = "h5vcData" )
+tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
 ```
 
 Now we can have a look into the tally file. We use the `h5ls` function from the *rhdf5* package.
