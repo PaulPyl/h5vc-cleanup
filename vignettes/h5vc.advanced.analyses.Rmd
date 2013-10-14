@@ -94,6 +94,37 @@ for( i in seq(nrow(calls))){
 }
 ```
 
+Plotting Arbitrary Datasets
+---------------------------
+
+Sometimes you want more flexibility that what `mismatchPlot` can provide, for this case the `geom_h5vc` function can be used to create an independed `ggplot2` plot layer from a dataset that can be added to any `ggplot` object, e.g. an existing `mismatchPlot` or an empty plot.
+The bexample below demonstrates this.
+
+```{r, fig.width=18, fig.height=10}
+library(h5vc)
+library(ggplot2)
+tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
+sampleData <- getSampleData( tallyFile, "/ExampleStudy/16" )
+position <- 29979629
+windowsize <- 30
+samples <- sampleData$Sample[sampleData$Patient == "Patient8"]
+data <- h5dapply(
+  filename = tallyFile,
+  group = "/ExampleStudy/16",
+  blocksize = windowsize * 3, #choose blocksize larger than range so that all needed data is collected as one block
+  names = c("Coverages", "Counts", "Deletions"),
+  range = c(position - windowsize, position + windowsize)
+)[[1]]
+# Summing up all mismatches irrespective of the alternative allele
+data$CountsAggregate = colSums(data$Counts)
+# Simple overview plot showing number of mismatches per position
+p <- ggplot() + 
+geom_h5vc( data=data, sampledata=sampleData, windowsize = 35, position = 500, dataset = "Coverages", fill = "gray" ) + 
+geom_h5vc( data=data, sampledata=sampleData, windowsize = 35, position = 500, dataset = "CountsAggregate", fill = "#D50000" ) + 
+facet_wrap( ~ Sample, ncol = 2 )
+print(p)
+```
+
 Mutation Spectrum Analysis
 --------------------------
 
