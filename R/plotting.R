@@ -24,9 +24,9 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
   plot_bases = c( "A_lq", "C_lq", "G_lq", "T_lq", "A", "C", "G", "T" )
   counts$Base = plot_bases[counts$Base]
   counts$Base = factor( counts$Base, levels = c("A", "C", "G", "T", "A_lq", "C_lq", "G_lq", "T_lq") )
-  cvg$Position = cvg$Position - windowsize
-  counts$Position = counts$Position - windowsize
-  dels$Position = dels$Position - windowsize
+  cvg$Position = cvg$Position - windowsize - 1
+  counts$Position = counts$Position - windowsize - 1
+  dels$Position = dels$Position - windowsize - 1
   ## calculate the stacking
   counts$Bottom = 0
   tmp = rep(0, 2*windowsize )

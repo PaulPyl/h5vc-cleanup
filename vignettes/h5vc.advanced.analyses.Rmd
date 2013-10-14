@@ -117,7 +117,8 @@ vars <- h5dapply(
   sampledata = sampleData,
   cl = vcConfParams(returnDataPoints=TRUE),
   names = c("Coverages", "Counts", "Reference"),
-  range = c(29000000, 30000000)
+  range = c(29000000, 30000000),
+  verbose=TRUE
 )
 
 variantCalls <- do.call(rbind, vars)
@@ -130,7 +131,8 @@ vars <- h5dapply(
   sampledata = sampleData,
   cl = vcConfParams(returnDataPoints=TRUE),
   names = c("Coverages", "Counts", "Reference"),
-  range = c(38000000, 40000000)
+  range = c(38000000, 40000000),
+  verbose=TRUE
 )
 
 variantCalls <- rbind( variantCalls, do.call(rbind, vars) )
