@@ -21,9 +21,18 @@ bamFiles <- file.path( system.file("extdata", package = "h5vcData"), files)
 Those bam files contain reads from a matched pair of samples from an AML patient focusing on the region containing the gene NRAS (Chromosome 1: 115,247,090-115,259,515).
 
 We will now create the tally file and create the groups that represent the study and chromosome we want to work on.
+Before we do this we have to find out how big our datasets have to be in their genomic-position dimension, to do this we will look into the header of the bam files and extract the sequence length information.
+```{r}
+chromdim <- sapply( scanBamHeader(bamFiles), function(x) x$targets )
+colnames(chromdim) <- files
+head(chromdim)
+```
+
+Both files have the same header information and are fully compatible, so we can just pick one file and take the chromosome lengths from there.
 
 ```{r}
 chrom <- "1"
+chromlength <- chromdim[chrom,1]
 study <- "/NRAS"
 tallyFile <- file.path( tempdir(), "NRAS.tally.hfs5" )
 if( file.exists(tallyFile) ){
@@ -33,14 +42,14 @@ h5createFile(tallyFile)
 group <- paste( study, chrom, sep = "/" )
 h5createGroup(tallyFile, study) # create the toplevel group first
 h5createGroup(tallyFile, group)
-h5createDataset(tallyFile, paste(group, "Counts", sep = "/"), dims=c(12,2,2,249250621), storage.mode="integer", level=9) #Creating the Counts group for chromosome 1 with 12 bases, 2 samples, 2 strands and 249250621 positions
-h5createDataset(tallyFile, paste(group, "Deletions", sep = "/"), dims=c(2,2,249250621), storage.mode="integer", level=9) #Creating the Deletions group for chromosome 1 with 2 samples, 2 strands and 249250621 positions
-h5createDataset(tallyFile, paste(group, "Coverages", sep = "/"), dims=c(2,2,249250621), storage.mode="integer", level=9) #Creating the Coverages group for chromosome 1 with 2 samples, 2 strands and 249250621 positions
-h5createDataset(tallyFile, paste(group, "Reference", sep = "/"), dims=c(249250621), storage.mode="integer", level=9) #Creating the Reference group for chromosome 1 with 249250621 positions
+h5createDataset(tallyFile, paste(group, "Counts", sep = "/"), dims=c(12,2,2,chromlength), storage.mode="integer", level=9) #Creating the Counts group for chromosome 1 with 12 bases, 2 samples, 2 strands and 249250621 positions
+h5createDataset(tallyFile, paste(group, "Deletions", sep = "/"), dims=c(2,2,chromlength), storage.mode="integer", level=9) #Creating the Deletions group for chromosome 1 with 2 samples, 2 strands and 249250621 positions
+h5createDataset(tallyFile, paste(group, "Coverages", sep = "/"), dims=c(2,2,chromlength), storage.mode="integer", level=9) #Creating the Coverages group for chromosome 1 with 2 samples, 2 strands and 249250621 positions
+h5createDataset(tallyFile, paste(group, "Reference", sep = "/"), dims=c(chromlength), storage.mode="integer", level=9) #Creating the Reference group for chromosome 1 with 249250621 positions
 h5ls(tallyFile)
 ```
 
-Note that we use the default layout for tzally files with 12 slots for bases (based on `c("A","C","G","T")` times the `3` bins for sequencing cycle, i.e. start, middle, end ). The function `bam2R` from the `deepSNV` package, which we will use to create the tally actually does not stratify like this so we will leave the first and last 4 slots for bases empty for now.
+Note that we use the default layout for tally files with 12 slots for bases (based on `c("A","C","G","T")` times the `3` bins for sequencing cycle, i.e. start, middle, end ). The function `bam2R` from the `deepSNV` package, which we will use to create the tally actually does not stratify like this so we will leave the first and last 4 slots for bases empty for now.
 
 Now we will attach the `sampleData` to the group.
 ```{r}
@@ -186,4 +195,51 @@ for( chrom in names(regions) ){
   ds <- encodeDNAString(ref[[1]])
   h5write( ds, tallyFile, paste( "/ExampleStudy", chrom, "Reference", sep = "/" ), index = list( start:end ) )
 }
+```
+
+Extending the tally data structure by including Insertions
+----------------------------------------------------------
+
+The `bam2R` function from the `deepSNV` package gives us the number of insertion calls at each position (more precisely, between each position and the next one).
+
+First, we have to create the dataset `Insertions` to hold our data and we will use the same layout as we used for `Deletions`.
+```{r}
+h5createDataset(tallyFile, paste(group, "Insertions", sep = "/"), dims=c(2,2,chromlength), storage.mode="integer", level=9) #Creating the Deletions group for chromosome 1 with 2 samples, 2 strands and 249250621 positions
+h5ls(tallyFile)
+```
+
+Next we will collate the insertion information from the tally returned by `bam2R`.
+```{r}
+Counts <- lapply( bamFiles, function(bamf){
+  bam2R( file = bamf, chr = chrom, start = startpos, stop = endpos, head.clip = 10 )#we tell it to ignore the first and last 10 sequencing cycles
+})
+Insertions <- lapply(Counts, function(count) count[,c("INS","ins")] ) # kick out all unnecessary columns
+```
+
+Now we use the same code as above to also write the `Insertions` into the tally File.
+```{r}
+for( sample in 1:2 ){
+  h5write( Insertions[[sample]][,"INS"], tallyFile, paste( group, "Insertions", sep = "/" ), index = list( sample, 1, startpos:endpos ) ) #Sample Two Forward Strand
+  h5write( Insertions[[sample]][,"ins"], tallyFile, paste( group, "Insertions", sep = "/" ), index = list( sample, 2, startpos:endpos ) ) #Sample Two Reverse Strand
+}
+h5write( Reference, tallyFile, paste( group, "Reference", sep = "/" ), index = list( startpos:endpos ) ) #The Reference
+h5ls(tallyFile)
+```
+
+We will now plot the mismatch plot of the variant again with a sligthly higher zoom (i.e. windowsize) add the `Insertions` as an additional track added by using the `geom_h5vc` function.
+```{r}
+position <- vars$End[1]
+windowsize <- 50
+data <- h5dapply(
+    filename = tallyFile,
+    group = group,
+    blocksize = 1e8,
+    range = c(position - windowsize, position + windowsize)
+  )[[1]]
+p <- mismatchPlot( data, getSampleData(tallyFile,group), samples = c("AML","Control"), windowsize = windowsize, position = position )
+```
+
+Note that this region actually doesn't contain any interesting `Insertions` since we do not see any orange blocks in this plot. For quality control this is still an interesting result since it confirms that our variant does not fall next to a small insertion or deletion (which could cause artefacts).
+```{r fig.width=18, fig.height=12}
+print( p + geom_h5vc(data, getSampleData(tallyFile,group), samples = c("AML","Control"), windowsize = windowsize, position = position, dataset = "Insertions", fill = "orange" ) )
 ```

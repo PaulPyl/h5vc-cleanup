@@ -3,7 +3,7 @@
 
 \title{geom_h5vc}
 \description{
-Plotting function that returns a \code{ggplot2} layer representing specified dataset for the specified samples in a region.
+Plotting function that returns a \code{ggplot2} layer representing the specified dataset for the specified samples in the region \code{[positon - windowsize, position + windowsize]}.
 }
 \usage{
 geom_h5vc( data, sampledata, samples=sampledata$Sample, windowsize, position, dataset, fill )
@@ -22,13 +22,12 @@ geom_h5vc( data, sampledata, samples=sampledata$Sample, windowsize, position, da
     [position-windowsize,position+windowsize]}
   \item{position}{The position at which the plot shall be centered}
   \item{dataset}{The slot in the \code{data} argument that should be plotted}
-  \item{fill}{Color of the plot layer}
+  \item{...}{Paramteters to be passed to the internally used \code{geom_rect}, see \code{\link[ggplot2]{geom_rect}} for details}
 }
 \details{
-  Creates a ggplot layer centered on \code{position} using the slot specified in \code{dataset} of the list \code{data}, annotating it with sample
-  information provided in the data.frame \code{sampledata} and showing all samples listed in \code{sample}.
+  Creates a ggplot layer centered on \code{position} using the specified \code{dataset} from list \code{data}, annotating it with sample information provided in the data.frame \code{sampledata} and showing all samples listed in \code{sample}. The resulting plot uses \code{ggplot2}'s \code{geom_rect} to draw boxes representing the values from \code{dataset}. The x-axis is the position and will span the interval \code{[positon - windowsize, position + windowsize]}. The x-axis is centered at 0 and additional layers to be added to the plot should be centered at 0 also.
   
-  Ths function allows for fast creation of simple overview plots similar to \code{\link{mismatchPlot}} (without stacking of tracks). The example below shows how one can create a simple overview plot showing the coverage and number of mismatches per position (but not the alternative allele).
+  Ths function allows for fast creation of overview plots similar to \code{\link{mismatchPlot}} (without the stacking of tracks). The example below shows how one can create a plot showing the coverage and number of mismatches per position (but not the alternative allele) for a given region.
 }
 \value{
   A \code{ggplot} layer object containing the plot of the specified dataset, this can be used
