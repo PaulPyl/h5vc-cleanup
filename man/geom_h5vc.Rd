@@ -6,7 +6,7 @@
 Plotting function that returns a \code{ggplot2} layer representing the specified dataset for the specified samples in the region \code{[positon - windowsize, position + windowsize]}.
 }
 \usage{
-geom_h5vc( data, sampledata, samples=sampledata$Sample, windowsize, position, dataset, fill )
+geom_h5vc( data, sampledata, samples=sampledata$Sample, windowsize, position, dataset, ... )
 }
 
 \arguments{
