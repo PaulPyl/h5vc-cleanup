@@ -111,10 +111,10 @@ samples <- sampleData$Sample[sampleData$Patient == "Patient8"]
 data <- h5dapply(
   filename = tallyFile,
   group = "/ExampleStudy/16",
-  blocksize = windowsize * 3, #choose blocksize larger than range so that all needed data is collected as one block
+  blocksize = windowsize * 3,
   names = c("Coverages", "Counts", "Deletions"),
   range = c(position - windowsize, position + windowsize)
-)[[1]]
+)[[1]] #choose blocksize larger than range so that all needed data is collected as one block
 # Summing up all mismatches irrespective of the alternative allele
 data$CountsAggregate = colSums(data$Counts)
 # Simple overview plot showing number of mismatches per position
@@ -183,7 +183,7 @@ An overview is given in the following plot:
 ```{r mutationSpectrumPlot, fig.width=18, fig.height=10}
 suppressPackageStartupMessages(library(ggplot2))
 p <- ggplot( ms, aes( x = paste( Prefix, Suffix, sep = "." ), fill = Transition) ) + 
-  geom_bar() + 
+  geom_bar(width = 0.5) + 
   facet_grid( Sample ~ Transition) +
   scale_y_discrete(name="Number of Events") +
   scale_x_discrete(name="Mutation Context") +
@@ -196,4 +196,4 @@ p <- ggplot( ms, aes( x = paste( Prefix, Suffix, sep = "." ), fill = Transition)
     )
 print(p)
 ```
-The y axis shows the number of this kind of mutation and the x axis shows the sequence context (of size `1` in this case). At this point one could go on to perform a NMF-based analysis of the mutation spectra as is described in *Nik-Zainal et. al.* - [Mutational Processes Molding the Genomes of 21 Breast Cancers](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3414841/)
+The y axis shows the number of this kind of mutation and the x-axis shows the sequence context (of size `1` in this case). At this point one could go on to perform a NMF-based analysis of the mutation spectra as is described in *Alexandrov et. al.* - [Signatures of mutational processes in human cancer](http://www.nature.com/nature/journal/vaop/ncurrent/full/nature12477.html)

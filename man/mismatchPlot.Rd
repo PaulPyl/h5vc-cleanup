@@ -27,6 +27,8 @@ mismatchPlot( data, sampledata, samples=sampledata$Sample, windowsize, position 
   mismatch counts stored in \code{data}, annotating it with sample
   information provided in the data.frame \code{sampledata} and showing
   all samples listed in \code{sample}.
+  
+  The plot has the genomic position on the x-axis (centered around \code{position} spanning \code{windowsize} bases up- and downstream). The y-axis encodes values where positive values are on the forward strand and negative values on the reverse. The coverage is shown in grey, deletions in purple and the mismatches in the colors specified in the legend. Note that for each possible mismatch there is an additional color for low-quality counts (coming from the first and last sequencing cycles), so e.g. \code{C} is filled dark red and \code{C_lq} light red.
 }
 \value{
   A \code{ggplot} object containing the mismatch plot, this can be used
@@ -42,7 +44,7 @@ Paul Pyl
   library(h5vc)
   tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
   sampleData <- getSampleData( tallyFile, "/ExampleStudy/16" )
-  position <- 29979629
+  position <- 29979628
   windowsize <- 30
   samples <- sampleData$Sample[sampleData$Patient == "Patient8"]
   data <- h5dapply(

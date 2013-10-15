@@ -38,6 +38,17 @@ function \code{FUN}.
 This is by far the most essential and powerful function within this
 package since it allows the user to execute their own analysis functions
 on the tallies stored within the HDF5 tally file.
+
+The supplied function \code{FUN} must have a parameter \code{data} or \code{...} (the former is the expected behaviour), which will be supplied to \code{FUN} from \code{h5dapply} for each block. This structure is a \code{list} with one slot for each dataset specified in the \code{names} argument to \code{h5dapply} containing the array corresponding to the current block in the given dataset. Furthemore the slot \code{h5dapplyInfo} is reserved and contains another \code{list} with the following content:
+
+\code{Blockstart} is an integer specifying the starting position of the current block (in the dimension specified by the \code{dims} argument to \code{h5dapply})
+
+\code{Blockend} is an integer specifying the end position of the current block (in the dimension specified by the \code{dims} argument to \code{h5dapply})
+
+\code{Datasets} Contains a \code{data.frame} as it is returned by \code{\link[rhdf5]{h5ls}} listing all datasets present in the other slots of \code{data} with their group, name, dimensions, number of dimensions (\code{DimCount}) and the dimension that is used for splitting into blocks (\code{PosDim})
+
+\code{Group} contains the name of the group as specified by the \code{group} argument to \code{h5dapply}
+
 }
 \value{
 A list with one entry per block, which is the result of applying

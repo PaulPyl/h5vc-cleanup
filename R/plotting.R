@@ -59,7 +59,7 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
     theme(axis.text.x  = element_text(angle=45, vjust=0.5, size = 12), legend.position = "top")
 }
 
-geom_h5vc <- function( data, sampledata, samples=sampledata$Sample, windowsize, position, dataset, fill ){
+geom_h5vc <- function( data, sampledata, samples=sampledata$Sample, windowsize, position, dataset, ... ){
   sampleColumns = sampledata$Column[ match(samples, sampledata$Sample) ]
   stopifnot(length(sampleColumns)>0, !any(is.na(sampleColumns)))
   stopifnot(is.numeric(windowsize), length(windowsize)==1,
@@ -69,6 +69,6 @@ geom_h5vc <- function( data, sampledata, samples=sampledata$Sample, windowsize, 
   dat$Sample = samples[ dat$Sample ]
   dat$Value[dat$Strand == 2] <- -dat$Value[dat$Strand == 2]
   dat$Position = dat$Position - windowsize - 1
-  ret = geom_rect( data = dat, aes_string( xmin = 'Position', xmax = 'Position + 1', ymax = 'Value', ymin = '0' ), fill = fill )
+  ret = geom_rect( data = dat, aes_string( xmin = 'Position', xmax = 'Position + 1', ymax = 'Value', ymin = '0' ), ...)
   return(ret)
 }
