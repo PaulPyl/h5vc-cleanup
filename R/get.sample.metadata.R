@@ -7,12 +7,17 @@ getSampleData <- function( filename, group ){
   for(i in seq_len(num_attrs)) {
     A = H5Aopen_by_idx( g, n = i - 1)
     attrname <- H5Aget_name(A)
-    if(attrname %in% names(legacyFields) ){
-      ret[[legacyFields[attrname]]] <- H5Aread(A)
-    }else{
-      ret[[attrname]] <- H5Aread(A)
-    }
+    ret[[attrname]] <- H5Aread(A)
     H5Aclose(A)
+  }
+  for(attrname in names(legacyFields)){
+    if( !(legacyFields[attrname] %in% names(ret))){
+      if( !(attrname %in% names(ret)) & !(legacyFields[attrname] %in% names(ret))){
+        stop( paste( "SampleData must contain", attrname, "or", legacyFields[attrname] ) )
+      }
+      ret[[legacyFields[attrname]]] <- ret[[attrname]]
+    }
+    ret[[attrname]] <- NULL
   }
   if( all( legacyFields %in% names(ret)) ){
     ret <- as.data.frame(ret)

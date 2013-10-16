@@ -55,7 +55,7 @@ Now we will attach the `sampleData` to the group.
 ```{r sampleDataSetUp}
 sampleData <- data.frame(
   Sample = c("AML","Control"),
-  Column = c(0,1),
+  Column = c(1,2),
   Patient = c("Pt1","Pt1"),
   Type = c("Case","Control"),
   stringsAsFactors = FALSE
@@ -63,8 +63,7 @@ sampleData <- data.frame(
 setSampleData( tallyFile, group, sampleData )
 getSampleData( tallyFile, group )
 ```
-Note that the input to `sampleData$Column` is `c(0,1)` but the result you get back when calling `getSampleData` is `c(1,2)` this is because R counts from 1 in contrast to `C++` or `Python` and the tally file was defined for creation with the supplied `Python Scripts` (i.e. 0-based counting).
-
+Note that we set the columns to be `1` and `2` respectively while within the tally file the values `0` and `1` are stored. `setSampleData` and `getSampleData` automatically remove / add `1` from the value. This is implemented to adress the fact that R counts 1-based while HDF5 internally counts 0-based.
 
 Extracting tallies from the bam files
 -------------------------------------
