@@ -98,7 +98,7 @@ Plotting Arbitrary Datasets
 ---------------------------
 
 Sometimes you want more flexibility that what `mismatchPlot` can provide, for this case the `geom_h5vc` function can be used to create an independed `ggplot2` plot layer from a dataset that can be added to any `ggplot` object, e.g. an existing `mismatchPlot` or an empty plot.
-The bexample below demonstrates this.
+The example below demonstrates this.
 
 ```{r, fig.width=18, fig.height=10}
 library(h5vc)
