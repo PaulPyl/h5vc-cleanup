@@ -14,7 +14,7 @@ Managing alignment tallies using a hdf5 backend
 \tabular{ll}{
 Package: \tab h5vc\cr
 Type: \tab Package\cr
-Version: \tab 0.99.12\cr
+Version: \tab 1.0.4\cr
 Date: \tab 2013-10-11\cr
 License: \tab GPL (>= 3)\cr
 }

@@ -7,10 +7,12 @@ Creating Tallies from within R
 
 In this vignette we show how to create tally files form bam files within an interactive R session (note that this is not a good idea for large datasets).
 
+**Dear Windows users, please be advised that the code in this vignette is not guaranteed to run under Windows because of an issue in the HDF5 implementation for that platform. Evaluation is disabled under Windows to avoid problems.**
+
 Preparations
 ------------
 First we load necessary packages and check for the example .bam files shipped with `h5vc`.
-```{r loadFiles}
+```{r loadFiles, eval = .Platform$OS.type == "unix"}
 suppressPackageStartupMessages(library(h5vc)) # h5vc is needed
 suppressPackageStartupMessages(library(rhdf5)) # rhdf5 is needed
 suppressPackageStartupMessages(library(deepSNV)) # we use deepSNV for tallying
@@ -22,7 +24,7 @@ Those bam files contain reads from a matched pair of samples from an AML patient
 
 We will now create the tally file and create the groups that represent the study and chromosome we want to work on.
 Before we do this we have to find out how big our datasets have to be in their genomic-position dimension, to do this we will look into the header of the bam files and extract the sequence length information.
-```{r chromDim}
+```{r chromDim, eval = .Platform$OS.type == "unix"}
 chromdim <- sapply( scanBamHeader(bamFiles), function(x) x$targets )
 colnames(chromdim) <- files
 head(chromdim)
@@ -30,7 +32,7 @@ head(chromdim)
 
 Both files have the same header information and are fully compatible, so we can just pick one file and take the chromosome lengths from there.
 
-```{r hdf5SetUp}
+```{r hdf5SetUp, eval = .Platform$OS.type == "unix"}
 chrom <- "1"
 chromlength <- chromdim[chrom,1]
 study <- "/NRAS"
@@ -52,7 +54,7 @@ h5ls(tallyFile)
 Note that we use the default layout for tally files with 12 slots for bases (based on `c("A","C","G","T")` times the `3` bins for sequencing cycle, i.e. start, middle, end ). The function `bam2R` from the `deepSNV` package, which we will use to create the tally actually does not stratify like this so we will leave the first and last 4 slots for bases empty for now.
 
 Now we will attach the `sampleData` to the group.
-```{r sampleDataSetUp}
+```{r sampleDataSetUp, eval = .Platform$OS.type == "unix"}
 sampleData <- data.frame(
   Sample = c("AML","Control"),
   Column = c(1,2),
@@ -69,7 +71,7 @@ Extracting tallies from the bam files
 -------------------------------------
 
 Now it is time to extract tally information from the bam files.
-```{r tallyingTheBamFiles}
+```{r tallyingTheBamFiles, eval = .Platform$OS.type == "unix"}
 startpos <- 115247090
 endpos <- 115259515
 Counts <- lapply( bamFiles, function(bamf){
@@ -79,7 +81,7 @@ Counts <- lapply( bamFiles, function(bamf){
 
 When we now have a look at the resulting matrix we can see that some transformations will be needed to make the data compatible with the `h5vc` tally file format. The good news is that we can get counts for both strands at all positions and even get deletions and insertion counts (we will ignore the latter for now). Unfortunately `bam2R` choses not to store the coverage separately and instead stored it implicitly in the sum of counts (technically the deletions have to be added in also here). This means we will have counts in the slot corresponding to the reference base which would break some of the downstream functions of `h5vc`. We will calculate the coverages by summing up the counts and deletions for each position and strand.
 
-```{r preparingDatasetsOne}
+```{r preparingDatasetsOne, eval = .Platform$OS.type == "unix"}
 Counts[[1]][5000:5010,]
 Coverages <- lapply( Counts, function(count) matrix( c(rowSums(count[,c("A","C","G","T","DEL")]), rowSums(count[,c("a","c","g","t","del")])), ncol = 2, byrow = FALSE, dimnames = list(NULL, c("Fwd","Rev") ) ) )
 Coverages[[1]][5000:5010,]
@@ -88,7 +90,7 @@ Deletions <- lapply( Counts, function(count) count[,c("DEL","del")] )
 
 Normally one would at this point load the reference sequence and mask out the counts for the reference base at each position. For simplicity, speed and since we want to illustrate comparative analyses mostly we will estimate the reference base as the base with the most counts in both strands and samples (potentially losing e.g. homozygous germline variants in the process).
 
-```{r preparingDatasetsTwo}
+```{r preparingDatasetsTwo, eval = .Platform$OS.type == "unix"}
 Counts <- lapply(Counts, function(count) count[,c("A","C","G","T","a","c","g","t")] ) # kick out all unnecessary columns
 ref <- apply(Counts[[1]][,1:4] + Counts[[1]][5:8] + Counts[[2]][,1:4] + Counts[[2]][5:8], 1, which.max)
 for( i in seq(length(ref))){
@@ -104,7 +106,7 @@ Writing to the HSF5 file
 ------------------------
 
 Now we will write the data to the tally file.
-```{r writingToTallyFile}
+```{r writingToTallyFile, eval = .Platform$OS.type == "unix"}
 for( sample in 1:2 ){
   h5write( t(Counts[[sample]][,1:4]), tallyFile, paste( group, "Counts", sep = "/" ), index = list( 5:8, sample, 1, startpos:endpos ) ) #Sample One Forward Strand
   h5write( t(Counts[[sample]][,5:8]), tallyFile, paste( group, "Counts", sep = "/" ), index = list( 5:8, sample, 2, startpos:endpos ) ) #Sample One Reverse Strand
@@ -125,7 +127,7 @@ Checking if everything worked
 -----------------------------
 
 We will use the `h5dapply` function provided by `h5vc` to extract the data again and have a look at it.
-```{r extractingData}
+```{r extractingData, eval = .Platform$OS.type == "unix"}
 data <- h5dapply(
     filename = tallyFile,
     group = group,
@@ -136,7 +138,7 @@ str(data)
 ```
 
 We will call variants within this gene now:
-```{r callingVariants}
+```{r callingVariants, eval = .Platform$OS.type == "unix"}
 vars <- h5dapply(
     filename = tallyFile,
     group = group,
@@ -152,7 +154,7 @@ vars
 
 By cleverly selecting the example data we have found exactly one variant that seems ot be interesting and will now plot the region in question to also check if the `mismatchPlot` function will work with the tally data we created.
 
-```{r plotting Variant}
+```{r plotting Variant, eval = .Platform$OS.type == "unix"}
 position <- vars$End[1]
 windowsize <- 50
 data <- h5dapply(
@@ -164,7 +166,7 @@ data <- h5dapply(
 p <- mismatchPlot( data, getSampleData(tallyFile,group), samples = c("AML","Control"),windowsize=windowsize,position=position )
 ```
 
-```{r fig.width=18, fig.height=12}
+```{r fig.width=18, fig.height=12, eval = .Platform$OS.type == "unix"}
 print(p)
 ```
 
@@ -203,13 +205,13 @@ Extending the tally data structure by including Insertions
 The `bam2R` function from the `deepSNV` package gives us the number of insertion calls at each position (more precisely, between each position and the next one).
 
 First, we have to create the dataset `Insertions` to hold our data and we will use the same layout as we used for `Deletions`.
-```{r insertionsCreate}
+```{r insertionsCreate, eval = .Platform$OS.type == "unix"}
 h5createDataset(tallyFile, paste(group, "Insertions", sep = "/"), dims=c(2,2,chromlength), storage.mode="integer", level=9) #Creating the Deletions group for chromosome 1 with 2 samples, 2 strands and 249250621 positions
 h5ls(tallyFile)
 ```
 
 Next we will collate the insertion information from the tally returned by `bam2R`.
-```{r insertionsPrepare}
+```{r insertionsPrepare, eval = .Platform$OS.type == "unix"}
 Counts <- lapply( bamFiles, function(bamf){
   bam2R( file = bamf, chr = chrom, start = startpos, stop = endpos, head.clip = 10 )#we tell it to ignore the first and last 10 sequencing cycles
 })
@@ -217,7 +219,7 @@ Insertions <- lapply(Counts, function(count) count[,c("INS","ins")] ) # kick out
 ```
 
 Now we use the same code as above to also write the `Insertions` into the tally File.
-```{r insertionsWrite}
+```{r insertionsWrite, eval = .Platform$OS.type == "unix"}
 for( sample in 1:2 ){
   h5write( Insertions[[sample]][,"INS"], tallyFile, paste( group, "Insertions", sep = "/" ), index = list( sample, 1, startpos:endpos ) ) #Sample Two Forward Strand
   h5write( Insertions[[sample]][,"ins"], tallyFile, paste( group, "Insertions", sep = "/" ), index = list( sample, 2, startpos:endpos ) ) #Sample Two Reverse Strand
@@ -228,7 +230,7 @@ h5ls(tallyFile)
 
 We will now plot the mismatch plot of the variant again, adding the `Insertions` as an additional layer in the plot by using the `geom_h5vc` function (we specify `fill="orange"` so insertions should show up as orange boxes).
 
-```{r secondPlot, fig.width=18, fig.height=12}
+```{r secondPlot, fig.width=18, fig.height=12, eval = .Platform$OS.type == "unix"}
 data <- h5dapply(
     filename = tallyFile,
     group = group,
