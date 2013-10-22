@@ -7,7 +7,8 @@ Creating Tallies from within R
 
 In this vignette we show how to create tally files form bam files within an interactive R session (note that this is not a good idea for large datasets).
 
-**Dear Windows users, please be advised that the code in this vignette is not guaranteed to run under Windows because of an issue in the HDF5 implementation for that platform. Evaluation is disabled under Windows to avoid problems.**
+**Dear Windows users, please be advised that the code in this vignette is not guaranteed to run under Windows because of an issue in the HDF5 implementation for that platform.
+Evaluation is disabled to avoid problems and you wil not see the plots / outputs for this vignette.**
 
 Preparations
 ------------
