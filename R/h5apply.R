@@ -14,30 +14,44 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
     name_order = sapply( names, function(name) which( datasets$name == name ) ) ## to do: use 'match'
     datasets = datasets[ name_order, ]
   }
-  
-  f = H5Fopen(filename)
-  g = H5Gopen(f, group )
-  d = H5Dopen(g, "Counts")
-  s = H5Dget_space(d)
-  dimensions = as.list(H5Sget_simple_extent_dims(s)$size)
-  base::names( dimensions ) = c( "Base", "Sample", "Strand", "Position" )
   datasets$DimCount = sapply( strsplit( datasets$dim, split=" x " ), length )
-  
+  f <- H5Fopen(filename)
+  g <- H5Gopen(f, group )
   if( missing(dims) ){
+    if( !("Counts" %in% itemlist$name) ){
+      stop( "If dims is not specified the dataset 'Counts' must exist in the tallyFile" )
+    }
+    d = H5Dopen(g, "Counts")
+    s = H5Dget_space(d)
+    dimensions = as.list(H5Sget_simple_extent_dims(s)$size)
+    base::names( dimensions ) = c( "Base", "Sample", "Strand", "Position" )
     datasets$PosDim = sapply( strsplit( datasets$dim, split=" x " ), function(x) which( x == dimensions$Position ) )
-  } else {
+  }else{
     if(missing(names))
       stop("If argument 'dims' is specified, argument 'names' must be provided, too, to avoid ambiguous results.")
     datasets$PosDim = dims
     if( sum( dims <= datasets$DimCount & dims >= 1) < nrow(datasets) ) 
       stop( "The specified dimensions 'dims' do not match the structure of the data" )
-  } # else
-  
-  if(missing(range)) {
-    range = c( 1, dimensions$Position )
-  } else {
-    stopifnot(is.numeric(range), length(range)==2, diff(range)>0)
   }
+  
+  chromlength <- sapply(
+    seq(nrow(datasets)),
+    function( i ){
+      d <- H5Dopen(g, datasets$name[i])
+      s <- H5Dget_space(d)
+      H5Sget_simple_extent_dims(s)$size[datasets$PosDim[i]]
+    })
+  if( length(unique(chromlength)) == 1 ){
+    chromlength = chromlength[1]
+  }else{
+    stop( "The datasets in specified do not have a common length in the specified dimensions!" )
+  }
+  
+  if( missing(range) ){
+    range = c( 1, chromlength )
+  }
+  
+  stopifnot( is.numeric(range), length(range) == 2, diff(range) > 0, range[1] >= 1, range[2] <= chromlength )
   
   blocksize  = min(blocksize, diff(range))
   retsize    = ceiling(diff(range)/blocksize)

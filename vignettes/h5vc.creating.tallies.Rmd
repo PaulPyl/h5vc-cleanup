@@ -75,51 +75,89 @@ python tally.bam.py -h
 
 ```
 usage: tally.bam.py [-h] [--bam BAM [BAM ...]] [--reg REG [REG ...]]
-                   [--out OUT] [--group GROUP] [--log LOG]
-                   [--padding_front PADDING_FRONT]
-                   [--padding_back PADDING_BACK] [--readlen READLEN]
-                   [--min_mapq MIN_MAPQ] [--loglvl LOGLVL] [--debug]
-                   [--count_skipped] [--core] [--replace] [--gzip]
+                    [--out OUT] [--group GROUP] [--log LOG]
+                    [--padding_front PADDING_FRONT]
+                    [--padding_back PADDING_BACK] [--readlen READLEN]
+                    [--min_mapq MIN_MAPQ] [--loglvl LOGLVL] [--debug]
+                    [--count_skipped] [--core] [--replace] [--gzip]
 
-A HTSeq script for tallying variant sites in a matched pair of samples
+A HTSeq script for tallying mismatches, coverage and deletions a set of
+samples and regions
 
 optional arguments:
- -h, --help            show this help message and exit
- --bam BAM [BAM ...]   bam file to tally in, can be specified more than once;
-                       use "SampleID:PatientID:SampleType:BamFileName" to
-                       encode Sample ID, Patient ID and Sample Type!
-                       Examples: "Pt1Relapse:Patient1:Case:pt1r.bam",
-                       "Pt1Control:Patient1:Control:pt1c.bam"
- --reg REG [REG ...]   region to tally in (e.g. X:10000-20000), can be
-                       specified more than once; use only the chromosome name
-                       for whole chromosome processing
- --out OUT             output destination tag - will be prefixed with group
-                       and sample, e.g. VariantTally.case.output.hfs
- --group GROUP         group_id for hfs5 output
- --log LOG             msg-log destination
- --padding_front PADDING_FRONT
-                       Number of cycles from the start of the read to
-                       consider as untrustworthy - defaults to 10
- --padding_back PADDING_BACK
-                       Number of cycles from the end of the read to consider
-                       as untrustworthy - defaults to 10
- --readlen READLEN     Length of the reads in the bam file (all reads in the
-                       input bam must have the same length - defaults to 101)
- --min_mapq MIN_MAPQ   minimum mapping quality for a read to be considered -
-                       defaults to 5
- --loglvl LOGLVL       ping every args.loglvl entries - defaults to 100000
- --debug               Should debug information be printed, this can lead to
-                       really big log-files
- --count_skipped       Should cigar operations denoting skipped bases be
-                       counted as deletions (CIGAR code "N")
- --core                Should the hfs5 "core" driver be used, this loads the
-                       file into memory completely!
- --replace             Replace output file if it exists!
- --gzip                Use gzip compression in the hdf5 file
+  -h, --help            show this help message and exit
+  --bam BAM [BAM ...]   bam file to tally in, can be specified more than once;
+                        use "SampleID:PatientID:SampleType:BamFileName" to
+                        encode Sample ID, Patient ID and Sample Type!
+                        Examples: "Pt1Relapse:Patient1:Case:pt1r.bam",
+                        "Pt1Control:Patient1:Control:pt1c.bam"
+  --reg REG [REG ...]   region to tally in (e.g. X:10000-20000), can be
+                        specified more than once; use only the chromosome name
+                        for whole chromosome processing
+  --out OUT             output destination tag - will be prefixed with group
+                        and sample, e.g. VariantTally.case.output.hfs
+  --group GROUP         group_id for hfs5 output
+  --log LOG             msg-log destination
+  --padding_front PADDING_FRONT
+                        Number of cycles from the start of the read to
+                        consider as untrustworthy - defaults to 10
+  --padding_back PADDING_BACK
+                        Number of cycles from the end of the read to consider
+                        as untrustworthy - defaults to 10
+  --readlen READLEN     Length of the reads in the bam file (all reads in the
+                        input bam must have the same length - defaults to 101)
+  --min_mapq MIN_MAPQ   minimum mapping quality for a read to be considered -
+                        defaults to 5
+  --loglvl LOGLVL       ping every args.loglvl entries - defaults to 100000
+  --debug               Should debug information be printed, this can lead to
+                        really big log-files
+  --count_skipped       Should cigar operations denoting skipped bases be
+                        counted as deletions (CIGAR code "N")
+  --core                Should the hfs5 "core" driver be used, this loads the
+                        file into memory completely!
+  --replace             Replace output file if it exists!
+  --gzip                Use gzip compression in the hdf5 file
 
-Written by Paul Theodor Pyl (pyl@embl.de), European Molecular Biology
-Laboratory (EMBL). (c) 2012. Released under the terms of the GNU General
-Public License v3.
+Version: 0.0.1 Written by Paul Theodor Pyl (pyl@embl.de), European Molecular
+Biology Laboratory (EMBL). (c) 2012. Released under the terms of the GNU
+General Public License v3.
+```
+
+We should also get the `merge.tallies.by.chromosome.py` python script and see if we can run it. This script can be used to merge tally files containing the tallies of different samples on the same chromosome(s) and will be important in settings with large cohorts or where samples are added over time.
+
+```
+cd ~/Software
+wget http://www.ebi.ac.uk/~pyl/h5vc/merge.tallies.by.chromosome.py
+```
+### Running the merging script
+
+Calling the script with the `-h` option should print the following help message.
+
+```
+python merge.tallies.by.chromosome.py -h
+```
+
+```
+usage: merge.tallies.by.chromosome.py [-h] [--tally TALLY [TALLY ...]]
+                                      [--out OUT] --chrom CHROM
+                                      [--group GROUP] [--log LOG] [--gzip]
+
+A HTSeq script for merging tallies
+
+optional arguments:
+  -h, --help            show this help message and exit
+  --tally TALLY [TALLY ...]
+                        tally to be added; all files must contain the same
+                        chromosome;
+  --out OUT             output destination
+  --chrom CHROM         chromosome to process
+  --group GROUP         group_id for hfs5 output
+  --log LOG             msg-log destination
+  --gzip                Use gzip compression in the hdf5 file
+
+Version: 0.0.1 Written by Paul Theodor Pyl (pyl@embl.de), European Molecular
+Biology Laboratory (EMBL). (c) 2012. Released under the terms of the GNU
+General Public License v3.
 ```
 
 An example run with publicly available data
@@ -162,7 +200,7 @@ YB210 runs
 ```
 
 ### setting up the aligner and reference - `bwa` + ENSEMBL yeast genome
-We will use `bwa` as an example of how to align those reads, of course you may choose to utilise a different aligner. Our choice is purely for simplicity of the tutorial and there might be various reasons you could have for choosing more complex setups than this.
+We will use `bwa` as an example of how to align those reads, of course you may choose a different aligner. Our choice is purely for simplicity of the tutorial and there might be various reasons you could have for choosing more complex setups than this.
 
 #### Downloading the newest `bwa`
 ```
@@ -284,6 +322,33 @@ We specify the sample `s288c` as control and the sample `YB210` as case, create 
 ```
 python tally.bam.py --bam s288c:yeast:Control:s288c.final.bam --bam YB210:yeast:Case:YB210.final.bam --out yeast.hfs5 --group yeast --reg I --reg II --reg III --reg IV --reg V --reg VI --reg VII --reg VIII --reg IX --reg X --reg XI --reg XII --reg XIII --reg XIV --reg XV --reg XVI --reg Mito --gzip --readlen 100 --replace
 ```
+
+### Creating the tally in parallel
+In some settings we might not want to create the tally file for the whole cohort in one thread on one machine. This might be due to the size of the cohort (e.g. many human whole genome samples) or because we expect more samples to be added over time.
+In this case we can parallelize the tallying by sample and chromosome, so that in a first step we create a tally file for each chromosome in each sample and then merge the files for the same chromosomes in all samples into the final set of files.
+
+We could also merge the files of different chromosomes together but most operations we want to perform on tallies happen on a single chromosome (or region therein) without depending on data from other chromosomes so this is not neccessary.
+
+The following example shows a parallelized version of the workflow for tallying our two yeast strains (`bash` example).
+```
+for chrom in I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI Mito
+do
+  bsub -J $chrom.s288c "python tally.bam.py --reg $chrom --bam s288c:yeast:Control:s288c.final.bam --out s288c.$chrom.hfs5 --group yeast --gzip --readlen 100 --replace"
+  bsub -J $chrom.YB210 "python tally.bam.py --reg $chrom --bam YB210:yeast:Case:YB210.final.bam --out YB210.$chrom.hfs5 --group yeast --gzip --readlen 100 --replace"
+done
+```
+We use the `bsub` command to interact with a LSF cluster and depending on your available compute infrastructure you might have to adapt this part of the code to use a different command (or simply send the processes to the background by appending `&` if you have a multicore machine with a performant storage solution, i.e. RAID / SSDs)
+
+Running this code produces files like `s288c.XIV.hfs5` or `YB210.IV.hfs5`. We will now create one tally file per chromosome by merging the files belonging to the same chromosome.
+
+```
+for chrom in I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI Mito
+do
+  bsub -J $chrom.yeast.merge "python merge.tallies.by.chromosome.py --out yeast.$chrom.hfs5 --chrom $chrom --group yeast --gzip --tally YB210.$chrom.hfs5 --tally s288c.$chrom.hfs5"
+done
+```
+
+After those jobs are run we have the files `yeast.I.hfs5` to `yeast.Mito.hfs5` and can now go on doing analyses on them.
 
 ### Did it work
 We can now use the tools provided by `h5vc` and `rhdf5` to have a look into our tally file.

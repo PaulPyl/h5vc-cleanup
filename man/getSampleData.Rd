@@ -24,6 +24,17 @@ ids, sample columns in the sample dimension of the dataset.
 The type of sample must be one of \code{c("Case","Control")}
 to be used with the provided SNV calling function.
 Additional relevant per-sample information may be stored here.
+
+Note that the following columns are required in the sample data where the rows represent samples in the cohort:
+
+\code{Sample}: the sample id of the corresponding sample
+
+\code{Column}: the index within the genomic position dimension of the corresponding sample, be aware that \code{getSampleData} and \code{setSampleData} automatically add / remove \code{1} from this value since internally the tally files store the dimension 0-based whereas within R we count 1-based.
+
+\code{Patient} the patient id of the corresponding sample
+
+\code{Type} the type of sample
+
 }
 \value{
 \item{sampledata}{A \code{data.frame} with \code{k} rows (one for each
