@@ -1,4 +1,4 @@
-callVariantsSingle <- function( data, sampledata, samples = sampledata$Sample, errorRate = 0.001, minSupport = 2, minAF = 0.05 ){
+callVariantsSingle <- function( data, sampledata, samples = sampledata$Sample, errorRate = 0.001, minSupport = 2, minAF = 0.05, minStrandSupport = 1){
   blocksize = data$h5dapplyInfo$Blockend - data$h5dapplyInfo$Blockstart + 1
   samples = which( sampledata$Sample %in% samples )
   names(samples) = sampledata$Sample[samples]
@@ -21,7 +21,7 @@ callVariantsSingle <- function( data, sampledata, samples = sampledata$Sample, e
       tmp$Coverage <- tmp$CovFwd + tmp$CovRev
       tmp$Support <- tmp$SupFwd + tmp$SupRev
       tmp$AF <- tmp$Support / tmp$Coverage
-      tmp <- subset( tmp, Support >= minSupport & AF >= minAF )
+      tmp <- subset( tmp, Support >= minSupport & AF >= minAF & SupFwd >= minStrandSupport & SupRev >= minStrandSupport)
       if(nrow(tmp) == 0){
         return(NULL)
       }else{
@@ -36,8 +36,7 @@ callVariantsSingle <- function( data, sampledata, samples = sampledata$Sample, e
         tmp$pErrorRev <- sapply( seq( length = nrow(tmp) ), function(i) binom.test.safe( tmp$SupRev[i], tmp$CovRev[i], errorRate ))
         tmp$pError <- sapply( seq( length = nrow(tmp) ), function(i) binom.test.safe( tmp$Support[i], tmp$Coverage[i], errorRate ))
         #Strand bias
-        tmp$pStrandFwd <- sapply( seq( length = nrow(tmp) ), function(i) binom.test.safe( tmp$SupFwd[i], tmp$CovFwd[i], tmp$Support[i] / tmp$Coverage[i]))
-        tmp$pStrandRev <- sapply( seq( length = nrow(tmp) ), function(i) binom.test.safe( tmp$SupRev[i], tmp$CovRev[i], tmp$Support[i] / tmp$Coverage[i]))
+        tmp$pStrand <- sapply( seq( length = nrow(tmp) ), function(i) fisher.test( matrix( c( tmp$SupFwd[i], tmp$CovFwd[i], tmp$SupRev[i], tmp$CovRev[i]), nrow = 2 ) )$p.value )
         return( tmp )
       }
     } )
