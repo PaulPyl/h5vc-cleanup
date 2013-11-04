@@ -1,4 +1,5 @@
-callVariantsPairedFisher <- function( data, sampledata, pValCutoff = 0.5 ){
+callVariantsPairedFisher <- function( data, sampledata, pValCutoff = 0.5, bases = 5:8 ){
+  blocksize = data$h5dapplyInfo$Blockend - data$h5dapplyInfo$Blockstart + 1
   cases = which( sampledata$Type == "Case" )
   controls = which( sampledata$Type == "Control" )
   stopifnot(length(cases)>0, length(controls)>0)
@@ -16,18 +17,18 @@ callVariantsPairedFisher <- function( data, sampledata, pValCutoff = 0.5 ){
       msg = paste(msg, "'sampledata' is:", paste(tmpstr, collapse="\n"), sep="\n") 
       stop(msg)
     }
-    caseCounts      = data$Counts[cl$bases,caseColumn,1,] + data$Counts[cl$bases,caseColumn,2,]
-    controlCounts   = data$Counts[cl$bases,controlColumn,1,] + data$Counts[cl$bases,controlColumn,2,]
+    caseCounts      = data$Counts[bases,caseColumn,1,] + data$Counts[bases,caseColumn,2,]
+    controlCounts   = data$Counts[bases,controlColumn,1,] + data$Counts[bases,controlColumn,2,]
     caseCoverage    = data$Coverages[caseColumn,1,] + data$Coverages[caseColumn,2,]
     controlCoverage = data$Coverages[controlColumn,1,] + data$Coverages[controlColumn,2,]
     
-    pvals = data.frame( Sample = names(cases)[i], Chrom = data$h5dapplyInfo$Group, Pos = seq(length = data$h5dapplyInfo$Blocksize) + data$h5dapplyInfo$Blockstart - 1 )
+    pvals = data.frame( Sample = names(cases)[i], Chrom = data$h5dapplyInfo$Group, Pos = seq(length = blocksize) + data$h5dapplyInfo$Blockstart - 1 )
     for( altAllele in 1:4 ){
-      pvals[[bases[altAllele]]] <- lapply(
-        seq(length = data$h5dapplyInfo$Blocksize ),
+      pvals[[h5vc::bases[altAllele]]] <- sapply(
+        seq(length = blocksize ),
         function(gp) {
           contingencyTable <- matrix(
-            c( caseCounts[altAllele,gp], caseCoverage[gp], controlCounts[altAllele,gp], controlCoverage[gp], ),
+            c( caseCounts[altAllele,gp], caseCoverage[gp], controlCounts[altAllele,gp], controlCoverage[gp] ),
             nrow = 2
           )
           ft = fisher.test( contingencyTable )
