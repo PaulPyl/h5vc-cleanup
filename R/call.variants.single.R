@@ -1,15 +1,35 @@
-callVariantsSingle <- function( data, sampledata, samples = sampledata$Sample, errorRate = 0.001, minSupport = 2, minAF = 0.05, minStrandSupport = 1){
+blockify <- function( positions ){
+  if(length(positions) == 1){
+    return(c(1))
+  }else{
+    distances <- diff(positions)
+    blocks <- rep(0, length(positions))
+    blocks[1] <- 1
+    for( j in seq(length(distances)) ){
+      if( distances[j] == 1 ){
+        blocks[j+1] <- blocks[j]
+      }else{
+        blocks[j+1] <- blocks[j] + 1
+      }
+    }
+    return( blocks ) 
+  }
+}
+
+callVariantsSingle <- function( data, sampledata, samples = sampledata$Sample, errorRate = 0.001, minSupport = 2, minAF = 0.05, minStrandSupport = 1, mergeDels = TRUE, aggregator = mean){
   blocksize <- data$h5dapplyInfo$Blockend - data$h5dapplyInfo$Blockstart + 1
   samples <- which( sampledata$Sample %in% samples )
   names(samples) <- sampledata$Sample[samples]
   callDels <- "Deletions" %in% names(data)
   the_bases <- c( "A", "C", "G", "T", "-" )
-  if(callDels){
-    delBackground <- apply(data$Deletions, 3, sum) / apply( data$Coverages, 3, sum )
-  }
-  snpBackground <- apply(data$Counts, 4, sum) / apply( data$Coverages, 3, sum )
   ret = lapply(seq(along=samples), function(i) {
     sampleColumn <- sampledata$Column[samples[i]]
+    covs <- apply( data$Coverages[-sampleColumn,,], 3, sum )
+    snpBackground <- apply(data$Counts[,-sampleColumn,,], 4, sum) / covs
+    if(callDels){
+      dels <- apply(data$Deletions[-sampleColumn,,], 3, sum)
+      delBackground <- dels / (covs + dels)
+    }
     sampleCounts <- data$Counts[1:4,sampleColumn,,] + data$Counts[5:8,sampleColumn,,] + data$Counts[9:12,sampleColumn,,]
     sampleDeletions <- data$Deletions[sampleColumn,,]
     rownames(sampleCounts) <- h5vc::bases
@@ -64,6 +84,24 @@ callVariantsSingle <- function( data, sampledata, samples = sampledata$Sample, e
         tmp$pError <- sapply( seq( length = nrow(tmp) ), function(i) binom.test.safe( tmp$Support[i], tmp$Coverage[i], errorRate ))
         # Strand bias test
         tmp$pStrand <- sapply( seq( length = nrow(tmp) ), function(i) fisher.test( matrix( c( tmp$SupFwd[i], tmp$CovFwd[i], tmp$SupRev[i], tmp$CovRev[i]), nrow = 2 ) )$p.value )
+        if( callDels & mergeDels & altAllele == 5){
+          tmp$BlockID <- blockify(tmp$Start)
+          blockCounts <- table(tmp$BlockID)
+          singleValueBlocks <- names(blockCounts)[blockCounts == 1]
+          tmptmp <- subset(tmp, !(BlockID %in% singleValueBlocks) )
+          tmp <- subset(tmp, (BlockID %in% singleValueBlocks) )
+          tmptmp <- lapply( split( x = tmptmp, f = tmptmp$BlockID ), function(df){
+            tmp_df <- data.frame( Sample = df$Sample[1], Chrom = df$Chrom[1], Start = min(df$Start), End = max(df$End), refAllele = paste(df$refAllele, collapse=""), altAllele = "-" )
+            for( slot in colnames(df) ){
+              if(!(slot %in% colnames(tmp_df))){
+                tmp_df[[slot]] <- aggregator( df[[slot]] )
+              }
+            }
+            return(tmp_df)
+          })
+          tmp <- rbind( tmp, do.call(rbind, tmptmp) )
+          tmp$BlockID <- NULL
+        }
         return( tmp )
       }
     } )
