@@ -21,7 +21,7 @@ callVariantsSingle <- function( data, sampledata, samples = sampledata$Sample, e
   samples <- which( sampledata$Sample %in% samples )
   names(samples) <- sampledata$Sample[samples]
   callDels <- "Deletions" %in% names(data)
-  the_bases <- c( "A", "C", "G", "T", "-" )
+  the_bases <- c( "A", "C", "G", "T", "-", "N" )
   ret = lapply(seq(along=samples), function(i) {
     sampleColumn <- sampledata$Column[samples[i]]
     covs <- apply( data$Coverages[-sampleColumn,,], 3, sum )
@@ -43,7 +43,9 @@ callVariantsSingle <- function( data, sampledata, samples = sampledata$Sample, e
     }
     pvals <- lapply( alleles, function( altAllele ){
       tmp <- template
-      tmp$refAllele <- h5vc::bases[data$Reference+1]
+      theRefs <- data$Reference+1
+      theRefs[theRefs == 0] = 6
+      tmp$refAllele <- the_bases[theRefs]
       tmp$altAllele <- the_bases[altAllele]
       
       if( altAllele == 5 ){
