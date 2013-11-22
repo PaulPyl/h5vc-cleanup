@@ -1,4 +1,4 @@
-blockify <- function( positions ){
+.blockify <- function( positions ){
   if(length(positions) == 1){
     return(c(1))
   }else{
@@ -87,7 +87,7 @@ callVariantsSingle <- function( data, sampledata, samples = sampledata$Sample, e
         # Strand bias test
         tmp$pStrand <- sapply( seq( length = nrow(tmp) ), function(i) fisher.test( matrix( c( tmp$SupFwd[i], tmp$CovFwd[i], tmp$SupRev[i], tmp$CovRev[i]), nrow = 2 ) )$p.value )
         if( callDels & mergeDels & altAllele == 5){
-          tmp$BlockID <- blockify(tmp$Start)
+          tmp$BlockID <- .blockify(tmp$Start)
           blockCounts <- table(tmp$BlockID)
           singleValueBlocks <- names(blockCounts)[blockCounts == 1]
           tmptmp <- subset(tmp, !(BlockID %in% singleValueBlocks) )
