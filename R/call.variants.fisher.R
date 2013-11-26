@@ -4,6 +4,13 @@ callVariantsPairedFisher <- function( data, sampledata, pValCutOff = 0.05, minCo
   controls <- which( sampledata$Type == "Control" )
   stopifnot(length(cases)>0, length(controls)>0)
   names(cases) <- sampledata$Sample[cases]
+  callDels <- "Deletions" %in% names(data)
+  the_bases <- c( "A", "C", "G", "T", "-", "N" )
+  if(callDels){
+    altAlleles <- the_bases[1:5]
+  }else{
+    altAlleles <- the_bases[1:4]
+  }
   ret <- lapply(seq(along=cases), function(i) {
     caseColumn    = sampledata$Column[cases[i]]
     controlColumn = if( "Group" %in% colnames(sampledata) ){
@@ -23,9 +30,13 @@ callVariantsPairedFisher <- function( data, sampledata, pValCutOff = 0.05, minCo
     controlCounts   <- controlCounts[1:4,] + controlCounts[5:8,] + controlCounts[9:12,]
     caseCoverage    <- data$Coverages[caseColumn,1,] + data$Coverages[caseColumn,2,]
     controlCoverage <- data$Coverages[controlColumn,1,] + data$Coverages[controlColumn,2,]
+    if( callDels ){
+      caseDeletions    <- data$Deletions[caseColumn,1,] + data$Deletions[caseColumn,2,]
+      controlDeletions <- data$Deletions[controlColumn,1,] + data$Deletions[controlColumn,2,]  
+    }
     refs <- data$Reference
-    refs[refs == -1] = 4
-    refs <- c( h5vc::bases, "N" )[refs + 1]
+    refs[refs == -1] = 5
+    refs <- the_bases[refs + 1]
     template <- data.frame(
       Sample = names(cases)[i],
       Chrom = strsplit(data$h5dapplyInfo$Group, split="/")[[1]][3],
@@ -33,24 +44,32 @@ callVariantsPairedFisher <- function( data, sampledata, pValCutOff = 0.05, minCo
       End = seq(length = blocksize) + data$h5dapplyInfo$Blockstart - 1,
       refAllele = refs
       )
-    pvals <- lapply( 1:4, function(altAllele){
+    pvals <- lapply( seq(length = length(altAlleles)), function(altAllele){
       tmp <- template
-      tmp$altAllele <- h5vc::bases[altAllele]
-      tmp$caseCount <- caseCounts[altAllele,]
+      tmp$altAllele <- the_bases[altAllele]
       tmp$caseCoverage <- caseCoverage
-      tmp$controlCount <- controlCounts[altAllele,]
       tmp$controlCoverage <- controlCoverage
+      if( altAllele == 5 ){
+        tmp$caseCount <- caseDeletions
+        tmp$controlCount <- controlDeletions
+        tmp$caseCoverage <- tmp$caseCoverage + caseDeletions
+        tmp$controlCoverage <- tmp$controlCoverage + controlDeletions
+      }else{
+        tmp$caseCount <- caseCounts[altAllele,]
+        tmp$controlCount <- controlCounts[altAllele,]
+      }
       tmp$pValue <- sapply(
-        seq(length = blocksize ),
+        seq(length = blocksize),
         function(gp) {
           contingencyTable <- matrix(
-            c( caseCounts[altAllele,gp], caseCoverage[gp], controlCounts[altAllele,gp], controlCoverage[gp] ),
+            c( tmp$caseCount[gp], tmp$caseCoverage[gp], tmp$controlCount[gp], tmp$controlCoverage[gp] ),
             nrow = 2
           )
           ft = fisher.test( contingencyTable )
           return( ft$p.value )
         })
-      subset(tmp, pValue <= pValCutOff & caseCoverage >= minCoverage & controlCoverage >= minCoverage )
+      tmp <- subset(tmp, pValue <= pValCutOff & caseCoverage >= minCoverage & controlCoverage >= minCoverage )
+      return(tmp)
       }
     )
     
