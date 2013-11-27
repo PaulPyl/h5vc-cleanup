@@ -1,21 +1,3 @@
-.blockify <- function( positions ){
-  if(length(positions) == 1){
-    return(c(1))
-  }else{
-    distances <- diff(positions)
-    blocks <- rep(0, length(positions))
-    blocks[1] <- 1
-    for( j in seq(length(distances)) ){
-      if( distances[j] == 1 ){
-        blocks[j+1] <- blocks[j]
-      }else{
-        blocks[j+1] <- blocks[j] + 1
-      }
-    }
-    return( blocks ) 
-  }
-}
-
 callVariantsSingle <- function( data, sampledata, samples = sampledata$Sample, errorRate = 0.001, minSupport = 2, minAF = 0.05, minStrandSupport = 1, mergeDels = TRUE, aggregator = mean){
   blocksize <- data$h5dapplyInfo$Blockend - data$h5dapplyInfo$Blockstart + 1
   samples <- which( sampledata$Sample %in% samples )

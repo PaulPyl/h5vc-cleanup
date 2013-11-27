@@ -1,4 +1,22 @@
-callVariantsPairedFisher <- function( data, sampledata, pValCutOff = 0.05, minCoverage = 15 ){
+.blockify <- function( positions ){
+  if(length(positions) == 1){
+    return(c(1))
+  }else{
+    distances <- diff(positions)
+    blocks <- rep(0, length(positions))
+    blocks[1] <- 1
+    for( j in seq(length(distances)) ){
+      if( distances[j] == 1 ){
+        blocks[j+1] <- blocks[j]
+      }else{
+        blocks[j+1] <- blocks[j] + 1
+      }
+    }
+    return( blocks ) 
+  }
+}
+
+callVariantsPairedFisher <- function( data, sampledata, pValCutOff = 0.05, minCoverage = 5, mergeDels = TRUE, mergeAggregator = mean ){
   blocksize <- data$h5dapplyInfo$Blockend - data$h5dapplyInfo$Blockstart + 1
   cases <- which( sampledata$Type == "Case" )
   controls <- which( sampledata$Type == "Control" )
@@ -62,18 +80,42 @@ callVariantsPairedFisher <- function( data, sampledata, pValCutOff = 0.05, minCo
         seq(length = blocksize),
         function(gp) {
           contingencyTable <- matrix(
-            c( tmp$caseCount[gp], tmp$caseCoverage[gp], tmp$controlCount[gp], tmp$controlCoverage[gp] ),
+            c( tmp$caseCount[gp], tmp$caseCoverage[gp] - tmp$caseCount[gp], tmp$controlCount[gp], tmp$controlCoverage[gp] - tmp$controlCount[gp] ),
             nrow = 2
           )
           ft = fisher.test( contingencyTable )
           return( ft$p.value )
         })
       tmp <- subset(tmp, pValue <= pValCutOff & caseCoverage >= minCoverage & controlCoverage >= minCoverage )
+      if(nrow(tmp) == 0){
+        return(NULL)
+      }
+      if( callDels & mergeDels & altAllele == 5 ){
+        tmp$BlockID <- .blockify(tmp$Start)
+        blockCounts <- table(tmp$BlockID)
+        singleValueBlocks <- names(blockCounts)[blockCounts == 1]
+        tmptmp <- subset(tmp, !(BlockID %in% singleValueBlocks) )
+        tmp <- subset(tmp, (BlockID %in% singleValueBlocks) )
+        tmptmp <- lapply( split( x = tmptmp, f = tmptmp$BlockID ), function(df){
+          tmp_df <- data.frame( Sample = df$Sample[1], Chrom = df$Chrom[1], Start = min(df$Start), End = max(df$End), refAllele = paste(df$refAllele, collapse=""), altAllele = "-" )
+          for( slot in colnames(df) ){
+            if(!(slot %in% colnames(tmp_df))){
+              tmp_df[[slot]] <- mergeAggregator( df[[slot]] )
+            }
+          }
+          return(tmp_df)
+        })
+        tmp <- rbind( tmp, do.call(rbind, tmptmp) )
+        tmp$BlockID <- NULL
+      }
       return(tmp)
       }
     )
     
     return( do.call(rbind, pvals) )
   })
-  return( do.call( rbind, ret ) )
+  ret <- do.call( rbind, ret )
+  ret$caseAF <- ret$caseCount / ret$caseCoverage
+  ret$controlAF <- ret$controlCount / ret$controlCoverage
+  return(ret)
 }

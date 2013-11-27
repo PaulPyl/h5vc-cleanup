@@ -30,8 +30,8 @@ callVariantsPairedFisher( data, sampledata, pValCutOff = 0.05, minCoverage = 15 
   callign approach based on using the \code{\link{fisher.test}} on the following contingency matrix:
   
   \tabular{rr}{
-    caseSupport \tab caseCoverage\cr
-    conttrolSupport \tab controlCoverage\cr
+    caseSupport \tab caseCoverage - caseSupport\cr
+    conttrolSupport \tab controlCoverage - controlSupport\cr
   }
   
   The results are filtered by \code{pValCutOff} and \code{minCoverage}.
