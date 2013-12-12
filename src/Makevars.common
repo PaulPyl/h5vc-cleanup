@@ -1,0 +1,13 @@
+PKG_OBJECTS = \
+  tallyBAM.o
+# these flags are for SAMTOOLS; -Dinline="" turns off inlining, which
+# is leads to undefined symbols for gcc -O0
+DFLAGS = -D_USE_KNETFILE -D_FILE_OFFSET_BITS=64
+PKG_CFLAGS += $(DFLAGS)
+PKG_CPPFLAGS += $(DFLAGS)
+PKG_CPPFLAGS += $(shell echo 'cat(paste( "-I", system.file("include", package="Rsamtools"), sep=""))' | $(R_HOME)/bin$(R_ARCH_BIN)/R  --slave)
+
+SAMVARS=$(shell echo 'cat(system.file("usretc", .Platform[["r_arch"]], "Rsamtools.mk", package="Rsamtools", mustWork=TRUE))' | $(R_HOME)/bin$(R_ARCH_BIN)/R  --slave)
+$(info Found $(SAMVARS).)
+include $(SAMVARS)
+

@@ -10,6 +10,9 @@ getSampleData <- function( filename, group ){
     ret[[attrname]] <- H5Aread(A)
     H5Aclose(A)
   }
+  if( "AttributeStorage" %in% names(ret) ){
+      ret = as.data.frame(h5read( filename, ret[["AttributeStorage"]] ), stringsAsFactors=FALSE )
+  }
   for(attrname in names(legacyFields)){
     if( !(legacyFields[attrname] %in% names(ret))){
       if( !(attrname %in% names(ret)) & !(legacyFields[attrname] %in% names(ret))){

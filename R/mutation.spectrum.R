@@ -15,8 +15,15 @@ mutationSpectrum <- function( variantCalls, tallyFile, study, context = 1 ){
     variantCalls$Suffix[sel] = sapply( variantCalls$End[sel], function(pos) paste(bases[reference[ (pos - offset + 2):(pos + context - offset + 1) ]], collapse="") )
     variantCalls$Context[sel] = sapply( variantCalls$Start[sel], function(pos) paste(bases[reference[ (pos - context - offset + 1):(pos - offset + context + 1) ]], collapse="") )
   }
-  transitions = c( "T>G" = "A>C", "T>C" = "A>G", "T>A" = "A>T", "G>C" = "C>G", "G>A" = "C>T", "C>A" = "G>T" )
-  variantCalls$Transition = paste(variantCalls$refAllele, variantCalls$altAllele, sep=">")
-  variantCalls$Transition[variantCalls$Transition %in% names(transitions)] = transitions[ variantCalls$Transition[variantCalls$Transition %in% names(transitions)] ]
-  return( variantCalls[,c("refAllele","altAllele","Sample","Prefix","Suffix","Transition","Context")] )
+  MutationTypes <- c( "A>C" = "T>G", "A>G" = "T>C", "A>T" = "T>A", "G>C" = "C>G", "G>A" = "C>T", "G>T" = "C>A" )
+  revComp <- c( "A" = "T", "C" = "G", "G" = "C", "T" = "A" )
+  variantCalls$MutationType <- paste(variantCalls$refAllele, variantCalls$altAllele, sep=">")
+  variantCalls$FlipMe <- variantCalls$MutationType %in% names(MutationTypes)
+  variantCalls$MutationType[variantCalls$FlipMe] <- MutationTypes[ variantCalls$MutationType[variantCalls$FlipMe] ]
+  tmp <- variantCalls$Prefix[variantCalls$FlipMe]
+  variantCalls$Prefix[variantCalls$FlipMe] <- revComp[ variantCalls$Suffix[variantCalls$FlipMe] ]
+  variantCalls$Suffix[variantCalls$FlipMe] <- revComp[ tmp ]
+  variantCalls$refAllele[variantCalls$FlipMe] <- revComp[ variantCalls$refAllele[variantCalls$FlipMe] ]
+  variantCalls$altAllele[variantCalls$FlipMe] <- revComp[ variantCalls$altAllele[variantCalls$FlipMe] ]
+  return( variantCalls[,c("refAllele","altAllele","Sample","Prefix","Suffix","MutationType","Context")] )
 }

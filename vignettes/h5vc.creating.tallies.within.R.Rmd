@@ -16,7 +16,7 @@ First we load necessary packages and check for the example .bam files shipped wi
 ```{r loadFiles, eval = .Platform$OS.type == "unix"}
 suppressPackageStartupMessages(library(h5vc)) # h5vc is needed
 suppressPackageStartupMessages(library(rhdf5)) # rhdf5 is needed
-suppressPackageStartupMessages(library(deepSNV)) # we use deepSNV for tallying
+suppressPackageStartupMessages(library(Rsamtools)) # Rsamtools to read header info from the files
 files <- c("NRAS.AML.bam","NRAS.Control.bam")
 bamFiles <- file.path( system.file("extdata", package = "h5vcData"), files)
 ```
@@ -41,18 +41,12 @@ tallyFile <- file.path( tempdir(), "NRAS.tally.hfs5" )
 if( file.exists(tallyFile) ){
   file.remove(tallyFile)
 }
-h5createFile(tallyFile)
-group <- paste( study, chrom, sep = "/" )
-h5createGroup(tallyFile, study) # create the toplevel group first
-h5createGroup(tallyFile, group)
-h5createDataset(tallyFile, paste(group, "Counts", sep = "/"), dims=c(12,2,2,chromlength), storage.mode="integer", level=9) #Creating the Counts group for chromosome 1 with 12 bases, 2 samples, 2 strands and 249250621 positions
-h5createDataset(tallyFile, paste(group, "Deletions", sep = "/"), dims=c(2,2,chromlength), storage.mode="integer", level=9) #Creating the Deletions group for chromosome 1 with 2 samples, 2 strands and 249250621 positions
-h5createDataset(tallyFile, paste(group, "Coverages", sep = "/"), dims=c(2,2,chromlength), storage.mode="integer", level=9) #Creating the Coverages group for chromosome 1 with 2 samples, 2 strands and 249250621 positions
-h5createDataset(tallyFile, paste(group, "Reference", sep = "/"), dims=c(chromlength), storage.mode="integer", level=9) #Creating the Reference group for chromosome 1 with 249250621 positions
-h5ls(tallyFile)
+if( prepareTallyFile( tallyFile, study, chrom, chromlength, nsamples = 2 ) ){
+  h5ls(tallyFile)  
+}else{
+  message( paste( "Preparation of:", tallyFile, "failed" ) )
+}
 ```
-
-Note that we use the default layout for tally files with 12 slots for bases (based on `c("A","C","G","T")` times the `3` bins for sequencing cycle, i.e. start, middle, end ). The function `bam2R` from the `deepSNV` package, which we will use to create the tally actually does not stratify like this so we will leave the first and last 4 slots for bases empty for now.
 
 Now we will attach the `sampleData` to the group.
 ```{r sampleDataSetUp, eval = .Platform$OS.type == "unix"}
@@ -63,6 +57,7 @@ sampleData <- data.frame(
   Type = c("Case","Control"),
   stringsAsFactors = FALSE
   )
+group <- paste( study, chrom, sep = "/" )
 setSampleData( tallyFile, group, sampleData )
 getSampleData( tallyFile, group )
 ```
@@ -76,17 +71,17 @@ Now it is time to extract tally information from the bam files.
 startpos <- 115247090
 endpos <- 115259515
 Counts <- lapply( bamFiles, function(bamf){
-  bam2R( file = bamf, chr = chrom, start = startpos, stop = endpos, head.clip = 10 )#we tell it to ignore the first and last 10 sequencing cycles
+  tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, head.clip = 10 ) #the first and last 10 sequencing cycles are called unreliable
 })
 ```
 
-When we now have a look at the resulting matrix we can see that some transformations will be needed to make the data compatible with the `h5vc` tally file format. The good news is that we can get counts for both strands at all positions and even get deletions and insertion counts (we will ignore the latter for now). Unfortunately `bam2R` choses not to store the coverage separately and instead stored it implicitly in the sum of counts (technically the deletions have to be added in also here). This means we will have counts in the slot corresponding to the reference base which would break some of the downstream functions of `h5vc`. We will calculate the coverages by summing up the counts and deletions for each position and strand.
+When we now have a look at the resulting matrix we can see that some transformations will be needed to make the data compatible with the `h5vc` tally file format. The good news is that we can get counts for both strands at all positions and also get deletion.
+We will still have to calculate the coverage at a given position by summing over all the counts and set the counts for the reference base to 0 since we store the coverage separately.
 
 ```{r preparingDatasetsOne, eval = .Platform$OS.type == "unix"}
-Counts[[1]][5000:5010,]
-Coverages <- lapply( Counts, function(count) matrix( c(rowSums(count[,c("A","C","G","T","DEL")]), rowSums(count[,c("a","c","g","t","del")])), ncol = 2, byrow = FALSE, dimnames = list(NULL, c("Fwd","Rev") ) ) )
-Coverages[[1]][5000:5010,]
-Deletions <- lapply( Counts, function(count) count[,c("DEL","del")] )
+Coverages <- lapply(Counts, function(count) apply( count, c(1,3), sum))
+Deletions <- lapply( Counts, function(count) count[,c("-.front","-.mid","-.back"),] )
+Counts <- lapply( Counts, function(count) count[,-c(grep("-", dimnames(count)[[2]])),] )
 ```
 
 Normally one would at this point load the reference sequence and mask out the counts for the reference base at each position. For simplicity, speed and since we want to illustrate comparative analyses mostly we will estimate the reference base as the base with the most counts in both strands and samples (potentially losing e.g. homozygous germline variants in the process).

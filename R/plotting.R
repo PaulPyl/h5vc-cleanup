@@ -72,3 +72,44 @@ geom_h5vc <- function( data, sampledata, samples=sampledata$Sample, windowsize, 
   ret = geom_rect( data = dat, aes_string( xmin = 'Position', xmax = 'Position + 1', ymax = 'Value', ymin = '0' ), ...)
   return(ret)
 }
+
+plotMutationSpectrum <- function( ms, plotCounts = TRUE ){
+  ms$MutationContext <- paste( ms$Prefix, ms$Suffix, sep = "." )
+  ms <- subset(ms, altAllele != "-")
+  if( plotCounts ){
+    p <- ggplot( ms, aes_string( x = "MutationContext", fill = "MutationType") ) + 
+      geom_bar(width = 0.5) + 
+      facet_grid( Sample ~ MutationType ) +
+      scale_y_discrete(name="Number of Events") +
+      scale_x_discrete(name="Mutation Context") +
+      scale_fill_manual( values = c( "C>A" = "#1515A5", "C>G" = "black", "C>T" = "red", "T>A" = "grey", "T>C" = "#15A515", "T>G" = "#F5C5C5" ) ) +
+      theme(
+        axis.text = element_text( size = 12 ),
+        axis.title = element_text( size = 16 ),
+        axis.text.x = element_text( angle = 90, hjust = 0 ),
+        strip.text = element_text(size = 14),
+        legend.position="none"
+      )
+  }else{
+    plot_df <- table(ms[,c("MutationType","MutationContext","Sample")])
+    for( sample in unique( tmp$Sample ) ){
+      plot_df[,,sample] <- plot_df[,,sample] / sum( plot_df[,,sample] ) * 100
+    }
+    plot_df <- melt(plot_df)
+    colnames(plot_df)[4] <- "Percentage"
+    p <- ggplot( plot_df, aes_string( x = "MutationContext", fill = "MutationType", y = "Percentage") ) +
+      geom_bar(width = 0.5, stat = "identity") +
+      facet_grid( Sample ~ MutationType ) +
+      scale_y_discrete(name="Percentage of Mutations", seq(0,100, 25)) +
+      scale_x_discrete(name="Mutation Context") +
+      scale_fill_manual( values = c( "C>A" = "#1515A5", "C>G" = "black", "C>T" = "red", "T>A" = "grey", "T>C" = "#15A515", "T>G" = "#F5C5C5" ) ) +
+      theme(
+        axis.text = element_text( size = 12 ),
+        axis.title = element_text( size = 16 ),
+        axis.text.x = element_text( angle = 90, hjust = 0 ),
+        strip.text = element_text(size = 14),
+        legend.position="none"
+      )
+  }
+  return(p)
+}
