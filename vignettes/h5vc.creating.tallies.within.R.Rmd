@@ -70,32 +70,17 @@ Now it is time to extract tally information from the bam files.
 ```{r tallyingTheBamFiles, eval = .Platform$OS.type == "unix"}
 startpos <- 115247090
 endpos <- 115259515
-Counts <- lapply( bamFiles, function(bamf){
+theData <- lapply( bamFiles, function(bamf){
   tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, head.clip = 10 ) #the first and last 10 sequencing cycles are called unreliable
 })
 ```
 
 When we now have a look at the resulting matrix we can see that some transformations will be needed to make the data compatible with the `h5vc` tally file format. The good news is that we can get counts for both strands at all positions and also get deletion.
-We will still have to calculate the coverage at a given position by summing over all the counts and set the counts for the reference base to 0 since we store the coverage separately.
+We will still have to calculate the coverage at a given position by summing over all the counts and set the counts for the reference base to 0 since we store the coverage separately. The `prepareForHDF5` function takes care of this for us, we can provide a reference sequence as a `DNAString` to this function, if we do not do this a majority vote will be used.
+This will give wrong results for variants with AF >= 0.5 but we will use it here anyway.
 
-```{r preparingDatasetsOne, eval = .Platform$OS.type == "unix"}
-Coverages <- lapply(Counts, function(count) apply( count, c(1,3), sum))
-Deletions <- lapply( Counts, function(count) count[,c("-.front","-.mid","-.back"),] )
-Counts <- lapply( Counts, function(count) count[,-c(grep("-", dimnames(count)[[2]])),] )
-```
-
-Normally one would at this point load the reference sequence and mask out the counts for the reference base at each position. For simplicity, speed and since we want to illustrate comparative analyses mostly we will estimate the reference base as the base with the most counts in both strands and samples (potentially losing e.g. homozygous germline variants in the process).
-
-```{r preparingDatasetsTwo, eval = .Platform$OS.type == "unix"}
-Counts <- lapply(Counts, function(count) count[,c("A","C","G","T","a","c","g","t")] ) # kick out all unnecessary columns
-ref <- apply(Counts[[1]][,1:4] + Counts[[1]][5:8] + Counts[[2]][,1:4] + Counts[[2]][5:8], 1, which.max)
-for( i in seq(length(ref))){
-  Counts[[1]][i,ref[i]] <- 0 #Set the forward strand in the first sample to zero
-  Counts[[1]][i,(ref[i] + 4)] <- 0
-  Counts[[2]][i,ref[i]] <- 0
-  Counts[[2]][i,(ref[i] + 4)] <- 0 #Set the reverse strand in the first sample to zero
-}
-Reference <- ref - 1 #the tally file encodes the reference as A=0,C=1,G=2,T=3
+```{r preparingDatasets, eval = .Platform$OS.type == "unix"}
+theData <- lapply(theData, function(data) prepareForHDF5(data) )
 ```
 
 Writing to the HSF5 file
@@ -103,17 +88,15 @@ Writing to the HSF5 file
 
 Now we will write the data to the tally file.
 ```{r writingToTallyFile, eval = .Platform$OS.type == "unix"}
-for( sample in 1:2 ){
-  h5write( t(Counts[[sample]][,1:4]), tallyFile, paste( group, "Counts", sep = "/" ), index = list( 5:8, sample, 1, startpos:endpos ) ) #Sample One Forward Strand
-  h5write( t(Counts[[sample]][,5:8]), tallyFile, paste( group, "Counts", sep = "/" ), index = list( 5:8, sample, 2, startpos:endpos ) ) #Sample One Reverse Strand
-
-  h5write( Coverages[[sample]][,"Fwd"], tallyFile, paste( group, "Coverages", sep = "/" ), index = list( sample, 1, startpos:endpos ) ) #Sample One Forward Strand
-  h5write( Coverages[[sample]][,"Rev"], tallyFile, paste( group, "Coverages", sep = "/" ), index = list( sample, 2, startpos:endpos ) ) #Sample One Reverse Strand
-
-  h5write( Deletions[[sample]][,"DEL"], tallyFile, paste( group, "Deletions", sep = "/" ), index = list( sample, 1, startpos:endpos ) ) #Sample Two Forward Strand
-  h5write( Deletions[[sample]][,"del"], tallyFile, paste( group, "Deletions", sep = "/" ), index = list( sample, 2, startpos:endpos ) ) #Sample Two Reverse Strand
-}
-h5write( Reference, tallyFile, paste( group, "Reference", sep = "/" ), index = list( startpos:endpos ) ) #The Reference
+res <- lapply(
+  seq_along(theData),
+  function(sample){
+    h5write( aperm(theData[[sample]]$Counts, perm=c(2,3,1)), tallyFile, paste( group, "Counts", sep = "/" ), index = list( NULL, sample, NULL, startpos:endpos ) )
+    h5write( t(theData[[sample]]$Coverages), tallyFile, paste( group, "Coverages", sep = "/" ), index = list( sample, NULL, startpos:endpos ) )
+    h5write( apply(theData[[sample]]$Deletions,c(3,1), sum), tallyFile, paste( group, "Deletions", sep = "/" ), index = list( sample, NULL, startpos:endpos ) )
+  }
+)
+h5write( theData[[2]]$Reference, tallyFile, paste( group, "Reference", sep = "/" ), index = list( startpos:endpos ) ) # Take the control reference
 h5ls(tallyFile)
 ```
 
@@ -122,14 +105,13 @@ This very explicit step-by-step implementation can be streamlined quite a bit to
 Checking if everything worked
 -----------------------------
 
-We will use the `h5dapply` function provided by `h5vc` to extract the data again and have a look at it.
+We will use the `h5readBlock` function provided by `h5vc` to extract the data again and have a look at it.
 ```{r extractingData, eval = .Platform$OS.type == "unix"}
-data <- h5dapply(
+data <- h5readBlock(
     filename = tallyFile,
     group = group,
-    blocksize = 1e8, 
     range = c(startpos, endpos)
-  )[[1]] # we use a blocksize larger than the range to get all data in one block (extracted by [[1]])
+  )
 str(data)
 ```
 

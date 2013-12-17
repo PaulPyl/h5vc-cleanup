@@ -47,11 +47,11 @@ static int pileup_func(uint32_t tid, uint32_t pos, int n, const bam_pileup1_t *p
       for (i=0; i<n; i++){
     const bam_pileup1_t *p = pl + i;
 	  s = bam1_strand(p->b) * len * N;
-	  {
+	  if(!(p->is_del) && p->indel <= 0){
 	    char c;
-	    if (!p->is_del) {
+	    if (p->indel == 0 && bam1_qual(p->b)[p->qpos] > nttable->q) {
 	      c = char(bam_nt16_rev_table[bam1_seqi(bam1_seq(p->b), p->qpos)]);
-	    }else{
+	    }else if(p->indel < 0){
 	      c = '-';
 	    }
 	    basic_string<char> str;
@@ -87,16 +87,16 @@ int tallyBAM(char** bamfile, char** ref, int* beg, int* end, int* counts, int* q
 	nttable.i = 0;
 	nttable.counts = counts;
 
-	for (int i=0; i<4; ++i){
+	for (int i=0; i<5; ++i){
 	  basic_string<char> tmp;
 	  tmp += NUCLEOTIDES[i];
-	  nttable.nt_idx[tmp] = 4 + i;
+	  nttable.nt_idx[tmp] = 5 + i;
 	  tmp += "b";
 	  nttable.nt_idx[tmp] = i;
 	  tmp.clear();
 	  tmp += NUCLEOTIDES[i];
 	  tmp += "e";
-	  nttable.nt_idx[tmp] = 8 + i;
+	  nttable.nt_idx[tmp] = 10 + i;
 	}
 
 	nttable.beg = *beg -1;

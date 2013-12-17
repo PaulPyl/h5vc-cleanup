@@ -181,19 +181,6 @@ head(ms)
 
 An overview is given in the following plot:
 ```{r mutationSpectrumPlot, fig.width=18, fig.height=10}
-suppressPackageStartupMessages(library(ggplot2))
-p <- ggplot( ms, aes( x = paste( Prefix, Suffix, sep = "." ), fill = Transition) ) + 
-  geom_bar(width = 0.5) + 
-  facet_grid( Sample ~ Transition) +
-  scale_y_discrete(name="Number of Events") +
-  scale_x_discrete(name="Mutation Context") +
-  theme(
-    axis.text = element_text( size = 14 ),
-    axis.title = element_text( size = 16 ),
-    axis.text.x = element_text( angle = 90, hjust = 0 ),
-    strip.text = element_text(size = 14),
-    legend.position="none"
-    )
-print(p)
+plotMutationSpectrum(ms)
 ```
 The y axis shows the number of this kind of mutation and the x-axis shows the sequence context (of size `1` in this case). At this point one could go on to perform a NMF-based analysis of the mutation spectra as is described in *Alexandrov et. al.* - [Signatures of mutational processes in human cancer](http://www.nature.com/nature/journal/vaop/ncurrent/full/nature12477.html)
