@@ -8,7 +8,7 @@ HDF5-based tally files. The sample data is stored as group attribute.
 }
 \usage{
 getSampleData( filename, group )
-setSampleData( filename, group, sampleData )
+setSampleData( filename, group, sampleData, largeAttributes = FALSE )
 }
 \arguments{
 \item{filename}{ The name of a tally file }
@@ -17,6 +17,7 @@ setSampleData( filename, group, sampleData )
   sample) and columns \code{Type}, \code{Column} and (\code{SampleGroup}
   or \code{Patient}. Additional column will be added as well but are not required.)
 }
+\item{largeAttributes}{HDF5 limits the size of attributes to 64KB, if you have many samples setting this flag will write the attributes in a separate dataset instead. \code{getSampleData} is aware of this and automatically chooses the dataset-stored attributes if they are present}
 }
 \details{
 The returned data.frame contains information about the sample
