@@ -1,6 +1,6 @@
 tallyBAM = function(file, chr, start, stop, q=25, head.clip = 0, max.depth=1000000, verbose=FALSE){
   region = paste(chr,":",start,"-",stop, sep="")
-  result = .C("tallyBAM",
+  result = .C("_tallyBAM",
               as.character(file),
               as.character(chr),
               as.integer(start),

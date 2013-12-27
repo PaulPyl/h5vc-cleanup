@@ -7,7 +7,7 @@ Plotting function that returns a \code{ggplot2} object representing the
 mismatches and coverages of the specified samples in the specified region.
 }
 \usage{
-mismatchPlot( data, sampledata, samples=sampledata$Sample, windowsize, position )
+mismatchPlot( data, sampledata, samples=sampledata$Sample, windowsize, position, plotReference = TRUE )
 }
 \arguments{
   \item{data}{ The data to be plotted. Returned by \code{h5dapply}. Must
@@ -21,6 +21,7 @@ mismatchPlot( data, sampledata, samples=sampledata$Sample, windowsize, position 
     side. The total interval that is plotted will be
     [position-windowsize,position+windowsize]}
   \item{position}{The position at which the plot shall be centered}
+  \item{plotReference}{This boolean flag specifies if a reference track should be plotted, only takes effect if there is a slot named \code{Reference} in the \code{data} object passed to the function}
 }
 \details{
   Creates a plot centered on \code{position} using the coverage and
@@ -47,13 +48,12 @@ Paul Pyl
   position <- 29979628
   windowsize <- 30
   samples <- sampleData$Sample[sampleData$Patient == "Patient8"]
-  data <- h5dapply(
+  data <- h5readBlock(
     filename = tallyFile,
     group = "/ExampleStudy/16",
-    blocksize = windowsize * 3, #choose blocksize larger than range so that all needed data is collected as one block
-    names = c("Coverages", "Counts", "Deletions"),
+    names = c("Coverages", "Counts", "Deletions", "Reference"),
     range = c(position - windowsize, position + windowsize)
-  )[[1]]
+  )
   p <- mismatchPlot(
     data = data,
     sampledata = sampleData,

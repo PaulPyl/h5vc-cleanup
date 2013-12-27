@@ -135,12 +135,11 @@ By cleverly selecting the example data we have found exactly one variant that se
 ```{r plotting Variant, eval = .Platform$OS.type == "unix"}
 position <- vars$End[1]
 windowsize <- 50
-data <- h5dapply(
+data <- h5readBlock(
     filename = tallyFile,
     group = group,
-    blocksize = 1e8,
     range = c(position - windowsize, position + windowsize)
-  )[[1]]
+  )
 p <- mismatchPlot( data, getSampleData(tallyFile,group), samples = c("AML","Control"),windowsize=windowsize,position=position )
 ```
 

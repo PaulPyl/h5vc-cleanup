@@ -13,6 +13,7 @@ Firstly we need to make sure the tallyFile has been downloaded correctly and we 
 library(h5vc)
 library(rhdf5)
 library(GenomicRanges)
+library(h5vcData)
 tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
 sampleData <- getSampleData( tallyFile, "/ExampleStudy/16" )
 ```
@@ -76,13 +77,12 @@ Now we can generate the mismatch plots.
 windowsize <- 35
 for( i in seq(nrow(calls))){
   position <- calls$Start[i]
-  data <- h5dapply(
+  data <- h5readBlock(
       filename = tallyFile,
       group = paste( "/ExampleStudy", calls$Chrom[i], sep="/" ),
-      blocksize = windowsize * 3,
       names = c("Coverages","Counts","Deletions"),
       range = c( position - windowsize, position + windowsize)
-    )[[1]]
+    )
   p <- mismatchPlot(
     data = data,
     sampledata = sampleData,
@@ -108,13 +108,12 @@ sampleData <- getSampleData( tallyFile, "/ExampleStudy/16" )
 position <- 29979629
 windowsize <- 30
 samples <- sampleData$Sample[sampleData$Patient == "Patient8"]
-data <- h5dapply(
+data <- h5readBlock(
   filename = tallyFile,
   group = "/ExampleStudy/16",
-  blocksize = windowsize * 3,
   names = c("Coverages", "Counts", "Deletions"),
   range = c(position - windowsize, position + windowsize)
-)[[1]] #choose blocksize larger than range so that all needed data is collected as one block
+)
 # Summing up all mismatches irrespective of the alternative allele
 data$CountsAggregate = colSums(data$Counts)
 # Simple overview plot showing number of mismatches per position
@@ -124,6 +123,32 @@ geom_h5vc( data=data, sampledata=sampleData, windowsize = 35, position = 500, da
 facet_wrap( ~ Sample, ncol = 2 )
 print(p)
 ```
+
+Plotting the Reference Track
+----------------------------
+Plotting the Reference as a track alongside the mismatch plot can give additional insights into the context of a variant call (e.g. presence of homopolymers). The `mismatchPlot` function will automatically add a plot for the reference sequnce if the `data` object that is passed to it has a slot named `Reference`, this behaviour can be supressed by setting the parameter `plotReference` to `FALSE`.  
+
+```{r plotWithReference, fig.width=18, fig.height=10}
+windowsize <- 35
+for( i in seq(nrow(calls))){
+  position <- calls$Start[i]
+  data <- h5readBlock(
+    filename = tallyFile,
+    group = paste( "/ExampleStudy", calls$Chrom[i], sep="/" ),
+    names = c("Coverages","Counts","Deletions", "Reference"),
+    range = c( position - windowsize, position + windowsize)
+  )
+  p <- mismatchPlot(
+    data = data,
+    sampledata = sampleData,
+    samples = sampleData$Sample[sampleData$Patient == calls$Patient[i]],
+    windowsize = windowsize,
+    position = position
+  )
+  print(p)
+}
+```
+
 
 Mutation Spectrum Analysis
 --------------------------

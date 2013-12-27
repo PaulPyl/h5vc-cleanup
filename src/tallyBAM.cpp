@@ -77,7 +77,7 @@ static int pileup_func(uint32_t tid, uint32_t pos, int n, const bam_pileup1_t *p
 extern "C" {
 void bam_init_header_hash(bam_header_t *header);
 
-int tallyBAM(char** bamfile, char** ref, int* beg, int* end, int* counts, int* q, int* s, int* head_clip, int* maxdepth, int* verbose)
+int _tallyBAM(char** bamfile, char** ref, int* beg, int* end, int* counts, int* q, int* s, int* head_clip, int* maxdepth, int* verbose)
 {
 	int c = 0;
 	nttable_t nttable;
@@ -141,7 +141,7 @@ int tallyBAM(char** bamfile, char** ref, int* beg, int* end, int* counts, int* q
 }
 
 R_CMethodDef cMethods[] = {
-   {"tallyBAM", (DL_FUNC) &tallyBAM, 9}
+   {"_tallyBAM", (DL_FUNC) &_tallyBAM, 9}
 };
 
 void R_init_tallyBAM(DllInfo *info) {
