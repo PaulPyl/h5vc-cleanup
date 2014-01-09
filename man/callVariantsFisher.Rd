@@ -5,7 +5,7 @@
 This function implements a simple paired variant calling strategy based on the fisher test
 }
 \usage{
-callVariantsPairedFisher( data, sampledata, pValCutOff = 0.05, minCoverage = 15 )
+callVariantsPairedFisher(data, sampledata, pValCutOff = 0.05, minCoverage = 5, mergeDels = TRUE, mergeAggregator = mean)
 }
 \arguments{
 \item{data}{A \code{list} with elements \code{Counts} (a 4d
@@ -18,6 +18,8 @@ callVariantsPairedFisher( data, sampledata, pValCutOff = 0.05, minCoverage = 15 
   a group attribute, see \code{\link{getSampleData}} for an example.}
 \item{pValCutOff}{Maximum allowed p-Value for the fisher test on contingency matrix \code{matrix(c(caseCounts, caseCoverage, controlCounts, controlCoverage), nrow=2)}.}
 \item{minCoverage}{Required coverage in both sample for a call to be made}
+\item{mergeDels}{Boolean flag specifying whether adjacent deletions should be merged}
+\item{mergeAggregator}{Which function to use for aggregating the values associated with adjacent deletions that are being merged}
 }
 \details{
   \code{data} is a list which has to at least contain the

@@ -13,4 +13,5 @@ writeReference <- function( tallyFile, group, dnastring, blocksize = 1000000, ve
       print(paste(blocks[b], "written"))
     }
   }
+  return(TRUE)
 }

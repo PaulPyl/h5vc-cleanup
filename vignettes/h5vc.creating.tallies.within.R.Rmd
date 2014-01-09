@@ -71,7 +71,7 @@ Now it is time to extract tally information from the bam files.
 startpos <- 115247090
 endpos <- 115259515
 theData <- lapply( bamFiles, function(bamf){
-  tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, head.clip = 10 ) #the first and last 10 sequencing cycles are called unreliable
+  tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, ncycles = 10 ) #the first and last 10 sequencing cycles are called unreliable
 })
 ```
 
@@ -91,9 +91,9 @@ Now we will write the data to the tally file.
 res <- lapply(
   seq_along(theData),
   function(sample){
-    h5write( aperm(theData[[sample]]$Counts, perm=c(2,3,1)), tallyFile, paste( group, "Counts", sep = "/" ), index = list( NULL, sample, NULL, startpos:endpos ) )
-    h5write( t(theData[[sample]]$Coverages), tallyFile, paste( group, "Coverages", sep = "/" ), index = list( sample, NULL, startpos:endpos ) )
-    h5write( apply(theData[[sample]]$Deletions,c(3,1), sum), tallyFile, paste( group, "Deletions", sep = "/" ), index = list( sample, NULL, startpos:endpos ) )
+    h5write( theData[[sample]]$Counts, tallyFile, paste( group, "Counts", sep = "/" ), index = list( NULL, sample, NULL, startpos:endpos ) )
+    h5write( theData[[sample]]$Coverages, tallyFile, paste( group, "Coverages", sep = "/" ), index = list( sample, NULL, startpos:endpos ) )
+    h5write( theData[[sample]]$Deletions, tallyFile, paste( group, "Deletions", sep = "/" ), index = list( sample, NULL, startpos:endpos ) )
   }
 )
 h5write( theData[[2]]$Reference, tallyFile, paste( group, "Reference", sep = "/" ), index = list( startpos:endpos ) ) # Take the control reference
@@ -229,7 +229,7 @@ Now we call the `tallyBAM` function from a `bplapply` call. Since we do not spec
 startpos <- 115247090
 endpos <- 115259515
 theData <- bplapply( bamFiles, function(bamf){
-  tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, head.clip = 10 ) #the first and last 10 sequencing cycles are called unreliable
+  tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, ncycles = 10 ) #the first and last 10 sequencing cycles are called unreliable
 })
 ```
 
@@ -237,13 +237,13 @@ To compare execution times of serial and parallel tallying we will call `bplappl
 ```{r, eval = .Platform$OS.type == "unix"}
 serial.time <- system.time(
   bplapply( rep(bamFiles,10), function(bamf){
-    tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, head.clip = 10 ) #the first and last 10 sequencing cycles are called unreliable
+    tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, ncycles = 10 ) #the first and last 10 sequencing cycles are called unreliable
   })
 )
 
 multicore.time <- system.time(
   bplapply( rep(bamFiles,10), function(bamf){
-    tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, head.clip = 10 ) #the first and last 10 sequencing cycles are called unreliable
+    tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, ncycles = 10 ) #the first and last 10 sequencing cycles are called unreliable
   }, BPPARAM = MulticoreParam())
 )
 ```
@@ -311,7 +311,7 @@ The `resources` parameter is a named list specifying the resources required for 
 We could now do the tallying on the cluster like so:
 ```{r eval=FALSE}
 theData <- bplapply( bamFiles, function(bamf){
-  tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, head.clip = 10 ) #the first and last 10 sequencing cycles are called unreliable
+  tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, ncycles = 10 ) #the first and last 10 sequencing cycles are called unreliable
 }, BPPARAM = bjp)
 ```
 

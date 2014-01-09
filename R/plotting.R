@@ -58,20 +58,24 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
     facet_wrap( ~ Sample, ncol = 1 ) +
     theme(axis.text.x  = element_text(angle=45, vjust=0.5, size = 12), legend.position = "top")
   if( "Reference" %in% names(data) && plotReference ){
-    require(gridExtra) # imports do not work for some reason so explicitly require the packages
-    require(ggplot2) # same here
+    #require(gridExtra) # imports do not work for some reason so explicitly require the packages
+    #require(ggplot2) # same here
     refData <- data.frame( "Nucleotide" = bases[data$Reference+1], "Pos" = max(cvg$Coverage) )
     refData$Position <- seq( -windowsize, windowsize)
     refPlot <- ggplot(refData) + 
-      ggplot2::geom_rect(aes(xmin=Position,xmax=Position+1,ymin=-1*Pos,ymax=Pos,fill=Nucleotide)) +
+      ggplot2::geom_rect(aes(xmin=Position,xmax=Position+1,ymin=0,ymax=Pos,fill=Nucleotide)) +
+      ggplot2::geom_rect(aes(xmin=Position,xmax=Position+1,ymin=-1*Pos,ymax=0,fill=Nucleotide)) +
       scale_fill_manual( values =  c("A" = "#15D515", "C" = "#D51515", "G" = "#1515D5", "T" = "#D5D515")) + 
       scale_x_continuous(
         breaks = c( seq( -1*windowsize, -10, 10 ), 0, seq( 10, windowsize, 10 ) ),
         labels = paste( c( seq( -1*windowsize, -10, 10 ), position, seq( 10, windowsize, 10 ) ) ),
         expand = c( 0, 0 )
       ) +
-      theme(axis.text.x = element_text(angle=45, vjust=0.5, size = 12), legend.position = "none") #, axis.text.y = element_text( colour = "white"))
-    p <- arrangeGrob(mmp + theme(axis.text.x = element_blank(), plot.margin = unit(c(0,0,0,5), "mm"), panel.margin = unit(0,"mm")), refPlot + theme(plot.margin = unit(c(0,0,0,6), "mm"), panel.margin = unit(0,"mm")), heights = c( unit(0.8, "npc"), unit(0.2, "npc") ))
+      theme(axis.text.x = element_text(angle=45, vjust=0.5, size = 12), legend.position = "none", axis.text.y = element_text( colour = "white"), axis.ticks.y = element_blank())
+    p <- arrangeGrob(
+      mmp + theme(axis.text.x = element_blank(), axis.ticks.x=element_blank(), plot.margin = unit(c(0,0,0,0), "mm")),
+      refPlot + theme(plot.margin = unit(c(0,0,0,0), "mm"), panel.margin = unit(0,"mm")),
+      heights = c( unit(0.8, "npc"), unit(0.2, "npc") ))
     return( p )
   }else{
     return( mmp )

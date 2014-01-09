@@ -14,5 +14,8 @@ prepareForHDF5 <- function( counts, reference = NULL ){
     ret$Counts[i,(ref[i] + 8),] <- 0
   }
   ret$Reference <- ref - 1 #the tally file encodes the reference as A=0,C=1,G=2,T=3
+  ret$Counts <- aperm( ret$Counts, perm = c(2,3,1))
+  ret$Coverages <- t(ret$Coverage)
+  ret$Deletions <- apply(ret$Deletions,c(3,1), sum)
   return(ret)
 }

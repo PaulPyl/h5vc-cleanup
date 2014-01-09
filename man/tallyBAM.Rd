@@ -1,0 +1,44 @@
+\name{tallyBAM}
+\alias{tallyBAM}
+
+\title{tallyBAM}
+\description{
+Function for creating tallies from bam files.
+}
+\usage{
+tallyBAM(file, chr, start, stop, q=25, ncycles = 0, max.depth=1000000, verbose=FALSE)
+}
+\arguments{
+  \item{file}{ filename of the BAM file that should be tallies}
+  \item{chr}{Chromosome in which to tally}
+  \item{start}{ First position of the tally }
+  \item{stop}{ Last position of the tally }
+  \item{q}{quality cut-off for considering a base call}
+  \item{ncycles}{number of sequencing cycles form the front and back of the read that should be considered unreliable}
+  \item{max.depth}{only tally a position if there are less than this many reads overlapping it - can prevent long runtimes in unreliable regions}
+  \item{verbose}{should additional information be printed}
+}
+\details{
+  This function tallies nucleotides and deletion counts in the specified region of a given BAM file. The results can be processed with the \code{\link{prepareForHDF5}} function.
+  
+  This function was adapted from the \code{\link[deepSNV]{bam2R}} function provided by the \code{deepSNV} package.
+  }
+\value{
+  An array object with dimensions \code{[stop - start + 1, 15, 2]} which represent positions times nucleotides (4 bases + deletions times three for early, middle and late sequencing cycles) times strands.
+  }
+\author{
+Paul Pyl
+}
+
+\examples{
+library(h5vc)
+files <- c("NRAS.AML.bam","NRAS.Control.bam")
+bamFiles <- file.path( system.file("extdata", package = "h5vcData"), files)
+chrom = "1"
+startpos <- 115247090
+endpos <- 115259515
+theData <- lapply( bamFiles, function(bamf){
+  tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, ncycles = 10 )
+})
+str(theData)
+}

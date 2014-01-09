@@ -1,0 +1,29 @@
+\name{prepareTallyFile}
+\alias{prepareTallyFile}
+
+\title{prepareTallyFile}
+\description{
+Function for preparing an HDF5 file for storing tally data
+}
+\usage{
+prepareTallyFile( filename, study, chrom, chromlength, nsamples )
+}
+\arguments{
+  \item{filename}{Filename of the HDF5 file that should store the tallies}
+  \item{study}{Study identifier which will be used in structuring the file}
+  \item{chrom}{Chromosome for which the structure should be generated}
+  \item{chromlength}{The length of the chromosom, this will be the size of genomic position dimension}
+  \item{nsamples}{Number of samples that will be stored in the file}
+}
+\details{
+  This function prepares (and creates if neccessary) an HDF5 file for storing the datasets that are associated with a tally. It creates the required groups and datasets (filled with 0's).
+  }
+\value{
+  Returns \code{TRUE} on success}
+\author{
+Paul Pyl
+}
+
+\examples{
+prepareTallyFile( file.path( tempdir(), "test.tally.hfs5" ), "SomeStudy", "ChromosomeB", 1e6, 20 )
+}

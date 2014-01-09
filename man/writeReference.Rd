@@ -36,12 +36,18 @@ writeReference( tallyFile, group, dnastring, blocksize = 1000000, verbose = TRUE
   The dataset itself must exists and have the correct dimensions to hold the sequence specified in \code{dnastring}.
 }
 \value{
-  
+  Returns \code{TRUE} on success.
 }
 \author{
 Paul Pyl
 }
 
 \examples{
-
+library(h5vc)
+library(rhdf5)
+library(Biostrings)
+filename = file.path(tempdir(), "write.ref.test.hfs5")
+prepareTallyFile(filename=filename,study="SomeStudy",chrom="Foo",chromlength=8,nsamples=1)
+writeReference(filename, group = "/SomeStudy/Foo", dnastring = DNAString("GATTACCA"))
+h5dump(filename)$SomeStudy$Foo$Reference
 }
