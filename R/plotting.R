@@ -58,8 +58,6 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
     facet_wrap( ~ Sample, ncol = 1 ) +
     theme(axis.text.x  = element_text(angle=45, vjust=0.5, size = 12), legend.position = "top")
   if( "Reference" %in% names(data) && plotReference ){
-    #require(gridExtra) # imports do not work for some reason so explicitly require the packages
-    #require(ggplot2) # same here
     refData <- data.frame( "Nucleotide" = bases[data$Reference+1], "Pos" = max(cvg$Coverage) )
     refData$Position <- seq( -windowsize, windowsize)
     refPlot <- ggplot(refData) + 

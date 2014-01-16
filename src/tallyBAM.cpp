@@ -24,7 +24,10 @@ typedef struct {
   samfile_t *in;
 } nttable_t;
 
-char NUCLEOTIDES[] = {'A','C','G','T','-'};
+char NUCLEOTIDES[] = {'A','C','G','T'};
+unsigned int nnuc = 4;
+char SPECIAL[] = {'-'};
+unsigned int nspecial = 1;
 int N = 15;
 
 
@@ -87,16 +90,28 @@ int _tallyBAM(char** bamfile, char** ref, int* beg, int* end, int* counts, int* 
 	nttable.i = 0;
 	nttable.counts = counts;
 
-	for (int i=0; i<5; ++i){
+	for (int i=0; i<4; ++i){
 	  basic_string<char> tmp;
 	  tmp += NUCLEOTIDES[i];
-	  nttable.nt_idx[tmp] = 5 + i;
+	  nttable.nt_idx[tmp] = 1*nnuc + i;
 	  tmp += "b";
 	  nttable.nt_idx[tmp] = i;
 	  tmp.clear();
 	  tmp += NUCLEOTIDES[i];
 	  tmp += "e";
-	  nttable.nt_idx[tmp] = 10 + i;
+	  nttable.nt_idx[tmp] = 2*nnuc + i;
+	}
+
+  for (int i=0; i<1; ++i){
+	  basic_string<char> tmp;
+	  tmp += SPECIAL[i];
+	  nttable.nt_idx[tmp] = 3*nnuc + 1*nspecial + i;
+	  tmp += "b";
+	  nttable.nt_idx[tmp] = 3*nnuc + i;
+	  tmp.clear();
+	  tmp += SPECIAL[i];
+	  tmp += "e";
+	  nttable.nt_idx[tmp] = 3*nnuc + 2*nspecial + i;
 	}
 
 	nttable.beg = *beg -1;

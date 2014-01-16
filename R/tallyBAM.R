@@ -16,14 +16,7 @@ tallyBAM = function(file, chr, start, stop, q=25, ncycles = 0, max.depth=1000000
   a <- array(
        result,
        dim = c(stop - start + 1, 15, 2),
-       dimnames = list( NULL, paste( c("A","C","G","T","-"), rep( c("front","mid","back"), each=5 ), sep="." ), c("+","-"))
+       dimnames = list( NULL, c(paste( c("A","C","G","T"), rep( c("front","mid","back"), each=4 ), sep="." ), "-.front", "-.mid", "-.back"), c("+", "-"))
      )
-  #TODO: consider taking this apart into different arrays and returning a list in the same shape as h5dapply / h5readBlock would
-  return(a)
-#   m <- matrix(
-#     result,
-#     nrow = stop -start +1,
-#     dimnames = list( NULL, c( paste( c("A","C","G","T","-"), rep( c("front","mid","back"), each=5 )), paste( c("a","c","g","t","_"), rep( c("front","mid","back"), each=5 )) ))
-#   )
-#   return(m)
+   return(a)
 }
