@@ -5,10 +5,12 @@
 Creating Tallies with h5py/Python
 =================================
 
+This vignette is a step by step guide on how to create tallies for bam files using `Python` scripts we provide, it can be useful when tallying on a high performance compute cluster. In most cases the methods explained in the `creating.tallies.within.R` vignette will be sufficient and we suggest that you start there.
+
 Software setup
 --------------
 
-You will need the following softwares intsalled on the system that you want to use for creating tallies.
+You will need the following softwares intralled on the system that you want to use for creating tallies.
 
 * Python
 * HDF5 libraries

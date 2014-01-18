@@ -8,5 +8,5 @@ Description: This package contains functions to interact with tally data from NG
 License: GPL (>= 3)
 VignetteBuilder: knitr
 Depends: grid, gridExtra, ggplot2
-Imports: rhdf5, reshape, bit64, IRanges, Biostrings, Rsamtools, methods, GenomicRanges
+Imports: rhdf5, reshape, bit64, IRanges, Biostrings, Rsamtools, methods, GenomicRanges, abind
 Suggests: knitr, locfit, BSgenome.Hsapiens.UCSC.hg19, h5vcData, BiocParallel, BatchJobs

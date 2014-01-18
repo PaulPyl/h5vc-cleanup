@@ -5,14 +5,14 @@
 Creating Tallies from within R
 ========================================================
 
-In this vignette we show how to create tally files form bam files within an interactive R session (note that this is not a good idea for large datasets).
+In this vignette we show how to create tally files form bam files within an interactive R session (note that this is not a good idea for large datasets). We will also provide examples of how to leverage parallel computing infrastructure using the `BiocParallel` and `BatchJobs` package (which is a good idea for large datasets).
 
 **Dear Windows users, please be advised that the code in this vignette is not guaranteed to run under Windows because of an issue in the HDF5 implementation for that platform.
 Evaluation is disabled to avoid problems and you wil not see the plots / outputs for this vignette.**
 
 Preparations
 ------------
-First we load necessary packages and check for the example .bam files shipped with `h5vc`.
+First we load necessary packages and check for the example .bam files shipped with the `h5vcData` package.
 ```{r loadFiles, eval = .Platform$OS.type == "unix"}
 suppressPackageStartupMessages(library(h5vc)) # h5vc is needed
 suppressPackageStartupMessages(library(rhdf5)) # rhdf5 is needed
@@ -31,7 +31,7 @@ colnames(chromdim) <- files
 head(chromdim)
 ```
 
-Both files have the same header information and are fully compatible, so we can just pick one file and take the chromosome lengths from there.
+Both files have the same header information and are fully compatible, so we can just pick one file and take the chromosome lengths from there. Note that although we will only tally the NRAS gene we still instantiate the datasets in the tally file with the full chromosome length so that the index along the genomic position axis corresponds directly to the position in the genome (the internal compression of HDF5 will take care of the large blocks of zeros so that the effective filesize is the same as if we would have created the datasets to only hold the NRAS gene region).
 
 ```{r hdf5SetUp, eval = .Platform$OS.type == "unix"}
 chrom <- "1"
@@ -66,37 +66,26 @@ Note that we set the columns to be `1` and `2` respectively while within the tal
 Extracting tallies from the bam files
 -------------------------------------
 
-Now it is time to extract tally information from the bam files.
+Now it is time to extract tally information from the bam file and we will use the high-level function `applyTallies` to do this for us (have a look at the code of that function to see what the separate steps are).
 ```{r tallyingTheBamFiles, eval = .Platform$OS.type == "unix"}
 startpos <- 115247090
 endpos <- 115259515
-theData <- lapply( bamFiles, function(bamf){
-  tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, ncycles = 10 ) #the first and last 10 sequencing cycles are called unreliable
-})
+theData <- applyTallies( bamFiles, chrom = chrom, start = startpos, stop = endpos, ncycles = 10 ) #the first and last 10 sequencing cycles are called unreliable```
 ```
-
-When we now have a look at the resulting matrix we can see that some transformations will be needed to make the data compatible with the `h5vc` tally file format. The good news is that we can get counts for both strands at all positions and also get deletion.
-We will still have to calculate the coverage at a given position by summing over all the counts and set the counts for the reference base to 0 since we store the coverage separately. The `prepareForHDF5` function takes care of this for us, we can provide a reference sequence as a `DNAString` to this function, if we do not do this a majority vote will be used.
+The resulting object is a list with one slot per dataset using the same layout that you will get from calls to `h5readBlock` or `h5dapply`.
+We could have provided a reference sequence as a `DNAString` to the `applyTallies` function, but since we did not do this a majority vote will be used.
 This will give wrong results for variants with AF >= 0.5 but we will use it here anyway.
 
-```{r preparingDatasets, eval = .Platform$OS.type == "unix"}
-theData <- lapply(theData, function(data) prepareForHDF5(data) )
-```
 
 Writing to the HSF5 file
 ------------------------
 
 Now we will write the data to the tally file.
 ```{r writingToTallyFile, eval = .Platform$OS.type == "unix"}
-res <- lapply(
-  seq_along(theData),
-  function(sample){
-    h5write( theData[[sample]]$Counts, tallyFile, paste( group, "Counts", sep = "/" ), index = list( NULL, sample, NULL, startpos:endpos ) )
-    h5write( theData[[sample]]$Coverages, tallyFile, paste( group, "Coverages", sep = "/" ), index = list( sample, NULL, startpos:endpos ) )
-    h5write( theData[[sample]]$Deletions, tallyFile, paste( group, "Deletions", sep = "/" ), index = list( sample, NULL, startpos:endpos ) )
-  }
-)
-h5write( theData[[2]]$Reference, tallyFile, paste( group, "Reference", sep = "/" ), index = list( startpos:endpos ) ) # Take the control reference
+h5write( theData$Counts, tallyFile, paste( group, "Counts", sep = "/" ), index = list( NULL, NULL, NULL, startpos:endpos ) )
+h5write( theData$Coverages, tallyFile, paste( group, "Coverages", sep = "/" ), index = list( NULL, NULL, startpos:endpos ) )
+h5write( theData$Deletions, tallyFile, paste( group, "Deletions", sep = "/" ), index = list( NULL, NULL, startpos:endpos ) )
+h5write( theData$Reference, tallyFile, paste( group, "Reference", sep = "/" ), index = list( startpos:endpos ) )
 h5ls(tallyFile)
 ```
 
@@ -149,102 +138,24 @@ print(p)
 
 It would seem that we have found a reliable variant here.
 
-Example of how to set the Reference based on a FASTA file
----------------------------------------------------------
-
-Below you can see the code used to fill in the `Reference` dataset in the example tally file, we do not run it here since we do not have the FASTA file available. This code could easily be adapted to replace the majority-vote reference calling used in the above examples.
-
-```{r, eval=FALSE}
-library(h5vc)
-library(rhdf5)
-tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
-library(ShortRead)
-reference <- readDNAStringSet("GRCh37.72.fa")
-names(reference) <- sapply( strsplit( names(reference), " " ), function(x) x[1] )
-
-regions <- list(
-  "16" = c(29000000,30000000),
-  "22" = c(38000000,40000000)
-)
-
-for( chrom in names(regions) ){
-  start <- regions[[chrom]][1]
-  end <- regions[[chrom]][2]
-  ref <- Views( reference[[chrom]], start = start, end = end )
-  ds <- encodeDNAString(ref[[1]])
-  h5write( ds, tallyFile, paste( "/ExampleStudy", chrom, "Reference", sep = "/" ), index = list( start:end ) )
-}
-```
-
 Creating tallies in parallel
 ----------------------------
 
-For larger projects the methods outlined above can be infeasible since sequential processing of all samples would take too much time. In such cases it can be helpful to employ parallelization techniques. Within R/Bioconductor the `BatchJobs` and `BiocParallel` packages provide interfaces to help realise such a solution. We will demonstrate their usage here.
+For larger projects the methods outlined above can be infeasible since sequential processing of all samples would take too much time. In such cases it can be helpful to employ parallelization techniques. Within R/Bioconductor the `BatchJobs` and `BiocParallel` packages provide interfaces to help realise such a solution. We will demonstrate simple use cases here (`applyTallies` uses `bplapply` internally and we can configure the function to use parallelization through the `BPPARAM` argument).
 
 It is important to note that for efficient parallel computation of tallies an appropriate compute infrastructure is needed, i.e. you will need many cores ideally on many nodes that access files on high performance file servers. A combination of SSD and local multicore might also be a feasible solution.
 
 ### Simple Example
-To switch our tallying pipeline to parallel execution all we have to do is load the `BiocParallel` package and replace calls to `lapply` with calls to `bplapply`. Those calls can then be configured via their `BPPARAM` parameter to switch between serial, multicore and HPC parallelization.
+To switch our tallying pipeline to parallel execution all we have to do set the `BPPARAM` argument of `applyTallies` appropriately, to switch between serial, multicore and HPC parallelization.
 
-The setup of the file is identical to the process above.
+We will now execute the normal (serial) version and the multicore version of `applyTallies` and compare runtimes.
 ```{r, eval = .Platform$OS.type == "unix"}
-suppressPackageStartupMessages(library(h5vc)) # h5vc is needed
-suppressPackageStartupMessages(library(rhdf5)) # rhdf5 is needed
-suppressPackageStartupMessages(library(Rsamtools)) # Rsamtools to read header info from the files
-suppressPackageStartupMessages(library(BiocParallel)) # We use BiocParallel for parallelization
-files <- c("NRAS.AML.bam","NRAS.Control.bam")
-bamFiles <- file.path( system.file("extdata", package = "h5vcData"), files)
-
-chromdim <- sapply( scanBamHeader(bamFiles), function(x) x$targets )
-colnames(chromdim) <- files
-head(chromdim)
-
-chrom <- "1"
-chromlength <- chromdim[chrom,1]
-study <- "/NRAS"
-tallyFile <- file.path( tempdir(), "NRAS.tally.hfs5" )
-if( file.exists(tallyFile) ){
-  file.remove(tallyFile)
-}
-if( prepareTallyFile( tallyFile, study, chrom, chromlength, nsamples = 2 ) ){
-  h5ls(tallyFile)  
-}else{
-  message( paste( "Preparation of:", tallyFile, "failed" ) )
-}
-
-sampleData <- data.frame(
-  Sample = c("AML","Control"),
-  Column = c(1,2),
-  Patient = c("Pt1","Pt1"),
-  Type = c("Case","Control"),
-  stringsAsFactors = FALSE
-  )
-group <- paste( study, chrom, sep = "/" )
-setSampleData( tallyFile, group, sampleData )
-getSampleData( tallyFile, group )
-```
-
-Now we call the `tallyBAM` function from a `bplapply` call. Since we do not specify `BPPARAM` this will behave like a normal `lapply` and execute serially on our machine.
-```{r, eval = .Platform$OS.type == "unix"}
-startpos <- 115247090
-endpos <- 115259515
-theData <- bplapply( bamFiles, function(bamf){
-  tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, ncycles = 10 ) #the first and last 10 sequencing cycles are called unreliable
-})
-```
-
-To compare execution times of serial and parallel tallying we will call `bplapply` once without `BPPARAM` and once with `BPPARAM = MulticoreParam()` which is the default parametrization for multicore applications (using all available cores on the local machine). We will run the calls on the same files as before but 10 times for each file to get more reliable results.
-```{r, eval = .Platform$OS.type == "unix"}
+library(BiocParallel)
 serial.time <- system.time(
-  bplapply( rep(bamFiles,10), function(bamf){
-    tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, ncycles = 10 ) #the first and last 10 sequencing cycles are called unreliable
-  })
+  theData <- applyTallies( bamFiles, chrom = chrom, start = startpos, stop = endpos, ncycles = 10 ) #the first and last 10 sequencing cycles are called unreliable
 )
-
 multicore.time <- system.time(
-  bplapply( rep(bamFiles,10), function(bamf){
-    tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, ncycles = 10 ) #the first and last 10 sequencing cycles are called unreliable
-  }, BPPARAM = MulticoreParam())
+  theData <- applyTallies( bamFiles, chrom = chrom, start = startpos, stop = endpos, ncycles = 10, BPPARAM = MulticoreParam()) #the first and last 10 sequencing cycles are called unreliable - MultiCore
 )
 ```
 
@@ -257,7 +168,7 @@ The multicore parallel computation time was:
 multicore.time
 ```
 
-Once we start thinking about larger cohorts we will quickly reach the limits of what multicore processing can do for us. We can configure `bplapply` to use an available HPC (high performance compute cluster) by providing differnt arguments as `BPPARAM`.
+Once we start thinking about larger cohorts we will quickly reach the limits of what multicore processing can do for us. We can configure `bplapply` to use an available HPC (high performance compute cluster) by providing different arguments as `BPPARAM`.
 
 As an example of how to set up such an environment we will illustrate the process for the case of [`LSF`][lsflink].
 
@@ -310,16 +221,14 @@ The `resources` parameter is a named list specifying the resources required for 
 
 We could now do the tallying on the cluster like so:
 ```{r eval=FALSE}
-theData <- bplapply( bamFiles, function(bamf){
-  tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, ncycles = 10 ) #the first and last 10 sequencing cycles are called unreliable
-}, BPPARAM = bjp)
+theData <- applyTallies( bamFiles, chrom = chrom, start = startpos, stop = endpos, ncycles = 10, BPPARAM = bjp ) #the first and last 10 sequencing cycles are called unreliable
 ```
 
 Obviously in this case we do not gain anything from parallelizing the calls in this way since the overhead for handling the cluster calls etc. is disproportionately higher than the actual compute time.
 
 If we think about scaling the tallying up to processing the whole genome in blocks of e.g. 100 kilobases of some 20 samples then this setup can be really powerful.
 
-Sometime more fine control is needed and we have to switch from `BiocParallel::bplapply` to more low-level calls to functions from the `BatchJobs` package. An example workflow is outlined below.
+Sometime more fine control is needed and we have to switch from `BiocParallel::bplapply` to more low-level calls to functions from the `BatchJobs` package. An example workflow is outlined below. -- It will be once I get around to it :)
 
 [lsflink]: http://en.wikipedia.org/wiki/Platform_LSF
 [batchjobs]: http://sfb876.tu-dortmund.de/PublicPublicationFiles/bischl_etal_2012a.pdf
