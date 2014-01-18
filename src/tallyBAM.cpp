@@ -39,41 +39,37 @@ static int fetch_func(const bam1_t *b, void *data)
   return 0;
 }
 
-// callback for bam_plbuf_init()
 static int pileup_func(uint32_t tid, uint32_t pos, int n, const bam_pileup1_t *pl, void *data)
 {
   nttable_t *nttable = (nttable_t*)data;
   int i, s;
   int len = nttable->end - nttable->beg;
   if ((int)pos >= nttable->beg && (int)pos < nttable->end){
-      int* counts = nttable->counts + (int)pos - nttable->beg ;
-      for (i=0; i<n; i++){
-    const bam_pileup1_t *p = pl + i;
-	  s = bam1_strand(p->b) * len * N;
-	  if(!(p->is_del) && p->indel <= 0){
-	    char c;
-	    if (p->indel == 0 && bam1_qual(p->b)[p->qpos] > nttable->q) {
-	      c = char(bam_nt16_rev_table[bam1_seqi(bam1_seq(p->b), p->qpos)]);
-	    }else if(p->indel < 0){
-	      c = '-';
-	    }
-	    basic_string<char> str;
-	    str += c;
-	    if( bam1_qual(p->b)[p->qpos] > nttable->q){
-	      if (((bam1_core_t)p->b->core).l_qseq - p->qpos < nttable->head_clip){
-		str += "e";
-		counts[s + len * nttable->nt_idx[str]]++;
-	      }else if (p->qpos < nttable->head_clip) {
-		str += "b";
-		counts[s + len * nttable->nt_idx[str]]++;
-	      }else{
-		counts[s + len * nttable->nt_idx[str]]++;
-	      }
-	    }
-	  }
-	  nttable->i++;
+    int* counts = nttable->counts; // pointing to the beginning of the array
+    for (i=0; i<n; i++){
+      const bam_pileup1_t *p = pl + i;
+      s = bam1_strand(p->b);
+      if(!(p->is_del) && p->indel <= 0){
+        char c;
+        if (p->indel == 0 && bam1_qual(p->b)[p->qpos] > nttable->q) {
+          c = char(bam_nt16_rev_table[bam1_seqi(bam1_seq(p->b), p->qpos)]);
+        }else if(p->indel < 0){
+          c = '-';
+        }
+        basic_string<char> str;
+        str += c;
+        if( bam1_qual(p->b)[p->qpos] > nttable->q){
+          if (((bam1_core_t)p->b->core).l_qseq - p->qpos < nttable->head_clip){
+            str += "e";
+          }else if (p->qpos < nttable->head_clip) {
+            str += "b";
+          }
+          counts[ ((int)pos - nttable->beg) * 2 * N + (s * N) + nttable->nt_idx[str] ]++;
+        }
       }
-      return 0;
+    nttable->i++;
+    }
+    return 0;
   }
 }
 
@@ -143,8 +139,7 @@ int _tallyBAM(char** bamfile, char** ref, int* beg, int* end, int* counts, int* 
 		}
 		if(*verbose)
 			Rprintf("Reading %s, %s:%i-%i\n", *bamfile, *ref, nttable.beg, nttable.end);
-
-		buf = bam_plbuf_init(pileup_func, &nttable); // initialize pileup
+    buf = bam_plbuf_init(pileup_func, &nttable); // initialize pileup
 		bam_plp_set_maxcnt(buf->iter, *maxdepth);
 		bam_fetch(nttable.in->x.bam, idx, tid, nttable.beg, nttable.end, buf, fetch_func);
 		bam_plbuf_push(0, buf); // finalize pileup

@@ -14,9 +14,9 @@ tallyBAM = function(file, chr, start, stop, q=25, ncycles = 0, max.depth=1000000
               PACKAGE="h5vc"
   )[[5]]
   a <- array(
-       result,
-       dim = c(stop - start + 1, 15, 2),
-       dimnames = list( NULL, c(paste( c("A","C","G","T"), rep( c("front","mid","back"), each=4 ), sep="." ), "-.front", "-.mid", "-.back"), c("+", "-"))
-     )
-   return(a)
+    result,
+    dim = c(15, 2, stop - start + 1),
+    dimnames = list( c(paste( c("A","C","G","T"), rep( c("front","mid","back"), each=4 ), sep="." ), "-.front", "-.mid", "-.back"), c("+", "-"), NULL)
+  )
+  return(a)
 }
