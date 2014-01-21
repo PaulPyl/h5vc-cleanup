@@ -1,4 +1,4 @@
-tallyBAM = function(file, chr, start, stop, q=25, ncycles = 0, max.depth=1000000, verbose=FALSE){
+tallyBAM = function(file, chr, start, stop, q=25, ncycles = 0, max.depth=1000000, verbose=FALSE, reference = NULL){
   region = paste(chr,":",start,"-",stop, sep="")
   result = .C("_tallyBAM",
               as.character(file),
@@ -18,5 +18,9 @@ tallyBAM = function(file, chr, start, stop, q=25, ncycles = 0, max.depth=1000000
     dim = c(15, 2, stop - start + 1),
     dimnames = list( c(paste( c("A","C","G","T"), rep( c("front","mid","back"), each=4 ), sep="." ), "-.front", "-.mid", "-.back"), c("+", "-"), NULL)
   )
-  return(a)
+  if(!is.null(reference)){
+    return( prepareForHDF5( a, reference ) )
+  }else{
+    return(a) 
+  }
 }
