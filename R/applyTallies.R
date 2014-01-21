@@ -78,7 +78,7 @@ batchTallies <- function(
   registries <- list()
   #Create registires for all blocks and push jobs to cluster
   for( blockID in seq(length = nrow(blocks)) ){
-    regID <- paste( "chr", chrom, "block", blockID, sep = "" )
+    regID <- paste( "chr", confList$chrom, "block", blockID, sep = "" )
     registries[[regID]] <- makeRegistry(id=regID, seed=123, file.dir=file.path(confList$registryDir, regID), packages = c("h5vc"))
     batchMap(registries[[regID]], tallyBAM, confList$bamFiles, more.args = list( "chrom" = chrom, "start" = blocks$Start[blockID], "stop" = blocks$End[blockID] ) )
     submitJobs( registries[[regID]], resources = confList$resources )
