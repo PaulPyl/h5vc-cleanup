@@ -25,7 +25,7 @@ mergeTallies <- function( tallies ){
   l <- lapply( tallies, function(x) x$Deletions)
   l$along = ifelse(length(dim(l[[1]])) > 2, 1.5, 0)
   ret$Deletions <- do.call( abind, l  )
-  ret$Reference <- tmp[[1]]$Reference
+  ret$Reference <- tallies[[1]]$Reference
   return(ret)
 }
 
