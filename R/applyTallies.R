@@ -1,32 +1,115 @@
-applyTallies <- function( bamfiles, chrom, start, stop, q=25, ncycles = 0, max.depth=1000000, prepForHDF5 = TRUE, reference = NULL, stratifyDeletions = FALSE, BPPARAM = NULL ){
-  if(is.null(BPPARAM)){
-    tmp = lapply( bamfiles, function(fn){
-      tallyBAM( fn, chrom, start, stop, q, ncycles, max.depth )
-    })
-  }else{
-    tmp = bplapply( bamfiles, function(fn){
-      tallyBAM( fn, chrom, start, stop, q, ncycles, max.depth )
-    }, BPPARAM = BPPARAM)
-  }
+applyTallies <- function(
+  bamfiles, chrom, start, stop, q=25, ncycles = 0, max.depth=1000000,
+  prepForHDF5 = TRUE, reference = NULL, stratifyDeletions = FALSE,
+  BPPARAM = SerialParam()
+  ){
+  tmp = bplapply( bamfiles, function(fn){
+    tallyBAM( fn, chrom, start, stop, q, ncycles, max.depth )
+  }, BPPARAM = BPPARAM)
   if( prepForHDF5 ){
-    if(is.null(BPPARAM)){
-      tmp <- lapply(tmp, prepareForHDF5, reference = reference, stratifyDeletions = stratifyDeletions)
-    }else{
-      tmp <- bplapply(tmp, prepareForHDF5, reference = reference, stratifyDeletions = stratifyDeletions, BPPARAM = BPPARAM)
-    }
-    ret = list()
-    l <- lapply( tmp, function(x) x$Counts)
-    l$along = 1.5
-    ret$Counts <- do.call( abind, l )
-    l <- lapply( tmp, function(x) x$Coverages)
-    l$along = 0
-    ret$Coverages <- do.call( abind, l )
-    l <- lapply( tmp, function(x) x$Deletions)
-    l$along = ifelse(stratifyDeletions, 1.5, 0)
-    ret$Deletions <- do.call( abind, l  )
-    ret$Reference <- tmp[[1]]$Reference
-    return(ret)
+    tmp <- bplapply(tmp, prepareForHDF5, reference = reference, stratifyDeletions = stratifyDeletions, BPPARAM = BPPARAM)
+    return( mergeTallies( tmp ) )
   }else{
     return(tmp)
   }
+}
+
+mergeTallies <- function( tallies ){
+  ret = list()
+  l <- lapply( tallies, function(x) x$Counts)
+  l$along = 1.5
+  ret$Counts <- do.call( abind, l )
+  l <- lapply( tallies, function(x) x$Coverages)
+  l$along = 0
+  ret$Coverages <- do.call( abind, l )
+  l <- lapply( tallies, function(x) x$Deletions)
+  l$along = ifelse(length(dim(l[[1]])) > 2, 1.5, 0)
+  ret$Deletions <- do.call( abind, l  )
+  ret$Reference <- tmp[[1]]$Reference
+  return(ret)
+}
+
+batchTallyParam <- function(
+  bamFiles,
+  destination,
+  group,
+  chrom, start, stop,
+  blocksize = 100000,
+  registryDir = tempdir(),
+  resources = list("queue" = "research-rh6", "memory"="4000", "ncpus"="4", walltime="30:00"),
+  q=25, ncycles = 0, max.depth=1000000,
+  reference = NULL,
+  replace = FALSE
+  ){
+  return(list(
+    bamFile = bamFiles,
+    destination = destination,
+    group = group,
+    chrom = chrom,
+    start = start,
+    stop = stop,
+    blocksize = blocksize,
+    registryDir = registryDir,
+    resources = resources,
+    q = q, ncycles = ncycles, max.depth = max.depth,
+    reference = reference,
+    replace = replace
+  ))
+}
+
+defineBlocks <- function( start, stop, blocksize ){
+  blockstarts <- seq(start, stop, blocksize)
+  blockends <- seq(start + blocksize, stop, blocksize)
+  if( stop %% blocksize == 0){
+    blockstarts <- blockstarts[-length(blockstarts)]
+  }else{
+    blockends <- c( blockends, stop )
+  }
+  return( data.frame( Start = blockstarts, End = blockends ))
+}
+
+batchTallies <- function(
+  confList = batchTallyParam()
+  ){
+  if( confList$start <= 0 ){
+    confList$start = 1
+  }
+  blocks <- defineBlocks( confList$start, confList$stop, confList$blocksize )
+  registries <- list()
+  #Create registires for all blocks and push jobs to cluster
+  for( blockID in seq(length = nrow(blocks)) ){
+    regID <- paste( "chr", chrom, "block", blockID, sep = "" )
+    registries[[regID]] <- makeRegistry(id=regID, seed=123, file.dir=file.path(confList$registryDir, regID), packages = c("h5vc"))
+    batchMap(registries[[regID]], tallyBAM, confList$bamFiles, more.args = list( "chrom" = chrom, "start" = blocks$Start[blockID], "stop" = blocks$End[blockID] ) )
+    submitJobs( registries[[regID]], resources = confList$resources )
+    print(paste( "Block #", blockID, " submitted." ))
+  }
+  while( length(registries) > 0 ){
+    Sys.sleep(5)
+    print(paste("Still", length(registries), "blocks remaining"))
+    for( regID in names(registries)){
+      if( length(findDone(registries[[regID]])) == length(confList$bamFiles) ){
+        print(paste(regID, "finished ... loading results"))
+        results <- loadResults( registries[[regID]] )
+        blockID <- as.numeric(strsplit(regID, split = "block")[[1]][2])
+        ref <- confList$reference[(blocks$Start[blockID] - confList$start):(blocks$End[blockID] - confList$start)]
+        print("Preparing for HDF5 output")
+        results <- bplapply(results, prepareForHDF5, reference = ref, stratifyDeletions = FALSE, BPPARAM = MulticoreParam())
+        print("Merging samples")
+        results <- mergeTallies(results)
+        print(paste("Writing to", confList$destination, "-", confList$group))
+        startpos <- blocks$Start[blockID]
+        endpos <- blocks$End[blockID]
+        h5write( results$Counts, confList$destination, paste( confList$group, "Counts", sep = "/" ), index = list( NULL, NULL, NULL, startpos:endpos ) )
+        h5write( results$Coverages, confList$destination, paste( confList$group, "Coverages", sep = "/" ), index = list( NULL, NULL, startpos:endpos ) )
+        h5write( results$Deletions, confList$destination, paste( confList$group, "Deletions", sep = "/" ), index = list( NULL, NULL, startpos:endpos ) )
+        h5write( results$Reference, confList$destination, paste( confList$group, "Reference", sep = "/" ), index = list( startpos:endpos ) )
+        print("done ... cleaning up")
+        unlink(registries[[regID]]$file.dir, recursive=TRUE) #remove registry files completely
+        registries[[regID]] <- NULL 
+        break;
+      }
+    }
+  }
+  
 }

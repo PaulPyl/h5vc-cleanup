@@ -1,14 +1,14 @@
 \name{getSampleData}
 \alias{getSampleData}
 \alias{setSampleData}
-\title{Extracting sample data from a tally file}
+\title{Reading and writing sample data from / to a tally file}
 \description{
 These functions allow reading and writing of sample data to the
 HDF5-based tally files. The sample data is stored as group attribute.
 }
 \usage{
 getSampleData( filename, group )
-setSampleData( filename, group, sampleData, largeAttributes = FALSE )
+setSampleData( filename, group, sampleData, largeAttributes = FALSE, stringSize = 64 )
 }
 \arguments{
 \item{filename}{ The name of a tally file }
@@ -18,6 +18,7 @@ setSampleData( filename, group, sampleData, largeAttributes = FALSE )
   or \code{Patient}. Additional column will be added as well but are not required.)
 }
 \item{largeAttributes}{HDF5 limits the size of attributes to 64KB, if you have many samples setting this flag will write the attributes in a separate dataset instead. \code{getSampleData} is aware of this and automatically chooses the dataset-stored attributes if they are present}
+\item{stringSize}{Maximum length for string attributes (number of characters) - default of 64 characters should be fine for most cases; This has to be specified since we do not support variable length strings as of now.}
 }
 \details{
 The returned data.frame contains information about the sample

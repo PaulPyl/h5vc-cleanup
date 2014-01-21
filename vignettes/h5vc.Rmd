@@ -65,7 +65,7 @@ Reference | [ #positions ]                             | int
 An `HDF5` file has an internal structure that is similar to a file system, where groups are the directories and datasets are the files.
 The layout of the tally file is as follows:
 
-![The layout of a tally `HDF5` file.](tallyLayout.svg)
+![The layout of a tally `HDF5` file.](tally.file.layout.png)
 
 A tally file can contain data from more than one study but each study will reside in a separte tree with a group named with the study-ID at its root and sub-groups for all the chromosomes / contigs that are present in the study. Attached to each of the chromosome groups are the 4 datasets described above.
 
@@ -74,7 +74,7 @@ Additionally each chromsome group stores sample data about the samples involved 
 Interacting with tally files
 ----------------------------
 
-In the first step we load the *h5vc* package and fetch an example tally file (unless it is already present).
+In the first step we load the *h5vc* package and have a look at the example tally file provided with the `h5vcData` package.
 ```{r loadtallyfile}
 library(h5vc)
 tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
@@ -97,8 +97,7 @@ print(sampleData)
 Extracting data from a tally file
 ---------------------------------
 
-We use the `h5dapply` function as our general purpose accessor to data stored in `HDF5` based tally files.
-We provide the following parameters:
+We use the `h5dapply` function as our general purpose accessor to data stored in `HDF5` based tally files and provide the following parameters:
 
 * file: The name of the tally file to interact with
 * group: The name of the group we want to access, this will always be a string of the form when dealing with tally files
@@ -115,13 +114,13 @@ data <- h5dapply(
   filename = tallyFile,
   group = "/ExampleStudy/16",
   names = c( "Coverages" ),
-  blocksize = 10000,
+  blocksize = 5000,
   range = c(29000000,29010000)
   )
 str(data)
 ```
 
-As you can see the `data`object is a list with one element for each dataset (only "Coverages" in our example; note the dimensions of the "Coverage" array are `[1:6, 1:2, 1:10000]`, i.e. 6 samples, 2 strands and 10000 position in the current block). Furthermore the slot "h5dapplyInfo" is being attached to the list `data` and is itself a list containing information about the current block ("Blockstart","Blockend"), the Datasets represented here (slot "Datasets") and the group we are processing right now ("/ExampleStudy/16"). This information can be used within the call to `FUN` to, e.g. calculate the correct offset for genomic positions by adding the block start etc.
+As you can see the `data` object is a list with one element per block and each of those is a list with one slot for each dataset (only "Coverages" in our example; note the dimensions of the "Coverage" array are `[1:6, 1:2, 1:10000]`, i.e. 6 samples, 2 strands and 10000 position in the current block). Furthermore the slot "h5dapplyInfo" is being attached to the list `data` and is itself a list containing information about the current block ("Blockstart","Blockend"), the Datasets represented here (slot "Datasets") and the group we are processing right now ("/ExampleStudy/16"). This information can be used within the call to `FUN` to, e.g. calculate the correct offset for genomic positions by adding the block start etc.
 
 ### Example of using `h5dapply` to extract coverage data
 
@@ -146,7 +145,7 @@ The return value of `h5dapply` is a list with one element per block containing t
 
 #### Example of more involved coverage analysis
 
-Let's extract the coverage in 500 base bins from a small region on chromosome 22. We use the `binnedCoverage` function suplied by `h5vc`, which is almost identical to the `function(x) rowSums(x$Coverages)` used above plus some checks and reformatting of the output.
+Let's extract the coverage in 500bp bins from a small region on chromosome 22. We use the `binnedCoverage` function suplied by `h5vc`, which is almost identical to the `function(x) rowSums(x$Coverages)` used above plus some checks and reformatting of the output.
 
 ```{r binnedCoverageExample}
 data <- h5dapply(
@@ -176,7 +175,7 @@ for( n in names(sizeFactors) ){
 }
 ```
 
-Next we plot the pairwise log2 ratios of the size factor adjusted coverage.
+Next we can plot the pairwise log2 ratios of the size factor adjusted coverage in this region.
 ```{r plotLog2Ratios, fig.width=18, fig.height=10}
 suppressPackageStartupMessages(library(reshape))
 suppressPackageStartupMessages(library(ggplot2))
@@ -198,3 +197,7 @@ plot_data <- melt(pairWiseRatio( data, sampleData ), id.vars=c("Start"))
 colnames(plot_data) = c("Position", "Samples", "Ratio")
 ggplot( plot_data, aes( x = Position, y = Ratio, color = Samples ) ) + geom_line() + facet_wrap( ~Samples, ncol = 1)
 ```
+
+Tools for variant calling and visualization
+-------------------------------------------
+In this part of the vignette we will perform some basic variant calling on a tally file and explore the visualization tools provided by `h5vc`. We will use the example tally file from the previous section to work on.

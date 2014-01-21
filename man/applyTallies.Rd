@@ -5,7 +5,7 @@
 This function tallies a set of bam files and prepares the data for writing to an HDF5 tally file.
 }
 \usage{
-applyTallies( bamfiles, chrom, start, stop, q=25, ncycles = 0, max.depth=1000000, prepForHDF5 = TRUE, reference = NULL, stratifyDeletions = FALSE, BPPARAM = NULL)
+applyTallies( bamfiles, chrom, start, stop, q=25, ncycles = 0, max.depth=1000000, prepForHDF5 = TRUE, reference = NULL, stratifyDeletions = FALSE, BPPARAM = SerialParam())
 }
 \arguments{
   \item{bamfiles}{A character vector of filenames of the bam files that should be tallies. Note that for   writing to an HDF5 file the order of this vector must match the order of the Column field in the sampledata object that corresponds to the dataset - see \code{\link{setSampleData}} for details.}
@@ -16,7 +16,7 @@ applyTallies( bamfiles, chrom, start, stop, q=25, ncycles = 0, max.depth=1000000
   \item{start}{ First position of the tally }
   \item{stop}{ Last position of the tally }
   \item{q}{quality cut-off for considering a base call}
-  \item{ncycles}{number of sequencing cycles form the front and back of the read that should be considered unreliable}
+  \item{ncycles}{number of sequencing cycles form the front and back of the read that should be considered unreliable - used for stratifying the nucleotide counts}
   \item{max.depth}{only tally a position if there are less than this many reads overlapping it - can prevent long runtimes in unreliable regions}
   \item{BPPARAM}{BPPARAM object to be passed to the \code{\link[BiocParallel]{bplapply}} call used to apply along the filenames - see \code{BiocParallel} documentation for details }
 }
