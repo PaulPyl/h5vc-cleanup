@@ -80,7 +80,7 @@ batchTallies <- function(
   for( blockID in seq(length = nrow(blocks)) ){
     regID <- paste( "chr", confList$chrom, "block", blockID, sep = "" )
     registries[[regID]] <- makeRegistry(id=regID, seed=123, file.dir=file.path(confList$registryDir, regID), packages = c("h5vc"))
-    ref <- confList$reference[(blocks$Start[blockID] - confList$start):(blocks$End[blockID] - confList$start + 1)]
+    ref <- confList$reference[(blocks$Start[blockID] - confList$start + 1):(blocks$End[blockID] - confList$start + 1)]
     batchMap(registries[[regID]], tallyBAM, confList$bamFiles, more.args = list( "chr" = confList$chrom, "start" = blocks$Start[blockID], "stop" = blocks$End[blockID], "reference" = ref ) )
     submitJobs( registries[[regID]], resources = confList$resources )
     print(paste( "Block #", blockID, " submitted." ))
