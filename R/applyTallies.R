@@ -36,10 +36,9 @@ batchTallyParam <- function(
   chrom, start, stop,
   blocksize = 100000,
   registryDir = tempdir(),
-  resources = list("queue" = "research-rh6", "memory"="4000", "ncpus"="4", walltime="30:00"),
+  resources = list("queue" = "research-rh6", "memory"="4000", "ncpus"="4", walltime="90:00"),
   q=25, ncycles = 0, max.depth=1000000,
-  reference = NULL,
-  replace = FALSE
+  reference = NULL
   ){
   return(list(
     bamFiles = bamFiles,
@@ -52,8 +51,7 @@ batchTallyParam <- function(
     registryDir = registryDir,
     resources = resources,
     q = q, ncycles = ncycles, max.depth = max.depth,
-    reference = reference,
-    replace = replace
+    reference = reference
   ))
 }
 
@@ -106,6 +104,17 @@ batchTallies <- function(
         unlink(registries[[regID]]$file.dir, recursive=TRUE) #remove registry files completely
         registries[[regID]] <- NULL 
         break;
+      }else{
+        if( length(findErrors(registries[[regID]])) > 0 ){
+          print(paste(regID, "has Errors. Check:",registries[[regID]]$filedir))
+          registries[[regID]] <- NULL
+          break;
+        }
+        if( length(findExpired(registries[[regID]])) > 0 ){
+          print(paste(regID, "has Expired jobs. Check:", registries[[regID]]$filedir))
+          registries[[regID]] <- NULL
+          break;
+        }
       }
     }
   }

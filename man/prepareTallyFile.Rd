@@ -6,7 +6,7 @@
 Function for preparing an HDF5 file for storing tally data
 }
 \usage{
-prepareTallyFile( filename, study, chrom, chromlength, nsamples )
+prepareTallyFile( filename, study, chrom, chromlength, nsamples, chunkSize = 10000, compressionLevel = 9 )
 }
 \arguments{
   \item{filename}{Filename of the HDF5 file that should store the tallies}
@@ -14,6 +14,8 @@ prepareTallyFile( filename, study, chrom, chromlength, nsamples )
   \item{chrom}{Chromosome for which the structure should be generated}
   \item{chromlength}{The length of the chromosom, this will be the size of genomic position dimension}
   \item{nsamples}{Number of samples that will be stored in the file}
+  \item{chunkSize}{The size of the chunks used in HDF5 storage, this is specified along the genomic position dimension, by default chunks will always be all data from all samples with the given width along the genomic position dimension}
+  \item{compressionLevel}{Compression level to use in the HDF5 file, defaults to \code{9} (highest), use lower numbers to improve access time at the cost of disk space usage }
 }
 \details{
   This function prepares (and creates if neccessary) an HDF5 file for storing the datasets that are associated with a tally. It creates the required groups and datasets (filled with 0's).
