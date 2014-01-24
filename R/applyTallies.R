@@ -105,13 +105,13 @@ batchTallies <- function(
         registries[[regID]] <- NULL 
         break;
       }else{
-        if( length(findErrors(registries[[regID]])) > 0 ){
-          print(paste(regID, "has Errors. Check:",registries[[regID]]$filedir))
+        if( length(findErrors(registries[[regID]])) > 0 & length(findNotOnSystem(registries[[regID]])) == length(confList$bamFiles) ){
+          print(paste(regID, "has Errors. Check:",registries[[regID]]$file.dir))
           registries[[regID]] <- NULL
           break;
         }
-        if( length(findExpired(registries[[regID]])) > 0 ){
-          print(paste(regID, "has Expired jobs. Check:", registries[[regID]]$filedir))
+        if( length(findExpired(registries[[regID]])) > 0 & length(findNotOnSystem(registries[[regID]])) == length(confList$bamFiles) ){
+          print(paste(regID, "has Expired jobs. Check:", registries[[regID]]$file.dir))
           registries[[regID]] <- NULL
           break;
         }
