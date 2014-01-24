@@ -134,11 +134,11 @@ rerunBatchTallies <- function( confList ){
     confList$start = 1
   }
   blocks <- defineBlocks( confList$start, confList$stop, confList$blocksize )
-  blocksToReRun <- list.files(confList$registryDir)
+  blocksToReRun <- grep( paste("chr", confList$chrom, "block", sep = ""), list.files(confList$registryDir), value = TRUE )
   blocks$ID <- paste( "chr", confList$chrom, "block", seq(length=nrow(blocks)), sep = "" )
   blocks <- subset(blocks, ID %in% blocksToReRun)
   print(paste(nrow(blocks), "unfinished ... re-setting"))
-  unlink( file.path( confList$registryDir, blocksToReRun, recursive = TRUE ) )
+  unlink( file.path( confList$registryDir, blocksToReRun ), recursive = TRUE )
   registries <- .setUpJobs( blocks, confList )
   .waitAndCollect( blocks, confList, registries )
 }
