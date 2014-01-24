@@ -66,15 +66,8 @@ defineBlocks <- function( start, stop, blocksize ){
   return( data.frame( Start = blockstarts, End = blockends ))
 }
 
-batchTallies <- function(
-  confList = batchTallyParam()
-  ){
-  if( confList$start <= 0 ){
-    confList$start = 1
-  }
-  blocks <- defineBlocks( confList$start, confList$stop, confList$blocksize )
+.setUpJobs <- function( blocks, confList, sleep = 0.25 ){
   registries <- list()
-  #Create registires for all blocks and push jobs to cluster
   for( blockID in seq(length = nrow(blocks)) ){
     regID <- paste( "chr", confList$chrom, "block", blockID, sep = "" )
     registries[[regID]] <- makeRegistry(id=regID, seed=123, file.dir=file.path(confList$registryDir, regID), packages = c("h5vc"))
@@ -82,9 +75,14 @@ batchTallies <- function(
     batchMap(registries[[regID]], tallyBAM, confList$bamFiles, more.args = list( "chr" = confList$chrom, "start" = blocks$Start[blockID], "stop" = blocks$End[blockID], "reference" = ref ) )
     submitJobs( registries[[regID]], resources = confList$resources )
     print(paste( "Block #", blockID, " submitted." ))
+    Sys.sleep(sleep)# sleep a while
   }
+  return(registries)
+}
+
+.waitAndCollect <- function(blocks, confList, registries, sleep = 5){
   while( length(registries) > 0 ){
-    Sys.sleep(5)
+    Sys.sleep(sleep)
     print(paste("Still", length(registries), "blocks remaining"))
     for( regID in names(registries)){
       if( length(findDone(registries[[regID]])) == length(confList$bamFiles) ){
@@ -118,5 +116,29 @@ batchTallies <- function(
       }
     }
   }
-  
+}
+
+batchTallies <- function(
+  confList = batchTallyParam()
+  ){
+  if( confList$start <= 0 ){
+    confList$start = 1
+  }
+  blocks <- defineBlocks( confList$start, confList$stop, confList$blocksize )
+  registries <- .setUpJobs( blocks, confList )
+  .waitAndCollect(blocks, confList, registries)
+}
+
+rerunBatchTallies <- function( confList ){
+  if( confList$start <= 0 ){
+    confList$start = 1
+  }
+  blocks <- defineBlocks( confList$start, confList$stop, confList$blocksize )
+  blocksToReRun <- list.files(confList$registryDir)
+  blocks$ID <- paste( "chr", confList$chrom, "block", seq(length=nrow(blocks)), sep = "" )
+  blocks <- subset(blocks, ID %in% blocksToReRun)
+  print(paste(nrow(blocks), "unfinished ... re-setting"))
+  unlink( file.path( confList$registryDir, blocksToReRun, recursive = TRUE ) )
+  registries <- .setUpJobs( blocks, confList )
+  .waitAndCollect( blocks, confList, registries )
 }
