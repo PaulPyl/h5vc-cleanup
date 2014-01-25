@@ -63,13 +63,13 @@ defineBlocks <- function( start, stop, blocksize ){
   }else{
     blockends <- c( blockends, stop )
   }
-  return( data.frame( Start = blockstarts, End = blockends ))
+  return( data.frame( Start = blockstarts, End = blockends, ID = seq(length = length(blockends)) ))
 }
 
 .setUpJobs <- function( blocks, confList, sleep = 0.25 ){
   registries <- list()
   for( blockID in seq(length = nrow(blocks)) ){
-    regID <- paste( "chr", confList$chrom, "block", blockID, sep = "" )
+    regID <- paste( "chr", confList$chrom, "block", blocks$ID[blockID], sep = "" )
     registries[[regID]] <- makeRegistry(id=regID, seed=123, file.dir=file.path(confList$registryDir, regID), packages = c("h5vc"))
     ref <- confList$reference[(blocks$Start[blockID] - confList$start + 1):(blocks$End[blockID] - confList$start + 1)]
     batchMap(registries[[regID]], tallyBAM, confList$bamFiles, more.args = list( "chr" = confList$chrom, "start" = blocks$Start[blockID], "stop" = blocks$End[blockID], "reference" = ref ) )
@@ -81,6 +81,7 @@ defineBlocks <- function( start, stop, blocksize ){
 }
 
 .waitAndCollect <- function(blocks, confList, registries, sleep = 5){
+  expired <- list()
   while( length(registries) > 0 ){
     Sys.sleep(sleep)
     print(paste("Still", length(registries), "blocks remaining"))
@@ -110,8 +111,13 @@ defineBlocks <- function( start, stop, blocksize ){
         }
         if( length(findExpired(registries[[regID]])) > 0 & length(findNotOnSystem(registries[[regID]])) == length(confList$bamFiles) ){
           print(paste(regID, "has Expired jobs. Check:", registries[[regID]]$file.dir))
-          registries[[regID]] <- NULL
-          break;
+          showStatus( registries[[regID]] )
+          if( !(regID %in% expired ) ){
+            expired <- c( expired, regID )  
+          }else{
+            registries[[regID]] <- NULL
+            break;
+          }
         }
       }
     }
@@ -135,8 +141,8 @@ rerunBatchTallies <- function( confList ){
   }
   blocks <- defineBlocks( confList$start, confList$stop, confList$blocksize )
   blocksToReRun <- grep( paste("chr", confList$chrom, "block", sep = ""), list.files(confList$registryDir), value = TRUE )
-  blocks$ID <- paste( "chr", confList$chrom, "block", seq(length=nrow(blocks)), sep = "" )
-  blocks <- subset(blocks, ID %in% blocksToReRun)
+  blocks$regID <- paste( "chr", confList$chrom, "block", block$ID, sep = "" )
+  blocks <- subset(blocks, regID %in% blocksToReRun)
   print(paste(nrow(blocks), "unfinished ... re-setting"))
   unlink( file.path( confList$registryDir, blocksToReRun ), recursive = TRUE )
   registries <- .setUpJobs( blocks, confList )
