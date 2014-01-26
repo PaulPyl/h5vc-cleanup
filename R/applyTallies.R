@@ -93,8 +93,8 @@ defineBlocks <- function( start, stop, blocksize ){
         print("Merging samples")
         results <- mergeTallies(results)
         print(paste("Writing to", confList$destination, "-", confList$group))
-        startpos <- blocks$Start[blockID]
-        endpos <- blocks$End[blockID]
+        startpos <- blocks$Start[blocks$ID == blockID]
+        endpos <- blocks$End[blocks$ID == blockID]
         h5write( results$Counts, confList$destination, paste( confList$group, "Counts", sep = "/" ), index = list( NULL, NULL, NULL, startpos:endpos ) )
         h5write( results$Coverages, confList$destination, paste( confList$group, "Coverages", sep = "/" ), index = list( NULL, NULL, startpos:endpos ) )
         h5write( results$Deletions, confList$destination, paste( confList$group, "Deletions", sep = "/" ), index = list( NULL, NULL, startpos:endpos ) )
@@ -109,16 +109,16 @@ defineBlocks <- function( start, stop, blocksize ){
           registries[[regID]] <- NULL
           break;
         }
-        if( length(findExpired(registries[[regID]])) > 0 & length(findNotOnSystem(registries[[regID]])) == length(confList$bamFiles) ){
-          print(paste(regID, "has Expired jobs. Check:", registries[[regID]]$file.dir))
-          showStatus( registries[[regID]] )
-          if( !(regID %in% expired ) ){
-            expired <- c( expired, regID )  
-          }else{
-            registries[[regID]] <- NULL
-            break;
-          }
-        }
+#        if( length(findExpired(registries[[regID]])) > 0 & length(findNotOnSystem(registries[[regID]])) == length(confList$bamFiles) ){
+#          print(paste(regID, "has Expired jobs. Check:", registries[[regID]]$file.dir))
+#          showStatus( registries[[regID]] )
+#          if( !(regID %in% expired ) ){
+#            expired <- c( expired, regID )  
+#          }else{
+#            registries[[regID]] <- NULL
+#            break;
+#          }
+#        }
       }
     }
   }
@@ -141,7 +141,7 @@ rerunBatchTallies <- function( confList ){
   }
   blocks <- defineBlocks( confList$start, confList$stop, confList$blocksize )
   blocksToReRun <- grep( paste("chr", confList$chrom, "block", sep = ""), list.files(confList$registryDir), value = TRUE )
-  blocks$regID <- paste( "chr", confList$chrom, "block", block$ID, sep = "" )
+  blocks$regID <- paste( "chr", confList$chrom, "block", blocks$ID, sep = "" )
   blocks <- subset(blocks, regID %in% blocksToReRun)
   print(paste(nrow(blocks), "unfinished ... re-setting"))
   unlink( file.path( confList$registryDir, blocksToReRun ), recursive = TRUE )
