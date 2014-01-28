@@ -1,0 +1,130 @@
+h5vc -- Scalabale nucleotide tallies using HDF5
+========================================================
+
+In this document we will illustrate the use of the *h5vc* package for creating and analysing nucleotide tallies of next generation sequencing experiments. 
+
+Motivation
+----------
+-> Take this from the paper
+
+A practical example
+-------------------
+
+Before we get into the details of how to generate an HDF5 tally file for a set of sequencing experiments we will show some examples of the possible analyses one can perform on such a file. The tally file we will use is provided with the *h5vcData* package and if you have not installed this so far you should do so now.
+```{r install_h5vcData, eval=FALSE}
+source("http://bioconductor.org/biocLite.R")
+biocLite("h5vcData")
+```
+
+The first thing we do is set up the session by loading the *h5vc* and *rhdf5* packages and finding the location of the example tally file.
+
+```{r loadPackages}
+suppressPackageStartupMessages(library(h5vc))
+suppressPackageStartupMessages(library(rhdf5))
+
+tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
+```
+
+We can inspect the data contained in this file with the `h5ls` function provided by *rhdf5*.
+```{r listTallyFile}
+h5ls(tallyFile)
+```
+
+In the resulting output we can find the different groups and datasets present in the file and we can extract the relevant sample data attached to those groups in the following way.
+```{r getSampleData}
+sampleData <- getSampleData( tallyFile, "/ExampleStudy/16" )
+sampleData
+```
+
+The `sampleData` object is a `data.frame` that contains information about the samples whose nucleotide tallies are present in the file. We can modify this object (e.g. add new columns) and write it back to the file using the `setSampleData` function, but we must be aware that a certain set of columns have to be present (`Sample`, `Patient`, `Column` and `Type`).
+
+```{r setSampleData}
+sampleData$ClinicalVariable <- rnorm(nrow(sampleData))
+setSampleData( tallyFile, "/ExampleStudy/16", sampleData )
+sampleData
+```
+
+Now that we can find the sample metadat in the file it is time to extract some of the nuclotide tally data stored there. We can use two functions to achieve this, `h5readBlock` can be used to read a specified block of data along a given dimension (e.g. a region along the genomic position) and `h5dapply` can be used to apply a function in a blockwise fashion along a specified dimension (e.g. calculating coverage in bins of a certain size along the genomic position dimension).
+
+We can read out a block of data in the following way:
+```{r h5readBlockExample}
+data <- h5readBlock(
+  filename = tallyFile,
+  group = "/ExampleStudy/16",
+  names = c( "Coverages", "Counts" ),
+  range = c(29000000,29001000)
+  )
+str(data)
+```
+
+Normally we will want to perform some kind of calculation with the data and store the results instead of the whole tally, for this purpose we can use the `h5dapply` function which has a very similar interface to `h5readBlock` but splits the range into blocks and applies a function provided by the user to those blocks, returning the result.
+
+In the following example we calculate the coverage of the samples present in the example tally file by applying the `binnedCoverage` function in blocks along the genome.
+
+```{r h5dapplyExample}
+coverages <- h5dapply(
+  filename = tallyFile,
+  group = "/ExampleStudy/16",
+  names = c( "Coverages" ),
+  dims = c(3),
+  range = c(29000000,29005000),
+  blocksize = 500,
+  FUN = binnedCoverage,
+  sampleData
+  )
+options(scipen=10)
+do.call( rbind, coverages )
+```
+
+Note that `binnedCoverage` takes an additional parameter `sampleData` which we provide to the function as well. Furthermore we specify the `blocksize` to be 500 bases and we specify the `dims` parameter to tell `h5dapply` along which dimension of the selected datasets ("Coverages" in this case) shall be processed (dimension number 3 is the genomic position in the "Coverages" dataset).
+
+In the same way we can perform variant calling by using `h5dapply` together with a variant calling function like `callVariantsPaired` or `callVariantsSingle`.
+
+```{r callVariantsExample}
+variants <- h5dapply(
+  filename = tallyFile,
+  group = "/ExampleStudy/16",
+  names = c( "Coverages", "Counts", "Deletions", "Reference" ),
+  range = c(29950000,30000000),
+  blocksize = 10000,
+  FUN = callVariantsPaired,
+  sampledata = sampleData,
+  cl = vcConfParams(returnDataPoints = TRUE)
+  )
+variants <- do.call( rbind, variants )
+variants$AF <- (variants$caseCountFwd + variants$caseCountRev) / (variants$caseCoverageFwd + variants$caseCoverageRev)
+subset( variants, AF > 0.2 )
+```
+
+For details about the parameters and behaviour of `callVariantsPaired` have a look at the corresponding manual page ( i.e. `?callVariantsPaired` ).
+
+A function has to have a named parameter `data` as its first argument in order to be compatible with `h5dapply`, in this case data is a list of the same structure as the one returned by `h5readBlock`.
+
+Once we have determined the location of an interesting variant, like `16:29979628-29979628:G/A` in our case, we can create a `mismatchPlot` in the region around it to get a better feeling for the variant. To this end we use the `mismatchPlot` function on the tallies in the region in the following way:
+```{r mismatchPlotExamples, fig.width=12, fig.height=8}
+windowsize <- 35
+position <- variants$Start[1]
+data <- h5readBlock(
+    filename = tallyFile,
+    group = paste( "/ExampleStudy", variants$Chrom[1], sep="/" ),
+    names = c("Coverages","Counts","Deletions"),
+    range = c( position - windowsize, position + windowsize)
+  )
+patient <- sampleData$Patient[sampleData$Sample == variants$Sample[1]]
+p <- mismatchPlot(
+  data = data,
+  sampledata = sampleData,
+  samples = sampleData$Sample[sampleData$Patient == patient],
+  windowsize = windowsize,
+  position = position
+  )
+print(p)
+```
+
+This plot shows the region 35 bases up and downstream of the variant. It shows one panel for each sample associated with the patient that carries the variant (selected by the line `sampleData$Sample[sampleData$Patient == patient]`) and each panel is centered on the varian position in the x-axis and the y-axis encodes coverage and mismatches (negative values are on the reverse strand). The grey area is the coverage and the coloured boxes are mismatches.
+For more details on this plot see `?mismatchPlot`.
+
+With this example we will end our practical example and move on to sections detailing more involved analysis and, most importantly, the creation of tally files from bam files.
+
+Creating tally files
+--------------------
