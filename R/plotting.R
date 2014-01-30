@@ -1,4 +1,7 @@
 mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsize, position, plotReference = TRUE ){
+  for( ds in names(data) ){ #strip dimnames to ensure functionality downstream - you have to make sure your data is in the correct format yourself
+    dimnames(data[[ds]]) <- NULL
+  }
   sampleColumns = sampledata$Column[ match(samples, sampledata$Sample) ]
   stopifnot(length(sampleColumns)>0, !any(is.na(sampleColumns)))
   stopifnot(is.numeric(windowsize), length(windowsize)==1,

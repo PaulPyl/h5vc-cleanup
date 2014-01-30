@@ -1,4 +1,4 @@
-prepareTallyFile <- function( filename, study, chrom, chromlength, nsamples, chunkSize = 10000, compressionLevel = 9 ){
+prepareTallyFile <- function( filename, study, chrom, chromlength, nsamples, chunkSize = 50000, compressionLevel = 9 ){
   h5createFile(filename)
   group <- paste( study, chrom, sep = "/" )
   h5createGroup(filename, study) # create the toplevel group first

@@ -7,7 +7,7 @@ This is the central function of the h5vc package, allows an apply
 operation along common dimensions of datasets in a tally file.
 }
 \usage{
-h5dapply( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, verbose = FALSE)
+h5dapply( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, verbose = FALSE,  BPPARAM = SerialParam())
 }
 \arguments{
   \item{filename}{ The name of a tally file to process }
@@ -28,6 +28,7 @@ h5dapply( filename, group, blocksize, FUN = function(x) x, ... , names, dims, ra
     or set of samples, etc. - optional (defaults to the whole chromosome)}
   \item{verbose}{Boolean flag that controls the amount of messages being
     printed by \code{h5dapply}}
+  \item{BPPARAM}{BPPARAM object to be passed to the \code{\link[BiocParallel]{bplapply}} call used to apply \code{FUN} to the blocks - see \code{BiocParallel} documentation for details }
 }
 \details{
 This function applys parameter \code{FUN} to blocks along a specified

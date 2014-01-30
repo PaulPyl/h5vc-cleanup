@@ -80,8 +80,9 @@ defineBlocks <- function( start, stop, blocksize ){
   return(registries)
 }
 
-.waitAndCollect <- function(blocks, confList, registries, sleep = 5){
-  expired <- list()
+.waitAndCollect <- function(blocks, confList, registries, sleep = 5, nTries = 5){
+  expired <- rep( nTries, length(registries) )
+  names(expired) <- names(registries)
   while( length(registries) > 0 ){
     Sys.sleep(sleep)
     print(paste("Still", length(registries), "blocks remaining"))
@@ -109,16 +110,17 @@ defineBlocks <- function( start, stop, blocksize ){
           registries[[regID]] <- NULL
           break;
         }
-#        if( length(findExpired(registries[[regID]])) > 0 & length(findNotOnSystem(registries[[regID]])) == length(confList$bamFiles) ){
-#          print(paste(regID, "has Expired jobs. Check:", registries[[regID]]$file.dir))
-#          showStatus( registries[[regID]] )
-#          if( !(regID %in% expired ) ){
-#            expired <- c( expired, regID )  
-#          }else{
-#            registries[[regID]] <- NULL
-#            break;
-#          }
-#        }
+       if( length(findExpired(registries[[regID]])) > 0 & length(findNotOnSystem(registries[[regID]])) == length(confList$bamFiles) ){
+         print(paste(regID, "has Expired jobs."))
+         if( expired[regID] > 0 ){
+           expired[regID] <- expired[regID] - 1
+         }else{
+           showStatus( registries[[regID]] )
+           print(paste( "Discarding, registry is in folder:", registries[[regID]]$file.dir) )
+           registries[[regID]] <- NULL
+           break;
+         }
+       }
       }
     }
   }

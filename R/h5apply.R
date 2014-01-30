@@ -1,6 +1,6 @@
 # We should add a functionality to subset on the samples to be prepared for really large cohorts, question is how specific to the tally file format this can be
 # 'names', 'dims' 'range' need to come after '...' since they can be missing.
-h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, verbose = FALSE) {
+h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, verbose = FALSE, BPPARAM = SerialParam() ) {
   itemlist = h5ls( filename )
   itemlist = itemlist[grep( group, itemlist$group ), ]
   datasets = itemlist[ itemlist$group == group & itemlist$otype == "H5I_DATASET", ]
@@ -61,7 +61,7 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
   stopifnot(all(blockstart>=range[1], blockend>=range[1], blockstart<=range[2], blockend<=range[2])) ## silly check, remove once code is stable
 
   blocks = paste( blockstart, blockend, sep=":" )
-  ret = lapply(
+  ret = bplapply(
     seq(along=blocks),
     function( b ){
       if(verbose)
@@ -75,7 +75,7 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
       }
       vec$h5dapplyInfo <- list( Blockstart = blockstart[b], Blockend = blockend[b], Datasets = datasets, Group = group )
       FUN(vec, ... )
-    }
+    }, BPPARAM = BPPARAM
     )
   base::names(ret) = blocks
   H5Fclose(f)
