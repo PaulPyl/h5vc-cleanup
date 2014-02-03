@@ -15,7 +15,7 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
     datasets = datasets[ name_order, ]
   }
   datasets$DimCount = sapply( strsplit( datasets$dim, split=" x " ), length )
-  f <- H5Fopen(filename)
+  f <- H5Fopen(filename, flags = "H5F_ACC_RDONLY")
   g <- H5Gopen(f, group )
   if( missing(dims) ){
     if( !("Counts" %in% itemlist$name) ){
@@ -26,6 +26,8 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
     dimensions = as.list(H5Sget_simple_extent_dims(s)$size)
     base::names( dimensions ) = c( "Base", "Sample", "Strand", "Position" )
     datasets$PosDim = sapply( strsplit( datasets$dim, split=" x " ), function(x) which( x == dimensions$Position ) )
+    H5Sclose(s)
+    H5Dclose(d) 
   }else{
     if(missing(names))
       stop("If argument 'dims' is specified, argument 'names' must be provided, too, to avoid ambiguous results.")
@@ -39,7 +41,10 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
     function( i ){
       d <- H5Dopen(g, datasets$name[i])
       s <- H5Dget_space(d)
-      H5Sget_simple_extent_dims(s)$size[datasets$PosDim[i]]
+      ret <- H5Sget_simple_extent_dims(s)$size[datasets$PosDim[i]]
+      H5Sclose(s)
+      H5Dclose(d)
+      return(ret)
     })
   if( length(unique(chromlength)) == 1 ){
     chromlength = chromlength[1]
@@ -50,7 +55,8 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
   if( missing(range) ){
     range = c( 1, chromlength )
   }
-  
+  H5Gclose(g)
+  H5Fclose(f)
   stopifnot( is.numeric(range), length(range) == 2, diff(range) > 0, range[1] >= 1, range[2] <= chromlength )
   
   blocksize  = min(blocksize, diff(range))
@@ -78,6 +84,5 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
     }, BPPARAM = BPPARAM
     )
   base::names(ret) = blocks
-  H5Fclose(f)
   return( ret )
 }

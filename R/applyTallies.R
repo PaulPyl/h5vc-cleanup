@@ -80,6 +80,25 @@ defineBlocks <- function( start, stop, blocksize ){
   return(registries)
 }
 
+collectTallies <- function(blocks, confList, registries ){
+  for( regID in names(registries)){
+    print(paste("collecting data from registry:", regID))
+    results <- loadResults( registries[[regID]] )
+    blockID <- as.numeric(strsplit(regID, split = "block")[[1]][2])
+    print("Merging samples")
+    results <- mergeTallies(results)
+    print(paste("Writing to", confList$destination, "-", confList$group))
+    startpos <- blocks$Start[blocks$ID == blockID]
+    endpos <- blocks$End[blocks$ID == blockID]
+    h5write( results$Counts, confList$destination, paste( confList$group, "Counts", sep = "/" ), index = list( NULL, NULL, NULL, startpos:endpos ) )
+    h5write( results$Coverages, confList$destination, paste( confList$group, "Coverages", sep = "/" ), index = list( NULL, NULL, startpos:endpos ) )
+    h5write( results$Deletions, confList$destination, paste( confList$group, "Deletions", sep = "/" ), index = list( NULL, NULL, startpos:endpos ) )
+    h5write( results$Reference, confList$destination, paste( confList$group, "Reference", sep = "/" ), index = list( startpos:endpos ) )
+    print("done ... cleaning up")
+    unlink(registries[[regID]]$file.dir, recursive=TRUE) #remove registry files completely
+  }
+}
+
 .waitAndCollect <- function(blocks, confList, registries, sleep = 5, nTries = 5){
   expired <- rep( nTries, length(registries) )
   names(expired) <- names(registries)
