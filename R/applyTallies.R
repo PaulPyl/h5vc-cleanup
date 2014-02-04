@@ -167,7 +167,7 @@ rerunBatchTallies <- function( confList ){
   print(paste(nrow(blocks), "unfinished ... trying to collect"))
   registries <- lapply( blocksToReRun, function(regID) loadRegistry(file.path( confList$registryDir, regID ) ) )
   names(registries) <- blocksToReRun
-  .waitAndCollect( blocks, confList, registries )
+  .waitAndCollect( blocks, confList, registries, nTries = 0 )
   blocks <- defineBlocks( confList$start, confList$stop, confList$blocksize )
   blocksToReRun <- grep( paste("chr", confList$chrom, "block", sep = ""), list.files(confList$registryDir), value = TRUE )
   blocks$regID <- paste( "chr", confList$chrom, "block", blocks$ID, sep = "" )

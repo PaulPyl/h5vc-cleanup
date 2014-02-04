@@ -1,6 +1,6 @@
 # We should add a functionality to subset on the samples to be prepared for really large cohorts, question is how specific to the tally file format this can be
 # 'names', 'dims' 'range' need to come after '...' since they can be missing.
-h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, verbose = FALSE, BPPARAM = SerialParam() ) {
+h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, verbose = FALSE, BPPARAM = NULL ) {
   itemlist = h5ls( filename )
   itemlist = itemlist[grep( group, itemlist$group ), ]
   datasets = itemlist[ itemlist$group == group & itemlist$otype == "H5I_DATASET", ]
@@ -67,22 +67,32 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
   stopifnot(all(blockstart>=range[1], blockend>=range[1], blockstart<=range[2], blockend<=range[2])) ## silly check, remove once code is stable
 
   blocks = paste( blockstart, blockend, sep=":" )
-  ret = bplapply(
-    seq(along=blocks),
-    function( b ){
-      if(verbose)
-        message( "Processing Block #", b, ": ", blocks[b], sep="")
-      vec = vector(mode="list", length=nrow(datasets))
-      names(vec) = datasets$name 
-      for( i in seq_len(nrow(datasets)) ){
-        idx_list = vector(mode="list", length=datasets$DimCount[i] )
-        idx_list[[ datasets$PosDim[i] ]] = blockstart[b]:blockend[b]
-        vec[[i]] = h5read( filename, paste( group, datasets$name[i], sep="/" ), index = idx_list, bit64conversion='bit64' )
-      }
-      vec$h5dapplyInfo <- list( Blockstart = blockstart[b], Blockend = blockend[b], Datasets = datasets, Group = group )
-      FUN(vec, ... )
-    }, BPPARAM = BPPARAM
+  
+  applyFUN <- function( b ){
+    if(verbose)
+      message( "Processing Block #", b, ": ", blocks[b], sep="")
+    vec = vector(mode="list", length=nrow(datasets))
+    names(vec) = datasets$name 
+    for( i in seq_len(nrow(datasets)) ){
+      idx_list = vector(mode="list", length=datasets$DimCount[i] )
+      idx_list[[ datasets$PosDim[i] ]] = blockstart[b]:blockend[b]
+      vec[[i]] = h5read( filename, paste( group, datasets$name[i], sep="/" ), index = idx_list, bit64conversion='bit64' )
+    }
+    vec$h5dapplyInfo <- list( Blockstart = blockstart[b], Blockend = blockend[b], Datasets = datasets, Group = group )
+    FUN(vec, ... )
+  }
+  if(is.null(BPPARAM)){
+    ret = lapply(
+      seq(along=blocks),
+      applyFUN
     )
+  }else{
+    ret = bplapply(
+      seq(along=blocks),
+      applyFUN, BPPARAM = BPPARAM
+    )
+  }
+  
   base::names(ret) = blocks
   return( ret )
 }
