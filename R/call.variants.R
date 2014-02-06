@@ -80,6 +80,7 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
       rep( cov_filter, dim(count_filter)[1] ),
       nrow = dim(count_filter)[1], byrow=TRUE ) & count_filter
     varpos = which(colSums( combined_filter ) > 0)
+    varpos = varpos[data$Reference[varpos] != -1 ] # remove positions with unknown reference
     if( cl$returnDataPoints ){
       if( length(varpos) > 0 ){
         idxs = lapply( varpos, function(j) which(combined_filter[,j]) )
