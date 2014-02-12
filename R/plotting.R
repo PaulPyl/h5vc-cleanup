@@ -76,7 +76,7 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
     p <- arrangeGrob(
       mmp + theme(axis.text.x = element_blank(), axis.ticks.x=element_blank(), plot.margin = unit(c(0,0,0,0), "points"), panel.margin = unit(0,"points")),
       refPlot + theme(plot.margin = unit(c(0,0,0,0), "points"), panel.margin = unit(0,"points")),
-      heights = c( unit(0.8, "npc"), unit(0.2, "npc") ))
+      heights = c( unit(0.9, "npc"), unit(0.1, "npc") ))
     return( p )
   }else{
     return( mmp )
