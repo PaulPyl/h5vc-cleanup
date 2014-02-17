@@ -5,7 +5,7 @@
 Functions to do analyses based on coverage
 }
 \usage{
-binnedCoverage( data, sampledata )
+binnedCoverage( data, sampledata, gccount = FALSE )
 }
 
 \arguments{
@@ -14,6 +14,7 @@ binnedCoverage( data, sampledata )
   sample) and columns \code{Type}, \code{Column} and (\code{SampleGroup}
   or \code{Patient}). The tally file should contain this information as
   a group attribute, see \code{getSampleData} for an example.}
+  \item{gccount}{Boolean flag to specify whether the gc count of the bin should be reported as well, \code{Reference} must be a slot in the \code{data} object}
 }
 \details{
   Explanations:
@@ -43,7 +44,8 @@ Paul Pyl
     blocksize = 1000,
     FUN = binnedCoverage,
     sampledata = sampleData,
-    names = c( "Coverages" ),
+    gccount = TRUE,
+    names = c( "Coverages", "Reference" ),
     range = c(38900000,39000000)
   )
   data <- do.call(rbind, data)
