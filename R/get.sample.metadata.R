@@ -1,5 +1,5 @@
 getSampleData <- function( filename, group ){
-  f <- H5Fopen(filename)
+  f <- H5Fopen(filename, flags = "H5F_ACC_RDONLY")
   g <- H5Gopen(f, group )
   legacyFields <- c( "SampleNames"="Sample", "SampleColumns"="Column", "SampleTypes"="Type", "SamplePatients"="Patient" )
   ret = list()
@@ -22,6 +22,8 @@ getSampleData <- function( filename, group ){
     }
     ret[[attrname]] <- NULL
   }
+  H5Gclose(g)
+  H5Fclose(f)
   if( all( legacyFields %in% names(ret)) ){
     ret <- as.data.frame(ret)
     ret$Column = ret$Column + 1 #R counts from 1, Python from 0

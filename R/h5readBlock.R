@@ -15,7 +15,7 @@ h5readBlock <- function( filename, group, names, dims, range, verbose = FALSE ){
     datasets = datasets[ name_order, ]
   }
   datasets$DimCount = sapply( strsplit( datasets$dim, split=" x " ), length )
-  f <- H5Fopen(filename)
+  f <- H5Fopen(filename, flags = "H5F_ACC_RDONLY")
   g <- H5Gopen(f, group )
   if( missing(dims) ){
     if( !("Counts" %in% itemlist$name) ){
