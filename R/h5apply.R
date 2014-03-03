@@ -1,6 +1,20 @@
+.sampleDimMap <- list(
+  "Counts" = 2,
+  "Coverages" = 1,
+  "Deletions" = 1,
+  "Reference" = NULL
+  )
+
 # We should add a functionality to subset on the samples to be prepared for really large cohorts, question is how specific to the tally file format this can be
 # 'names', 'dims' 'range' need to come after '...' since they can be missing.
-h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, verbose = FALSE, BPPARAM = NULL ) {
+h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, samples = NULL, sampleDimMap = .sampleDimMap, verbose = FALSE, BPPARAM = NULL ) {
+  sampleData <- getSampleData( filename, group )
+  if( !is.null(samples) ){
+    stopifnot(all(samples %in% sampleData$Sample))
+  }else{
+    samples = sampleData$Sample  
+  }
+  selectedColumns <- subset( sampleData, Sample %in% samples )$Column
   itemlist = h5ls( filename )
   itemlist = itemlist[grep( group, itemlist$group ), ]
   datasets = itemlist[ itemlist$group == group & itemlist$otype == "H5I_DATASET", ]
@@ -75,7 +89,14 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
     names(vec) = datasets$name 
     for( i in seq_len(nrow(datasets)) ){
       idx_list = vector(mode="list", length=datasets$DimCount[i] )
-      idx_list[[ datasets$PosDim[i] ]] = blockstart[b]:blockend[b]
+      idx_list[[ datasets$PosDim[i] ]] <- blockstart[b]:blockend[b]
+      sampleDim <- sampleDimMap[[datasets$name[i]]]
+      if(!is.null(sampleDim)){
+        if( sampleDim == datasets$PosDim[i] & !all( sampleData$Sample %in% samples) ){
+          stop("Specified binning dimension equals sample dimension - can't subset by sample")
+        }
+        idx_list[[ sampleDim ]] <- selectedColumns
+      }
       vec[[i]] = h5read( filename, paste( group, datasets$name[i], sep="/" ), index = idx_list, bit64conversion='bit64' )
     }
     vec$h5dapplyInfo <- list( Blockstart = blockstart[b], Blockend = blockend[b], Datasets = datasets, Group = group )

@@ -7,7 +7,7 @@ This is the central function of the h5vc package, allows an apply
 operation along common dimensions of datasets in a tally file.
 }
 \usage{
-h5dapply( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, verbose = FALSE,  BPPARAM = SerialParam())
+h5dapply( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, samples = NULL, sampleDimMap = .sampleDimMap, verbose = FALSE,  BPPARAM = SerialParam())
 }
 \arguments{
   \item{filename}{ The name of a tally file to process }
@@ -26,6 +26,8 @@ h5dapply( filename, group, blocksize, FUN = function(x) x, ... , names, dims, ra
   \item{range}{The range along the specified dimensions which should be
     processed, this allows for limiting the apply to a specific region
     or set of samples, etc. - optional (defaults to the whole chromosome)}
+  \item{samples}{Character vector of sample names - must match contents of sampleData stored in the \code{tallyFile}}
+  \item{sampleDimMap}{A list mapping dataset names to their respective sample dimensions - default provides values for "Counts", "Coverages", "Deletions" and "Reference"}
   \item{verbose}{Boolean flag that controls the amount of messages being
     printed by \code{h5dapply}}
   \item{BPPARAM}{BPPARAM object to be passed to the \code{\link[BiocParallel]{bplapply}} call used to apply \code{FUN} to the blocks - see \code{BiocParallel} documentation for details }
@@ -74,6 +76,21 @@ Paul Pyl
     FUN = function(x) rowSums(x$Coverages),
     names = c( "Coverages" ),
     range = c(29000000,29010000),
+    verbose = TRUE
+    )
+  coverages <- do.call( rbind, data )
+  colnames(coverages) <- sampleData$Sample[order(sampleData$Column)]
+  coverages
+  #Subsetting by Sample
+  sampleData <- sampleData[sampleData$Patient == "Patient5",]
+  data <- h5dapply( #extracting coverage using h5dapply
+    filename = tallyFile,
+    group = "/ExampleStudy/16",
+    blocksize = 1000,
+    FUN = function(x) rowSums(x$Coverages),
+    names = c( "Coverages" ),
+    range = c(29000000,29010000),
+    samples = sampleData$Sample,
     verbose = TRUE
     )
   coverages <- do.call( rbind, data )

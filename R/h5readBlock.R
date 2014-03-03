@@ -1,6 +1,13 @@
 # We should add a functionality to subset on the samples to be prepared for really large cohorts, question is how specific to the tally file format this can be
 # 'names', 'dims' 'range' need to come after '...' since they can be missing.
-h5readBlock <- function( filename, group, names, dims, range, verbose = FALSE ){
+h5readBlock <- function( filename, group, names, dims, range, samples = NULL, sampleDimMap = .sampleDimMap, verbose = FALSE ){
+  sampleData <- getSampleData( filename, group )
+  if( !is.null(samples) ){
+    stopifnot(all(samples %in% sampleData$Sample))
+  }else{
+    samples = sampleData$Sample  
+  }
+  selectedColumns <- subset( sampleData, Sample %in% samples )$Column
   itemlist = h5ls( filename )
   itemlist = itemlist[grep( group, itemlist$group ), ]
   datasets = itemlist[ itemlist$group == group & itemlist$otype == "H5I_DATASET", ]
@@ -61,6 +68,13 @@ h5readBlock <- function( filename, group, names, dims, range, verbose = FALSE ){
   for( i in seq_len(nrow(datasets)) ){
     idx_list = vector(mode="list", length=datasets$DimCount[i] )
     idx_list[[ datasets$PosDim[i] ]] = blockstart:blockend
+    sampleDim <- sampleDimMap[[datasets$name[i]]]
+    if(!is.null(sampleDim)){
+      if( sampleDim == datasets$PosDim[i] & !all( sampleData$Sample %in% samples) ){
+        stop("Specified binning dimension equals sample dimension - can't subset by sample")
+      }
+      idx_list[[ sampleDim ]] <- selectedColumns
+    }
     vec[[i]] = h5read( filename, paste( group, datasets$name[i], sep="/" ), index = idx_list, bit64conversion='bit64' )
   }
   vec$h5dapplyInfo <- list( Blockstart = blockstart, Blockend = blockend, Datasets = datasets, Group = group )

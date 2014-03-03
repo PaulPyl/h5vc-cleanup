@@ -6,7 +6,7 @@
 A simple access function for extracting a single block of data from a tally file, use \code{\link{h5dapply}} for applying functions on multiple blocks / extracting multiple blocks form a tally file.
 }
 \usage{
-h5readBlock( filename, group, names, dims, range, verbose = FALSE )
+h5readBlock( filename, group, names, dims, range, samples = NULL, sampleDimMap = .sampleDimMap, verbose = FALSE )
 }
 \arguments{
   \item{filename}{ The name of a tally file to process }
@@ -18,6 +18,8 @@ h5readBlock( filename, group, names, dims, range, verbose = FALSE )
     dimensions between the datsets. - optional (defaults to the genomic position dimension)}
   \item{range}{The range along the specified dimensions which should be
     extracted }
+  \item{samples}{Character vector of sample names - must match contents of sampleData stored in the \code{tallyFile}}
+  \item{sampleDimMap}{A list mapping dataset names to their respective sample dimensions - default provides values for "Counts", "Coverages", "Deletions" and "Reference"}
   \item{verbose}{Boolean flag that controls the amount of messages being
     printed by \code{h5dapply}}
 }
@@ -50,6 +52,18 @@ data <- h5readBlock( #extracting coverage, deletions and reference using h5dread
   group = "/ExampleStudy/16",
   names = c( "Coverages", "Deletions", "Reference" ),
   range = c(29000000,29010000),
+  verbose = TRUE
+)
+str(data)
+sampleData <- getSampleData( tallyFile, "/ExampleStudy/16" )
+#Subsetting by Sample
+sampleData <- sampleData[sampleData$Patient == "Patient8",]
+data <- h5readBlock( #extracting coverage, deletions and reference using h5dreadBlock
+  filename = tallyFile,
+  group = "/ExampleStudy/16",
+  names = c( "Coverages", "Deletions", "Reference" ),
+  range = c(29000000,29010000),
+  samples = sampleData$Sample,
   verbose = TRUE
 )
 str(data)
