@@ -56,8 +56,8 @@ batchTallyParam <- function(
 }
 
 defineBlocks <- function( start, stop, blocksize ){
-  if( stop - start < blocksize ){
-    stop( paste("Selected blocksize (", blocksize, ") is larger than the length of the interval (", start, "-", stop, "). Reduce blocksize accordingly.") )
+  if( stop - start < blocksize - 1){
+    stop( paste("Selected blocksize (", blocksize, ") is larger than the length of the interval [", start, ", ", stop, "]. Reduce blocksize accordingly.") )
   }
   blockstarts <- seq(start, stop, blocksize)
   blockends <- seq(start + blocksize, stop, blocksize)

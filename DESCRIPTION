@@ -9,4 +9,4 @@ License: GPL (>= 3)
 VignetteBuilder: knitr
 Depends: grid, gridExtra, ggplot2
 Imports: rhdf5, reshape, IRanges, Biostrings, Rsamtools, methods, GenomicRanges, abind, BiocParallel, BatchJobs
-Suggests: knitr, locfit, BSgenome.Hsapiens.UCSC.hg19, h5vcData
+Suggests: knitr, locfit, BSgenome.Hsapiens.UCSC.hg19, h5vcData, bit64
