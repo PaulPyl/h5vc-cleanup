@@ -56,6 +56,9 @@ batchTallyParam <- function(
 }
 
 defineBlocks <- function( start, stop, blocksize ){
+  if( stop - start < blocksize ){
+    stop( paste("Selected blocksize (", blocksize, ") is larger than the length of the interval (", start, "-", stop, "). Reduce blocksize accordingly.") )
+  }
   blockstarts <- seq(start, stop, blocksize)
   blockends <- seq(start + blocksize, stop, blocksize)
   if( stop %% blocksize == 0){
@@ -69,7 +72,7 @@ defineBlocks <- function( start, stop, blocksize ){
 .setUpJobs <- function( blocks, confList, sleep = 0.25 ){
   registries <- list()
   for( blockID in seq(length = nrow(blocks)) ){
-    regID <- paste( "chr", confList$chrom, "block", blocks$ID[blockID], sep = "" )
+    regID <- paste( "chr", gsub(pattern="\\.", replacement="_", confList$chrom), "block", blocks$ID[blockID], sep = "" )
     registries[[regID]] <- makeRegistry(id=regID, seed=123, file.dir=file.path(confList$registryDir, regID), packages = c("h5vc"))
     ref <- confList$reference[(blocks$Start[blockID] - confList$start + 1):(blocks$End[blockID] - confList$start + 1)]
     batchMap(registries[[regID]], tallyBAM, confList$bamFiles, more.args = list( "chr" = confList$chrom, "start" = blocks$Start[blockID], "stop" = blocks$End[blockID], "reference" = ref ) )
@@ -162,7 +165,7 @@ rerunBatchTallies <- function( confList, tryCollect = TRUE ){
   }
   blocks <- defineBlocks( confList$start, confList$stop, confList$blocksize )
   blocksToReRun <- grep( paste("chr", confList$chrom, "block", sep = ""), list.files(confList$registryDir), value = TRUE )
-  blocks$regID <- paste( "chr", confList$chrom, "block", blocks$ID, sep = "" )
+  blocks$regID <- paste( "chr", gsub("\\.", "_", confList$chrom), "block", blocks$ID, sep = "" )
   blocks <- subset(blocks, regID %in% blocksToReRun)
   if( tryCollect ){
     print(paste(nrow(blocks), "unfinished ... trying to collect"))
