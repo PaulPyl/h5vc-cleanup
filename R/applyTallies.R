@@ -60,9 +60,10 @@ defineBlocks <- function( start, stop, blocksize ){
     stop( paste("Selected blocksize (", blocksize, ") is larger than the length of the interval [", start, ", ", stop, "]. Reduce blocksize accordingly.") )
   }
   blockstarts <- seq(start, stop, blocksize)
-  blockends <- seq(start + blocksize, stop, blocksize)
+  blockends <- seq(start + blocksize - 1, stop, blocksize)
   if( stop %% blocksize == 0){
-    blockstarts <- blockstarts[-length(blockstarts)]
+    if(length(blockstarts) > 1)
+      blockstarts <- blockstarts[-length(blockstarts)]
   }else{
     blockends <- c( blockends, stop )
   }
