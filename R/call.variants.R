@@ -183,6 +183,8 @@ callDeletionsPaired <- function( data, sampledata, cl = vcConfParams() ){
           Start = delpos + data$h5dapplyInfo$Blockstart - 1,
           End = delpos + data$h5dapplyInfo$Blockstart - 1,
           Sample = names(cases)[i],
+          altAllele = "-",
+          refAllele = bases[ data$Reference[delpos] + 1 ],
           caseCountFwd = sapply( delpos, function(j) caseDeletions[1,j]),
           caseCountRev = sapply( delpos, function(j) caseDeletions[2,j]),
           caseCoverageFwd = sapply( delpos, function(j) caseCoverage[1,j]),
@@ -213,6 +215,8 @@ callDeletionsPaired <- function( data, sampledata, cl = vcConfParams() ){
             ol = IRanges::findOverlaps(reduced_gr, tmp_gr)
             reduced_gr$caseCountFwd = NA
             reduced_gr$caseCountRev = NA
+            reduced_gr$altAllele = "-"
+            reduced_gr$refAllele = NA
             reduced_gr$caseCoverageFwd = NA
             reduced_gr$caseCoverageRev = NA
             reduced_gr$controlCountFwd = NA
@@ -220,12 +224,13 @@ callDeletionsPaired <- function( data, sampledata, cl = vcConfParams() ){
             reduced_gr$controlCoverageFwd = NA
             reduced_gr$controlCoverageRev = NA
             if( cl$annotateWithBackground ){
+              reduced_gr$backgroundFrequencyFwd = NA
+              reduced_gr$backgroundFrequencyRev = NA
               reduced_gr$pValueFwd = NA
               reduced_gr$pValueRev = NA
-              reduced_gr$backgroundFrequencyFwd = NA
-              reduced_gr$backgroundFrequencyRev =NA
             }
             for( id in seq( length(reduced_gr) ) ){
+              reduced_gr$refAllele = paste0(tmp$refAllele[ol@subjectHits[ol@queryHits==id]])
               reduced_gr$caseCoverageFwd[id] = cl$mergeAggregator(tmp$caseCoverageFwd[ol@subjectHits[ol@queryHits==id]])
               reduced_gr$caseCoverageRev[id] = cl$mergeAggregator(tmp$caseCoverageRev[ol@subjectHits[ol@queryHits==id]])
               reduced_gr$caseCountFwd[id] = cl$mergeAggregator(tmp$caseCountFwd[ol@subjectHits[ol@queryHits==id]])
@@ -235,10 +240,10 @@ callDeletionsPaired <- function( data, sampledata, cl = vcConfParams() ){
               reduced_gr$controlCountFwd[id] = cl$mergeAggregator(tmp$controlCountFwd[ol@subjectHits[ol@queryHits==id]])
               reduced_gr$controlCountRev[id] = cl$mergeAggregator(tmp$controlCountRev[ol@subjectHits[ol@queryHits==id]])
               if( cl$annotateWithBackground ){
-                reduced_gr$pValueFwd[id] = cl$pValueAggregator(tmp$pValueFwd[ol@subjectHits[ol@queryHits==id]])
-                reduced_gr$pValueRev[id] = cl$pValueAggregator(tmp$pValueRev[ol@subjectHits[ol@queryHits==id]])
                 reduced_gr$backgroundFrequencyFwd[id] = cl$mergeAggregator(tmp$backgroundFrequencyFwd[ol@subjectHits[ol@queryHits==id]])
                 reduced_gr$backgroundFrequencyRev[id] = cl$mergeAggregator(tmp$backgroundFrequencyRev[ol@subjectHits[ol@queryHits==id]])
+                reduced_gr$pValueFwd[id] = cl$pValueAggregator(tmp$pValueFwd[ol@subjectHits[ol@queryHits==id]])
+                reduced_gr$pValueRev[id] = cl$pValueAggregator(tmp$pValueRev[ol@subjectHits[ol@queryHits==id]])
               }
             }
             tmp = as.data.frame( reduced_gr )

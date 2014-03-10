@@ -94,7 +94,7 @@ sequencing cycle bins.}
   \code{binom.test} of the observed mismatch counts and coverage at each
   of the samples labeled as 'Case'.
 
-  \code{callDeletionsPaired} implements an essential identival approach
+  \code{callDeletionsPaired} implements an essential identical approach
   as \code{callVariantsPaired} but works on deletion counts per genomic
   position instead of mismatches.
 }

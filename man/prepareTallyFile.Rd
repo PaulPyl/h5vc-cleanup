@@ -6,7 +6,7 @@
 Function for preparing an HDF5 file for storing tally data
 }
 \usage{
-prepareTallyFile( filename, study, chrom, chromlength, nsamples, chunkSize = 10000, compressionLevel = 9 )
+prepareTallyFile( filename, study, chrom, chromlength, nsamples, chunkSize = 50000, compressionLevel = 9 )
 }
 \arguments{
   \item{filename}{Filename of the HDF5 file that should store the tallies}
