@@ -118,16 +118,17 @@ collectTallies <- function(blocks, confList, registries ){
 }
 
 .resubmitProblematicJobs <- function(reg, confList, verbose = TRUE){
-  if( (length(findRunning(reg)) == 0 ) & !(all( findSubmitted(reg) %in% findDone(reg) )) ){
+  resubmitters <- unique( findNotStarted(reg), findNotSubmitted(reg), findExpired(reg), findErrors(reg) )
+  if(length(resubmitters) > 0){
     if(verbose){
       print("Resubmittting Jobs from Registry:")
       showStatus(reg)
     }
-    resubmitters <- setdiff(findSubmitted(reg), findDone(reg))
     submitJobs(reg, resubmitters, resources = confList$resources)
-    return(TRUE)
+    return(TRUE)  
+  }else{
+    return(FALSE)
   }
-  return(FALSE)
 }
 
 .waitAndCollect <- function(blocks, confList, registries, sleep = 5, nTries = 5){
