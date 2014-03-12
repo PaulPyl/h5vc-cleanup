@@ -1,6 +1,6 @@
 prepareForHDF5 <- function( counts, reference = NULL, stratifyDeletions = FALSE ){
   ret <- list()
-  ret$Counts <- counts[-c(grep("-", dimnames(counts)[[1]])),,drop=FALSE]
+  ret$Counts <- counts[-c(grep("-", dimnames(counts)[[1]])),,,drop=FALSE]
   ret$Coverages <- apply( ret$Counts, c(2,3), sum)
   if( stratifyDeletions ){
     ret$Deletions <- counts[c("-.front","-.mid","-.back"),,,drop=FALSE]  
