@@ -38,7 +38,8 @@ batchTallyParam <- function(
   registryDir = tempdir(),
   resources = list("queue" = "research-rh6", "memory"="4000", "ncpus"="4", walltime="90:00"),
   q=25, ncycles = 0, max.depth=1000000,
-  reference = NULL
+  reference = NULL,
+  sleep = 5
   ){
   return(list(
     bamFiles = bamFiles,
@@ -51,7 +52,8 @@ batchTallyParam <- function(
     registryDir = registryDir,
     resources = resources,
     q = q, ncycles = ncycles, max.depth = max.depth,
-    reference = reference
+    reference = reference,
+    sleep = sleep
   ))
 }
 
@@ -103,47 +105,63 @@ collectTallies <- function(blocks, confList, registries ){
   }
 }
 
+.writeToTallyFile <- function( registry, regID, blocks, confList ){
+  results <- loadResults( registry )
+  blockID <- as.numeric(strsplit(regID, split = "block")[[1]][2])
+  results <- mergeTallies(results)
+  startpos <- blocks$Start[blocks$ID == blockID]
+  endpos <- blocks$End[blocks$ID == blockID]
+  h5write( results$Counts, confList$destination, paste( confList$group, "Counts", sep = "/" ), index = list( NULL, NULL, NULL, startpos:endpos ) )
+  h5write( results$Coverages, confList$destination, paste( confList$group, "Coverages", sep = "/" ), index = list( NULL, NULL, startpos:endpos ) )
+  h5write( results$Deletions, confList$destination, paste( confList$group, "Deletions", sep = "/" ), index = list( NULL, NULL, startpos:endpos ) )
+  h5write( results$Reference, confList$destination, paste( confList$group, "Reference", sep = "/" ), index = list( startpos:endpos ) )
+}
+
+.resubmitProblematicJobs <- function(reg, confList, verbose = TRUE){
+  if( (length(findRunning(reg)) == 0 ) & !(all( findSubmitted(reg) %in% findDone(reg) )) ){
+    if(verbose){
+      print("Resubmittting Jobs from Registry:")
+      showStatus(reg)
+    }
+    resubmitters <- setdiff(findSubmitted(reg), findDone(reg))
+    submitJobs(reg, resubmitters, resources = confList$resources)
+    return(TRUE)
+  }
+  return(FALSE)
+}
+
 .waitAndCollect <- function(blocks, confList, registries, sleep = 5, nTries = 5){
   expired <- rep( nTries, length(registries) )
   names(expired) <- names(registries)
   while( length(registries) > 0 ){
     Sys.sleep(sleep)
     print(paste("Still", length(registries), "blocks remaining"))
-    for( regID in names(registries)){
-      if( length(findDone(registries[[regID]])) == length(confList$bamFiles) ){
-        print(paste(regID, "finished ... loading results"))
-        results <- loadResults( registries[[regID]] )
-        blockID <- as.numeric(strsplit(regID, split = "block")[[1]][2])
-        print("Merging samples")
-        results <- mergeTallies(results)
-        print(paste("Writing to", confList$destination, "-", confList$group))
-        startpos <- blocks$Start[blocks$ID == blockID]
-        endpos <- blocks$End[blocks$ID == blockID]
-        h5write( results$Counts, confList$destination, paste( confList$group, "Counts", sep = "/" ), index = list( NULL, NULL, NULL, startpos:endpos ) )
-        h5write( results$Coverages, confList$destination, paste( confList$group, "Coverages", sep = "/" ), index = list( NULL, NULL, startpos:endpos ) )
-        h5write( results$Deletions, confList$destination, paste( confList$group, "Deletions", sep = "/" ), index = list( NULL, NULL, startpos:endpos ) )
-        h5write( results$Reference, confList$destination, paste( confList$group, "Reference", sep = "/" ), index = list( startpos:endpos ) )
-        print("done ... cleaning up")
+    for( regID in names(registries) ){
+      if( length(findDone(registries[[regID]])) == length(confList$bamFiles)){
+        .writeToTallyFile(registries[[regID]], regID, blocks, confList)
         unlink(registries[[regID]]$file.dir, recursive=TRUE) #remove registry files completely
-        registries[[regID]] <- NULL 
+        registries[[regID]] <- NULL
         break;
       }else{
-        if( length(findErrors(registries[[regID]])) > 0 & length(findNotOnSystem(registries[[regID]])) == length(confList$bamFiles) ){
-          print(paste(regID, "has Errors. Check:",registries[[regID]]$file.dir))
-          registries[[regID]] <- NULL
-          break;
+        if(.resubmitProblematicJobs( registries[[regID]], confList )){
+          break
         }
-       if( length(findExpired(registries[[regID]])) > 0 & length(findNotOnSystem(registries[[regID]])) == length(confList$bamFiles) ){
-         print(paste(regID, "has Expired jobs."))
-         if( expired[regID] > 0 ){
-           expired[regID] <- expired[regID] - 1
-         }else{
-           showStatus( registries[[regID]] )
-           print(paste( "Discarding, registry is in folder:", registries[[regID]]$file.dir) )
-           registries[[regID]] <- NULL
-           break;
-         }
-       }
+#         if( length(findErrors(registries[[regID]])) > 0 & length(findNotOnSystem(registries[[regID]])) == length(confList$bamFiles) ){
+#           print(paste(regID, "has Errors. Check:",registries[[regID]]$file.dir))
+#           registries[[regID]] <- NULL
+#           break;
+#         }
+#         if( length(findExpired(registries[[regID]])) > 0 & length(findNotOnSystem(registries[[regID]])) == length(confList$bamFiles) ){
+#           print(paste(regID, "has Expired jobs."))
+#           if( expired[regID] > 0 ){
+#             expired[regID] <- expired[regID] - 1
+#           }else{
+#             showStatus( registries[[regID]] )
+#             print(paste( "Discarding, registry is in folder:", registries[[regID]]$file.dir) )
+#             registries[[regID]] <- NULL
+#             break;
+#          }
+#       }
       }
     }
   }
@@ -172,7 +190,7 @@ rerunBatchTallies <- function( confList, tryCollect = TRUE ){
     print(paste(nrow(blocks), "unfinished ... trying to collect"))
     registries <- lapply( blocksToReRun, function(regID) loadRegistry(file.path( confList$registryDir, regID ) ) )
     names(registries) <- blocksToReRun
-    .waitAndCollect( blocks, confList, registries, nTries = 0 )  
+    .waitAndCollect( blocks, confList, registries, nTries = 0, sleep = confList$sleep )  
   }
   blocks <- defineBlocks( confList$start, confList$stop, confList$blocksize )
   blocksToReRun <- grep( paste("chr", confList$chrom, "block", sep = ""), list.files(confList$registryDir), value = TRUE )
@@ -181,4 +199,4 @@ rerunBatchTallies <- function( confList, tryCollect = TRUE ){
   print(paste( "Still", nrow(blocks), "unfinished ... re-starting"))
   unlink( file.path( confList$registryDir, blocksToReRun ), recursive = TRUE )
   registries <- .setUpJobs( blocks, confList )
-  .waitAndCollect( blocks, confList, registries )}
+  .waitAndCollect( blocks, confList, registries, sleep = confList$sleep )}

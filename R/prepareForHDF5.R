@@ -1,11 +1,11 @@
 prepareForHDF5 <- function( counts, reference = NULL, stratifyDeletions = FALSE ){
   ret <- list()
-  ret$Counts <- counts[-c(grep("-", dimnames(counts)[[1]])),,]
+  ret$Counts <- counts[-c(grep("-", dimnames(counts)[[1]])),,drop=FALSE]
   ret$Coverages <- apply( ret$Counts, c(2,3), sum)
   if( stratifyDeletions ){
-    ret$Deletions <- counts[c("-.front","-.mid","-.back"),,]  
+    ret$Deletions <- counts[c("-.front","-.mid","-.back"),,,drop=FALSE]  
   }else{
-    ret$Deletions <- apply( counts[c("-.front","-.mid","-.back"),,], c(2,3), sum )
+    ret$Deletions <- apply( counts[c("-.front","-.mid","-.back"),,,drop=FALSE], c(2,3), sum )
   }
   if( !is.null(reference) ){
     ref <- encodeDNAString( reference ) + 1

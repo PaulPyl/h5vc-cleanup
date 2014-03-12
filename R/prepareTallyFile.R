@@ -3,7 +3,11 @@ prepareTallyFile <- function( filename, study, chrom, chromlength, nsamples, max
     chunkSize <- chromlength
     message(paste("Chromosome length smaller than designated chunkSize, reducing chunkSize to:", chunkSize))
   }
-  h5createFile(filename)
+  if( file.exists(filename) ){
+    message(paste("File", filename, "exists") )  
+  }else{
+    h5createFile(filename)  
+  }
   group <- paste( study, chrom, sep = "/" )
   h5createGroup(filename, study) # create the toplevel group first
   h5createGroup(filename, group)
