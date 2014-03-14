@@ -121,7 +121,7 @@ collectTallies <- function(blocks, confList, registries ){
   resubmitters <- unique( findNotStarted(reg), findNotSubmitted(reg), findExpired(reg), findErrors(reg) )
   if(length(resubmitters) > 0){
     if(verbose){
-      print("Resubmittting Jobs from Registry:")
+      print("Resubmitting Jobs from Registry:")
       showStatus(reg)
     }
     submitJobs(reg, resubmitters, resources = confList$resources)

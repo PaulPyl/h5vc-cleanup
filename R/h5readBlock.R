@@ -75,7 +75,8 @@ h5readBlock <- function( filename, group, names, dims, range, samples = NULL, sa
       }
       idx_list[[ sampleDim ]] <- selectedColumns
     }
-    vec[[i]] = h5read( filename, paste( group, datasets$name[i], sep="/" ), index = idx_list, bit64conversion='bit64' )
+    #vec[[i]] = h5read( filename, paste( group, datasets$name[i], sep="/" ), index = idx_list, bit64conversion='bit64' )
+    vec[[i]] = h5read( filename, paste( group, datasets$name[i], sep="/" ), index = idx_list )
   }
   vec$h5dapplyInfo <- list( Blockstart = blockstart, Blockend = blockend, Datasets = datasets, Group = group )
   H5Fclose(f)
