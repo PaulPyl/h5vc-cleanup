@@ -230,7 +230,7 @@ callDeletionsPaired <- function( data, sampledata, cl = vcConfParams() ){
               reduced_gr$pValueRev = NA
             }
             for( id in seq( length(reduced_gr) ) ){
-              reduced_gr$refAllele = paste0(tmp$refAllele[ol@subjectHits[ol@queryHits==id]])
+              reduced_gr$refAllele = paste0(tmp$refAllele[ol@subjectHits[ol@queryHits==id]], collapse="")
               reduced_gr$caseCoverageFwd[id] = cl$mergeAggregator(tmp$caseCoverageFwd[ol@subjectHits[ol@queryHits==id]])
               reduced_gr$caseCoverageRev[id] = cl$mergeAggregator(tmp$caseCoverageRev[ol@subjectHits[ol@queryHits==id]])
               reduced_gr$caseCountFwd[id] = cl$mergeAggregator(tmp$caseCountFwd[ol@subjectHits[ol@queryHits==id]])
