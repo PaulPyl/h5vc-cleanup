@@ -16,3 +16,14 @@ encodeDNAString <- function( ds ){
   ret[ !(ret %in% c(0,1,2,3)) ] = -1
   return(ret)
 }
+
+mergeByGene <- function( df ){                                                                                                                                                                                   
+  require(BiocParallel)                                                                                                                                                                                        
+  tmp <- bplapply( split(df, df$Gene), function(x){                                                                                                                                                            
+    ret = x[1,]                                                                                                                                                                                              
+    ret$SIFT = min(x$SIFT)                                                                                                                                                                                   
+    ret$Consequence = paste( unique( sort( unlist( strsplit( x$Consequence, split = ",") ) ) ), collapse = ", " )                                                                                            
+    ret                                                                                                                                                                                                      
+  })                                                                                                                                                                                                           
+  return(do.call(rbind, tmp))                                                                                                                                                                                  
+}                                                                                                                                                                                                                

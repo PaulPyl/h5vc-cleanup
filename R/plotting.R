@@ -7,9 +7,12 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
   stopifnot(is.numeric(windowsize), length(windowsize)==1,
             is.numeric(position),   length(position)==1)
   stopifnot( "Counts" %in% names(data), "Coverages" %in% names(data), "Deletions" %in% names(data) )
-  cvg = melt( data$Coverages[ sampleColumns,,,drop=FALSE ] ) 
+  if(plotReference & "Reference" %in% names(data)){
+    samples = c(samples, "Reference")
+  }
+  cvg = melt( data$Coverages[ sampleColumns,,,drop=FALSE ] )
   colnames(cvg) = c("Sample", "Strand", "Position", "Coverage")
-  cvg$Sample = samples[ cvg$Sample ]
+  cvg$Sample = factor( samples[ cvg$Sample ], levels = samples )
   cvg$Coverage[cvg$Strand == 2] <- -cvg$Coverage[cvg$Strand == 2]
   counts = melt( data$Counts[ ,sampleColumns,,,drop=FALSE ] )
   colnames(counts) <- c("Base", "Sample", "Strand", "Position", "Count")
@@ -17,9 +20,9 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
   colnames(dels) = c("Sample","Strand","Position","Deletions")
   dels$Deletions[dels$Strand == 2] <- -dels$Deletions[dels$Strand == 2]
   dels$Coverage = cvg$Coverage
-  dels$Sample = samples[ dels$Sample ]
+  dels$Sample = factor( samples[ dels$Sample ], levels=samples )
   dels$Type = "Del"
-  counts$Sample = samples[ counts$Sample ]
+  counts$Sample = factor( samples[ counts$Sample ], levels=samples )
   for( i in 1:4 ){
     counts$Count[ counts$Base == i ] = counts$Count[ counts$Base == i ] + counts$Count[ counts$Base == i + 8 ]
   }
@@ -46,6 +49,13 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
   }
   counts$Count[counts$Strand == 2] <- -1*counts$Count[counts$Strand == 2]
   counts$Bottom[counts$Strand == 2] <- -1*counts$Bottom[counts$Strand == 2]
+  #Reference Stuff
+  if( "Reference" %in% names(data) & plotReference){
+    ref <- data.frame( "Base" = bases[data$Reference+1], "Sample" = "Ref", "Strand" = "+", "Position" = seq( -windowsize, windowsize), "Count" = 10, "Bottom" = 0 )
+    counts <- rbind(counts, ref)
+  }
+  
+  #Reference Stuff
   mmp <- ggplot( cvg ) +
     geom_rect( data = cvg, aes_string( xmin = 'Position', xmax = 'Position + 1', ymax = 'Coverage', ymin = '0' ), fill = "#C5C5C5" ) +
     geom_rect( data = counts, aes_string( xmin = 'Position', xmax = 'Position + 1', ymin = 'Bottom', ymax = 'Count', fill = 'Base' ) ) +
@@ -58,30 +68,10 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
       labels = paste( c( seq( -1*windowsize, -10, 10 ), position, seq( 10, windowsize, 10 ) ) ),
       expand = c( 0, 0 )
       ) +
-    facet_wrap( ~ Sample, ncol = 1 ) +
-    theme(axis.text.x  = element_text(angle=45, vjust=0.5, size = 12), legend.position = "top")
-  if( "Reference" %in% names(data) && plotReference ){
-    refData <- data.frame( "Nucleotide" = bases[data$Reference+1], "Pos" = max(cvg$Coverage) )
-    refData$Position <- seq( -windowsize, windowsize)
-    refPlot <- ggplot(refData) + 
-      ggplot2::geom_rect(aes(xmin=Position,xmax=Position+1,ymin=0,ymax=Pos,fill=Nucleotide)) +
-      ggplot2::geom_rect(aes(xmin=Position,xmax=Position+1,ymin=-1*Pos,ymax=0,fill=Nucleotide)) +
-      scale_fill_manual( values =  c("A" = "#15D515", "C" = "#D51515", "G" = "#1515D5", "T" = "#D5D515")) + 
-      scale_x_continuous(
-        breaks = c( seq( -1*windowsize, -10, 10 ), 0, seq( 10, windowsize, 10 ) ),
-        labels = paste( c( seq( -1*windowsize, -10, 10 ), position, seq( 10, windowsize, 10 ) ) ),
-        expand = c( 0, 0 )
-      ) +
-      theme(axis.text.x = element_text(angle=45, vjust=0.5, size = 12), legend.position = "none", axis.text.y = element_text( colour = "white"), axis.ticks.y = element_blank())
-    p <- arrangeGrob(
-      mmp + theme(axis.text.x = element_blank(), axis.ticks.x=element_blank(), plot.margin = unit(c(0,0,0,0), "points"), panel.margin = unit(0,"points")),
-      refPlot + theme(plot.margin = unit(c(0,0,0,0), "points"), panel.margin = unit(0,"points")),
-      heights = c( unit(0.9, "npc"), unit(0.1, "npc") ))
-    return( p )
-  }else{
-    return( mmp )
-  }
-
+    facet_grid( Sample ~., scale="free_y", space="free_y", margins=FALSE ) +
+    theme(axis.text.x  = element_text(angle=45, vjust=0.5, size = 12), legend.position = "top") + expand_limits(y=c(0,10)) +
+    scale_y_continuous(breaks = seq(ceiling(min(cvg$Coverage) / 10)*10,floor(max(cvg$Coverage)/10)*10,10)) +
+    ylab("Read Depth")
 }
 
 geom_h5vc <- function( data, sampledata, samples=sampledata$Sample, windowsize, position, dataset, ... ){
