@@ -5,33 +5,34 @@
 Creating Tallies from within R
 ========================================================
 
-In this vignette we show how to create tally files form bam files within an interactive R session (note that this is not a good idea for large datasets). We will also provide examples of how to leverage parallel computing infrastructure using the `BiocParallel` and `BatchJobs` package (which is a good idea for large datasets).
+In this vignette we show how to create tally files from bam files within an interactive R session (note that this is not a good idea for large datasets). We will also provide examples of how to leverage parallel computing infrastructure using the `BiocParallel` and `BatchJobs` packages (which is a good idea for large datasets).
 
 **Dear Windows users, please be advised that the code in this vignette is not guaranteed to run under Windows because of an issue in the HDF5 implementation for that platform.
 Evaluation is disabled to avoid problems and you wil not see the plots / outputs for this vignette.**
 
 Preparations
 ------------
-First we load necessary packages and check for the example .bam files shipped with the `h5vcData` package.
-```{r loadFiles, eval = .Platform$OS.type == "unix"}
-suppressPackageStartupMessages(library(h5vc)) # h5vc is needed
-suppressPackageStartupMessages(library(rhdf5)) # rhdf5 is needed
-suppressPackageStartupMessages(library(Rsamtools)) # Rsamtools to read header info from the files
-files <- c("NRAS.AML.bam","NRAS.Control.bam")
+First we load necessary packages and check for the example bam files shipped with the `h5vcData` package.
+`Rsamtools` is used below to read header info from the files.
+```{r loadFiles, eval = .Platform$OS.type == "unix", results="hide"}
+library("h5vc") 
+library("rhdf5")
+library("Rsamtools") 
+files <- c("NRAS.AML.bam", "NRAS.Control.bam")
 bamFiles <- file.path( system.file("extdata", package = "h5vcData"), files)
 ```
 
-Those bam files contain reads from a matched pair of samples from an AML patient focusing on the region containing the gene NRAS (Chromosome 1: 115,247,090-115,259,515).
+These bam files contain reads from a matched pair of samples from an AML patient focusing on the region containing the gene NRAS (Chromosome 1: 115,247,090-115,259,515).
 
 We will now create the tally file and create the groups that represent the study and chromosome we want to work on.
-Before we do this we have to find out how big our datasets have to be in their genomic-position dimension, to do this we will look into the header of the bam files and extract the sequence length information.
-```{r chromDim, eval = .Platform$OS.type == "unix"}
+Before we do this, we need to find out how big our datasets have to be in their genomic-position dimension, to do this we will look into the header of the bam files and extract the sequence length information.
+```{r chromDim, eval = (.Platform$OS.type == "unix")}
 chromdim <- sapply( scanBamHeader(bamFiles), function(x) x$targets )
 colnames(chromdim) <- files
 head(chromdim)
 ```
 
-Both files have the same header information and are fully compatible, so we can just pick one file and take the chromosome lengths from there. Note that although we will only tally the NRAS gene we still instantiate the datasets in the tally file with the full chromosome length so that the index along the genomic position axis corresponds directly to the position in the genome (the internal compression of HDF5 will take care of the large blocks of zeros so that the effective filesize is the same as if we would have created the datasets to only hold the NRAS gene region).
+Both files have the same header information and are fully compatible, so we can just pick one file and take the chromosome lengths from there. Note that although we will only tally the NRAS gene we still instantiate the datasets in the tally file with the full chromosome length so that the index along the genomic position axis corresponds directly to the position in the genome (the internal compression of HDF5 will take care of the large blocks of zeros so that the effective filesize is similar to what it would be if we created the datasets to only hold the NRAS gene region).
 
 ```{r hdf5SetUp, eval = .Platform$OS.type == "unix"}
 chrom <- "1"
@@ -48,7 +49,7 @@ if( prepareTallyFile( tallyFile, study, chrom, chromlength, nsamples = 2 ) ){
 }
 ```
 
-Now we will attach the `sampleData` to the group.
+Now we attach the `sampleData` to the group.
 ```{r sampleDataSetUp, eval = .Platform$OS.type == "unix"}
 sampleData <- data.frame(
   Sample = c("AML","Control"),
@@ -61,26 +62,28 @@ group <- paste( study, chrom, sep = "/" )
 setSampleData( tallyFile, group, sampleData )
 getSampleData( tallyFile, group )
 ```
-Note that we set the columns to be `1` and `2` respectively while within the tally file the values `0` and `1` are stored. `setSampleData` and `getSampleData` automatically remove / add `1` from the value. This is implemented to adress the fact that R counts 1-based while HDF5 internally counts 0-based.
+Note a little complication that derives from the fact that R indexes arrays in a 1-based manner, while HDF5 internally does it 0-based (like, e.g. C).
+So we set the columns to be `1` and `2`, respectively, while within the tally file the values `0` and `1` are stored. 
+The functions `setSampleData` and `getSampleData` automatically remove / add `1` from the value. 
 
 Extracting tallies from the bam files
 -------------------------------------
 
-Now it is time to extract tally information from the bam file and we will use the high-level function `applyTallies` to do this for us (have a look at the code of that function to see what the separate steps are).
+Now it is time to extract tally information from the bam file. We use the high-level function `applyTallies` to do this for us (have a look at the code of that function to see what the separate steps are).
 ```{r tallyingTheBamFiles, eval = .Platform$OS.type == "unix"}
 startpos <- 115247090
 endpos <- 115259515
-theData <- applyTallies( bamFiles, chrom = chrom, start = startpos, stop = endpos, ncycles = 10 ) #the first and last 10 sequencing cycles are called unreliable```
+theData <- applyTallies( bamFiles, chrom = chrom, start = startpos, stop = endpos, ncycles = 10 ) # the first and last 10 sequencing cycles are called unreliable
 ```
 The resulting object is a list with one slot per dataset using the same layout that you will get from calls to `h5readBlock` or `h5dapply`.
 We could have provided a reference sequence as a `DNAString` to the `applyTallies` function, but since we did not do this a majority vote will be used.
 This will give wrong results for variants with AF >= 0.5 but we will use it here anyway.
 
 
-Writing to the HSF5 file
+Writing to the HDF5 file
 ------------------------
 
-Now we will write the data to the tally file.
+Now we write the data to the tally file.
 ```{r writingToTallyFile, eval = .Platform$OS.type == "unix"}
 h5write( theData$Counts, tallyFile, paste( group, "Counts", sep = "/" ), index = list( NULL, NULL, NULL, startpos:endpos ) )
 h5write( theData$Coverages, tallyFile, paste( group, "Coverages", sep = "/" ), index = list( NULL, NULL, startpos:endpos ) )
@@ -152,10 +155,10 @@ We will now execute the normal (serial) version and the multicore version of `ap
 ```{r, eval = .Platform$OS.type == "unix"}
 library(BiocParallel)
 serial.time <- system.time(
-  theData <- applyTallies( bamFiles, chrom = chrom, start = startpos, stop = endpos, ncycles = 10 ) #the first and last 10 sequencing cycles are called unreliable
+  theData <- applyTallies( bamFiles, chrom = chrom, start = startpos, stop = endpos, ncycles = 10 ) 
 )
 multicore.time <- system.time(
-  theData <- applyTallies( bamFiles, chrom = chrom, start = startpos, stop = endpos, ncycles = 10, BPPARAM = MulticoreParam()) #the first and last 10 sequencing cycles are called unreliable - MultiCore
+  theData <- applyTallies( bamFiles, chrom = chrom, start = startpos, stop = endpos, ncycles = 10, BPPARAM = MulticoreParam()) 
 )
 ```
 
@@ -173,7 +176,7 @@ Once we start thinking about larger cohorts we will quickly reach the limits of 
 As an example of how to set up such an environment we will illustrate the process for the case of [`LSF`][lsflink].
 
 ### LSF Example setup
-First we need to configure the `BatchJobs` package to use LSF, we do this by putting a configuration file called `.BatchJobs.R` into our home directory or the current working directory where the latter overwrites the former.
+First we need to configure the `BatchJobs` package to use LSF, we do this by putting a configuration file called `.BatchJobs.R` into our home directory or the current working directory (if both exist, the latter overrides the former).
 
 This is the example configuration I use.
 ```{r batchjobsconf, eval=FALSE}
@@ -208,8 +211,8 @@ R CMD BATCH --no-save --no-restore "<%= rscript %>" /dev/stdout
 
 Once this setup is functional we can test it with the following little script.
 ```{r eval=FALSE}
-library(BiocParallel)
-library(BatchJobs)
+library("BiocParallel")
+library("BatchJobs")
 cf <- makeClusterFunctionsLSF("/home/pyl/batchjobs/lsf.tmpl")
 bjp <- BatchJobsParam( cluster.functions=cf, resources = list("queue" = "medium_priority", "memory"="4000", "ncpus"="4", walltime="00:30") )
 bplapply(1:10, sqrt)
@@ -228,7 +231,7 @@ Obviously in this case we do not gain anything from parallelizing the calls in t
 
 If we think about scaling the tallying up to processing the whole genome in blocks of e.g. 100 kilobases of some 20 samples then this setup can be really powerful.
 
-Sometime more fine control is needed and we have to switch from `BiocParallel::bplapply` to more low-level calls to functions from the `BatchJobs` package. An example workflow is outlined below. -- It will be once I get around to it :)
+Sometime more fine control is needed and we have to switch from `BiocParallel::bplapply` to more low-level calls to functions from the `BatchJobs` package. An example workflow I plan to outline below -- when I get to it :)
 
 [lsflink]: http://en.wikipedia.org/wiki/Platform_LSF
 [batchjobs]: http://sfb876.tu-dortmund.de/PublicPublicationFiles/bischl_etal_2012a.pdf
