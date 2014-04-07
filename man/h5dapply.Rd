@@ -7,7 +7,7 @@ This is the central function of the h5vc package, allows an apply
 operation along common dimensions of datasets in a tally file.
 }
 \usage{
-h5dapply( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, samples = NULL, sampleDimMap = .sampleDimMap, verbose = FALSE,  BPPARAM = SerialParam())
+h5dapply( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, samples = NULL, sampleDimMap = .sampleDimMap, verbose = FALSE,  BPPARAM = NULL)
 }
 \arguments{
   \item{filename}{ The name of a tally file to process }
@@ -30,7 +30,7 @@ h5dapply( filename, group, blocksize, FUN = function(x) x, ... , names, dims, ra
   \item{sampleDimMap}{A list mapping dataset names to their respective sample dimensions - default provides values for "Counts", "Coverages", "Deletions" and "Reference"}
   \item{verbose}{Boolean flag that controls the amount of messages being
     printed by \code{h5dapply}}
-  \item{BPPARAM}{BPPARAM object to be passed to the \code{\link[BiocParallel]{bplapply}} call used to apply \code{FUN} to the blocks - see \code{BiocParallel} documentation for details }
+  \item{BPPARAM}{BPPARAM object to be passed to the \code{\link[BiocParallel]{bplapply}} call used to apply \code{FUN} to the blocks - see \code{BiocParallel} documentation for details; if this is \code{NULL} a normal \code{lapply} will be used instead of \code{\link[BiocParallel]{bplapply}}.}
 }
 \details{
 This function applys parameter \code{FUN} to blocks along a specified

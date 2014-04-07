@@ -15,7 +15,8 @@ batchTallyParam(
   registryDir = tempdir(),
   resources = list("queue" = "research-rh6", "memory"="4000", "ncpus"="4", walltime="90:00"),
   q=25, ncycles = 0, max.depth=1000000,
-  reference = NULL
+  reference = NULL,
+  sleep = 5
 )
 
 batchTallies( confList = batchTallyParam() )
@@ -35,6 +36,7 @@ batchTallies( confList = batchTallyParam() )
   \item{registryDir}{Directory in which the registries created by \code{BatchJobs} wil be held, this can be temporary since we delete them when we are done}
   \item{resources}{A named list specifying the resource requirements of the cluster jobs, this must contain names for the fields specified in the cluster configuration file -- see the documentation of \code{BatchJobs} for details}
   \item{confList}{A configuration list as returned by a call to \code{batchTallyParam()}}
+  \item{sleep}{Number of seconds to sleep before checking if blocks are finshed, increase this if you have large blocks and find the output of \code{batchTallies} to verbose}
 }
 \details{
 This is a wrapper function for applying \code{\link{tallyBAM}} to a set of bam files specified in the \code{bamFiles} argument. The order or samples along the sample dimension is the same as the order of the file names (i.e. the order of the \code{bamfiles} argument). The function uses \code{BatchJobs} to dispatch tallying in blocks along the genome to a HPC and collects the results and writes them into the HDF5 tally file specified in the \code{destination} parameter.

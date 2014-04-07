@@ -18,7 +18,6 @@ encodeDNAString <- function( ds ){
 }
 
 mergeByGene <- function( df ){                                                                                                                                                                                   
-  require(BiocParallel)                                                                                                                                                                                        
   tmp <- bplapply( split(df, df$Gene), function(x){                                                                                                                                                            
     ret = x[1,]                                                                                                                                                                                              
     ret$SIFT = min(x$SIFT)                                                                                                                                                                                   

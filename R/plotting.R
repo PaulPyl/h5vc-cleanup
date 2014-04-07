@@ -68,7 +68,7 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
       labels = paste( c( seq( -1*windowsize, -10, 10 ), position, seq( 10, windowsize, 10 ) ) ),
       expand = c( 0, 0 )
       ) +
-    facet_grid( Sample ~., scale="free_y", space="free_y", margins=FALSE ) +
+    facet_grid( Sample ~., scales="free_y", space="free_y", margins=FALSE ) +
     theme(axis.text.x  = element_text(angle=45, vjust=0.5, size = 12), legend.position = "top") + expand_limits(y=c(0,10)) +
     scale_y_continuous(breaks = seq(ceiling(min(cvg$Coverage) / 10)*10,floor(max(cvg$Coverage)/10)*10,10)) +
     ylab("Read Depth")
