@@ -1,4 +1,4 @@
-mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsize, position, plotReference = TRUE ){
+mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsize, position, plotReference = TRUE, refHeight=8 ){
   for( ds in names(data) ){ #strip dimnames to ensure functionality downstream - you have to make sure your data is in the correct format yourself
     dimnames(data[[ds]]) <- NULL
   }
@@ -51,7 +51,7 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
   counts$Bottom[counts$Strand == 2] <- -1*counts$Bottom[counts$Strand == 2]
   #Reference Stuff
   if( "Reference" %in% names(data) & plotReference){
-    ref <- data.frame( "Base" = bases[data$Reference+1], "Sample" = "Ref", "Strand" = "+", "Position" = seq( -windowsize, windowsize), "Count" = 10, "Bottom" = 0 )
+    ref <- data.frame( "Base" = bases[data$Reference+1], "Sample" = "Ref", "Strand" = "+", "Position" = seq( -windowsize, windowsize), "Count" = refHeight, "Bottom" = 0 )
     counts <- rbind(counts, ref)
   }
   
@@ -69,9 +69,9 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
       expand = c( 0, 0 )
       ) +
     facet_grid( Sample ~., scales="free_y", space="free_y", margins=FALSE ) +
-    theme(axis.text.x  = element_text(angle=45, vjust=0.5, size = 12), legend.position = "top") + expand_limits(y=c(0,10)) +
+    theme(axis.text.x  = element_text(angle=45, vjust=0.5, size = 12), legend.position = "top") + expand_limits(y=c(0,refHeight)) +
     scale_y_continuous(breaks = seq(ceiling(min(cvg$Coverage) / 10)*10,floor(max(cvg$Coverage)/10)*10,10)) +
-    ylab("Read Depth")
+    ylab("Read Depth") + theme_bw() + theme(strip.background = element_rect(fill="white"))
 }
 
 geom_h5vc <- function( data, sampledata, samples=sampledata$Sample, windowsize, position, dataset, ... ){

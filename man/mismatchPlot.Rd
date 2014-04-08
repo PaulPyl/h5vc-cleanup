@@ -7,7 +7,7 @@ Plotting function that returns a \code{ggplot2} object representing the
 mismatches and coverages of the specified samples in the specified region.
 }
 \usage{
-mismatchPlot( data, sampledata, samples=sampledata$Sample, windowsize, position, plotReference = TRUE )
+mismatchPlot( data, sampledata, samples=sampledata$Sample, windowsize, position, plotReference = TRUE, refHeight = 8 )
 }
 \arguments{
   \item{data}{ The data to be plotted. Returned by \code{h5dapply}. Must
@@ -22,6 +22,7 @@ mismatchPlot( data, sampledata, samples=sampledata$Sample, windowsize, position,
     [position-windowsize,position+windowsize]}
   \item{position}{The position at which the plot shall be centered}
   \item{plotReference}{This boolean flag specifies if a reference track should be plotted, only takes effect if there is a slot named \code{Reference} in the \code{data} object passed to the function}
+  \item{refHeight}{Height of the reference track in coverage units (default of 8 = reference track is as high as 8 reads coverage would be in the plot of a sample.)}
 }
 \details{
   Creates a plot centered on \code{position} using the coverage and

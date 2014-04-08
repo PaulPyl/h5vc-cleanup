@@ -1,3 +1,5 @@
+<link href="bioc_adapted.css" rel="stylesheet">
+
 h5vc -- Scalabale nucleotide tallies using HDF5
 ========================================================
 
@@ -5,7 +7,68 @@ In this document we will illustrate the use of the *h5vc* package for creating a
 
 Motivation
 ----------
--> Take this from the paper
+
+*h5vc* is a tool that is designed to provide researchers with a more intuitive
+and effective way of interacting with data from large cohorts of samples that
+have been sequenced with next generation sequencing technologies.
+
+The challenges researchers face with the advent of massive sequencing
+efforts aimed at sequencing RNA and DNA of thousands of samples
+will need to be addressed now, before the flood of data becomes a real
+problem.
+
+The effects of the infeasibility of handling the sequencing data of
+large cohorts with the current standards (BAM, VCF, BCF, GTF, etc.)
+have become apparent in recent publications that performed population
+level analyses of mutations in many cancer samples and work
+exclusively on the level of preprocessed variant calls stored in VCF/MAF
+files simply because there is no way to look at the data itself with
+reasonable resource usage (e.g. in [Kandoth et. al 2013][1]).
+
+This challenge can be adressed by augmenting the available legacy
+formats typically used for sequencing analyses (SAM/BAM files) with an
+intermediate file format that stores only the most essential information
+and provides efficient access to the cohort level data whilst
+reducing the information loss relative to the raw alignments.
+
+This file format will store nucleotide tallies rather than alignments
+and allow for easy and efficient real-time random access to the data
+of a whole cohort of samples. The details are described in the
+following section.
+
+[1]: http://www.nature.com/nature/journal/v502/n7471/full/nature12634.html "Mutational landscape and significance across 12 major cancer types"
+
+Nucleotide Tally Definition
+---------------------------
+
+The tally data structure proposed here consists of 4 datasets that are
+stored for each chromosome (or contig). Those datasets are:
+* Counts: A table that contains the number of observed mismatches at
+  any combination of base, sample, strand and genomic position,
+* Coverages: A table that contains the number of reads overlapping at
+  any combination of sample, strand and genomic position
+* Deletions: A Table that contains the number of observed deletions
+  of bases at any combination of sample, strand and genomic position
+* Reference: A Table that contains the reference base against which
+  the calls in the 'Deletions' and 'Counts' table were made.
+
+We outline the basic layout of this set of tables here:
+
+Name      | Dimensions                                 | Datatype 
+----------|--------------------------------------------|----------
+Counts    | [ #bases, #samples, #strands, #positions ] | int       
+Coverages | [ #samples, #strands, #positions ]         | int      
+Deletions | [ #samples, #strands, #positions ]         | int      
+Reference | [ #positions ]                             | int      
+
+An `HDF5` file has an internal structure that is similar to a file system, where groups are the directories and datasets are the files.
+The layout of the tally file is as follows:
+
+![The layout of a tally `HDF5` file.](tally.file.layout.png)
+
+A tally file can contain data from more than one study but each study will reside in a separte tree with a group named with the study-ID at its root and sub-groups for all the chromosomes / contigs that are present in the study. Attached to each of the chromosome groups are the 4 datasets described above.
+
+Additionally each chromsome group stores sample data about the samples involved in the experiment (patientID, type, location in the sample dimension) as `HDF5` attributes. Convenience functions for extracting the metadata are provided, see examples below.
 
 A practical example
 -------------------
@@ -44,7 +107,7 @@ setSampleData( tallyFile, "/ExampleStudy/16", sampleData )
 sampleData
 ```
 
-Now that we can find the sample metadat in the file it is time to extract some of the nuclotide tally data stored there. We can use two functions to achieve this, `h5readBlock` can be used to read a specified block of data along a given dimension (e.g. a region along the genomic position) and `h5dapply` can be used to apply a function in a blockwise fashion along a specified dimension (e.g. calculating coverage in bins of a certain size along the genomic position dimension).
+Now that we can find the sample metadata in the file it is time to extract some of the nuclotide tally data stored there. We can use two functions to achieve this, `h5readBlock` can be used to read a specified block of data along a given dimension (e.g. a region along the genomic position) and `h5dapply` can be used to apply a function in a blockwise fashion along a specified dimension (e.g. calculating coverage in bins of a certain size along the genomic position dimension).
 
 We can read out a block of data in the following way:
 ```{r h5readBlockExample}
@@ -73,10 +136,12 @@ coverages <- h5dapply(
   sampleData
   )
 options(scipen=10)
-do.call( rbind, coverages )
+coverages <- do.call( rbind, coverages )
+rownames(coverages) <- NULL #remove block-ids used as row-names
+coverages
 ```
 
-Note that `binnedCoverage` takes an additional parameter `sampleData` which we provide to the function as well. Furthermore we specify the `blocksize` to be 500 bases and we specify the `dims` parameter to tell `h5dapply` along which dimension of the selected datasets ("Coverages" in this case) shall be processed (dimension number 3 is the genomic position in the "Coverages" dataset).
+Note that `binnedCoverage` takes an additional parameter `sampleData` which we provide to the function as well. Furthermore we specify the `blocksize` to be 500 bases and we specify the `dims` parameter to tell `h5dapply` along which dimension of the selected datasets ("Coverages" in this case) shall be processed (dimension number 3 is the genomic position in the "Coverages" dataset). The explicit specification of `dims` is only neccessary when we are not extracting the "Counts" dataset, otherwise it defaults to the genomic position.
 
 In the same way we can perform variant calling by using `h5dapply` together with a variant calling function like `callVariantsPaired` or `callVariantsSingle`.
 
@@ -93,7 +158,9 @@ variants <- h5dapply(
   )
 variants <- do.call( rbind, variants )
 variants$AF <- (variants$caseCountFwd + variants$caseCountRev) / (variants$caseCoverageFwd + variants$caseCoverageRev)
-subset( variants, AF > 0.2 )
+variants <- variants[variants$AF > 0.2,]
+rownames(variants) <- NULL # remove rownames to save some space on output :D
+variants
 ```
 
 For details about the parameters and behaviour of `callVariantsPaired` have a look at the corresponding manual page ( i.e. `?callVariantsPaired` ).
@@ -101,13 +168,13 @@ For details about the parameters and behaviour of `callVariantsPaired` have a lo
 A function has to have a named parameter `data` as its first argument in order to be compatible with `h5dapply`, in this case data is a list of the same structure as the one returned by `h5readBlock`.
 
 Once we have determined the location of an interesting variant, like `16:29979628-29979628:G/A` in our case, we can create a `mismatchPlot` in the region around it to get a better feeling for the variant. To this end we use the `mismatchPlot` function on the tallies in the region in the following way:
-```{r mismatchPlotExamples, fig.width=12, fig.height=8}
+```{r mismatchPlotExample, fig.width=10.5, fig.height=8.5, dpi=300, out.width="750px"}
 windowsize <- 35
 position <- variants$Start[1]
 data <- h5readBlock(
     filename = tallyFile,
     group = paste( "/ExampleStudy", variants$Chrom[1], sep="/" ),
-    names = c("Coverages","Counts","Deletions"),
+    names = c("Coverages","Counts","Deletions", "Reference"),
     range = c( position - windowsize, position + windowsize)
   )
 patient <- sampleData$Patient[sampleData$Sample == variants$Sample[1]]
@@ -121,10 +188,139 @@ p <- mismatchPlot(
 print(p)
 ```
 
-This plot shows the region 35 bases up and downstream of the variant. It shows one panel for each sample associated with the patient that carries the variant (selected by the line `sampleData$Sample[sampleData$Patient == patient]`) and each panel is centered on the varian position in the x-axis and the y-axis encodes coverage and mismatches (negative values are on the reverse strand). The grey area is the coverage and the coloured boxes are mismatches.
-For more details on this plot see `?mismatchPlot`.
+This plot shows the region 35 bases up and downstream of the variant. It shows one panel for each sample associated with the patient that carries the variant (selected by the line `sampleData$Sample[sampleData$Patient == patient]`) and each panel is centered on the varian position in the x-axis and the y-axis encodes coverage and mismatches (negative values are on the reverse strand). The grey area is the coverage and the coloured boxes are mismatches. For more details on this plot see `?mismatchPlot`.
 
-With this example we will end our practical example and move on to sections detailing more involved analysis and, most importantly, the creation of tally files from bam files.
+The object returned by `mismatchPlot` is a `ggplot` object which can be manipulated in the same way as any other plot generated through a call to `ggplot`. We can for example apply a theme to the plot (see `?ggplot2::theme` for a list of possible options).
+
+```{r mismatchPlotExamplesTheming, fig.width=10.5, fig.height=8.5, dpi=300, out.width="750px", fig.show='asis'}
+print(p + theme(strip.text.y = element_text(family="serif", size=16, angle=0)))
+```
+
+We end our practical example at this point and move on to sections detailing more involved analysis and, most importantly, the creation of tally files from bam files.
 
 Creating tally files
 --------------------
+
+Creating tally files is a time-consuming process and requires substantial compute power. It is a preprocessing step that is applied to the BAM files corresponding to the samples we want to tally and should be executed only once. In this way it represents an initial investment of time and resources that yields the HDF5 tally files which then allow for fast analysis and interactive exploration of the data in a much more intuitive way than raw BAM files.
+
+We will demonstrate the creation of a HDF5 tally file by using two BAM files provided by the `h5vcData` package.
+We load some required packages and extract the locations of the two BAM files in question.
+```{r loadFiles, eval = .Platform$OS.type == "unix", results="hide"}
+suppressPackageStartupMessages(library("h5vc"))
+suppressPackageStartupMessages(library("rhdf5"))
+suppressPackageStartupMessages(library("Rsamtools"))
+files <- c("NRAS.AML.bam", "NRAS.Control.bam")
+bamFiles <- file.path( system.file("extdata", package = "h5vcData"), files)
+```
+Now `bamFiles` contains the paths to our two BAM files (an AML and a control sample). These files contain reads overlapping the NRAS gene (Chromosome 1: 115,247,090-115,259,515). in samples from a human patients suffering from AML, we have one AML sample and a matching control.
+
+We will now create the tally file and create the groups that represent the study and chromosome we want to work on.
+Before we do this, we need to find out how big our datasets have to be in their genomic-position dimension, to do this we will look into the header of the bam files and extract the sequence length information.
+```{r chromDim, eval = (.Platform$OS.type == "unix")}
+chromdim <- sapply( scanBamHeader(bamFiles), function(x) x$targets )
+colnames(chromdim) <- files
+head(chromdim)
+```
+
+Both files have the same header information and are fully compatible, so we can just pick one file and take the chromosome lengths from there. Note that although we will only tally the NRAS gene we still instantiate the datasets in the tally file with the full chromosome length so that the index along the genomic position axis corresponds directly to the position in the genome (the internal compression of HDF5 will take care of the large blocks of zeros so that the effective filesize is similar to what it would be if we created the datasets to only hold the NRAS gene region).
+
+```{r hdf5SetUp, eval = .Platform$OS.type == "unix"}
+chrom <- "1"
+chromlength <- chromdim[chrom,1]
+study <- "/NRAS"
+tallyFile <- file.path( tempdir(), "NRAS.tally.hfs5" )
+if( file.exists(tallyFile) ){
+  file.remove(tallyFile)
+}
+if( prepareTallyFile( tallyFile, study, chrom, chromlength, nsamples = 2 ) ){
+  h5ls(tallyFile)
+}else{
+  message( paste( "Preparation of:", tallyFile, "failed" ) )
+}
+```
+
+Since datasets are stored in HDF5 files as matrices without dimension names we need to create a separate object (a `data.frame` in this case) to hold sample metadata that tells us which sample corresponds to which slots in the matrix and also stores additional usefull information about the samples.
+```{r sampleDataSetUp, eval = .Platform$OS.type == "unix"}
+sampleData <- data.frame(
+  Sample = c("AML","Control"),
+  Column = c(1,2),
+  Patient = c("Pt1","Pt1"),
+  Type = c("Case","Control"),
+  stringsAsFactors = FALSE
+  )
+group <- paste( study, chrom, sep = "/" )
+setSampleData( tallyFile, group, sampleData )
+getSampleData( tallyFile, group )
+```
+Note a little complication that derives from the fact that R indexes arrays in a 1-based manner, while HDF5 internally does it 0-based (like, e.g. C).
+We set the columns to be `1` and `2`, respectively, while within the tally file the values `0` and `1` are stored. 
+The functions `setSampleData` and `getSampleData` automatically remove / add `1` from the value. 
+
+
+Extracting tallies from the bam files
+-------------------------------------
+
+Now it is time to extract tally information from the bam file. We use the high-level function `applyTallies` to do this for us (have a look at the code of that function to see what the separate steps are). We have to provide the reference sequence separately and we can do this by passing a `DNAString` object into applyTallies which we can extract from `BSgenome.Hsapiens.UCSC.hg19`. If we do not provide a reference a simple majority vote among the tallies will be used.
+```{r tallyingTheBamFiles, eval = .Platform$OS.type == "unix"}
+suppressPackageStartupMessages(library(BSgenome.Hsapiens.UCSC.hg19))
+startpos <- 115247090
+endpos <- 115259515
+theData <- applyTallies( bamFiles, chrom = chrom, start = startpos, stop = endpos, ncycles = 10, reference = BSgenome.Hsapiens.UCSC.hg19[["chr1"]][startpos:endpos] ) # the first and last 10 sequencing cycles are called unreliable
+str(theData)
+```
+The resulting object is a list with one slot per dataset using the same layout that you will get from calls to `h5readBlock` or `h5dapply`.
+
+We use the `rhdf5::h5write` function to write our data to the tally file. (See the function documentation for more information.)
+
+```{r writingToTallyFile, eval = .Platform$OS.type == "unix"}
+h5write( theData$Counts, tallyFile, paste( group, "Counts", sep = "/" ), index = list( NULL, NULL, NULL, startpos:endpos ) )
+h5write( theData$Coverages, tallyFile, paste( group, "Coverages", sep = "/" ), index = list( NULL, NULL, startpos:endpos ) )
+h5write( theData$Deletions, tallyFile, paste( group, "Deletions", sep = "/" ), index = list( NULL, NULL, startpos:endpos ) )
+h5write( theData$Reference, tallyFile, paste( group, "Reference", sep = "/" ), index = list( startpos:endpos ) )
+h5ls(tallyFile)
+```
+
+Checking if everything worked
+=============================
+
+We will use the `h5readBlock` function provided by `h5vc` to extract the data again and have a look at it.
+```{r extractingData, eval = .Platform$OS.type == "unix"}
+data <- h5readBlock(
+    filename = tallyFile,
+    group = group,
+    range = c(startpos, endpos)
+  )
+str(data)
+```
+
+We will call variants within this gene now:
+```{r callingVariants, eval = .Platform$OS.type == "unix"}
+vars <- h5dapply(
+    filename = tallyFile,
+    group = group,
+    blocksize = 1000,
+    FUN = callVariantsPaired,
+    sampledata = getSampleData(tallyFile,group),
+    cl = vcConfParams(returnDataPoints=TRUE),
+    range = c(startpos, endpos)
+  )
+vars <- do.call(rbind, vars)
+vars
+```
+
+By cleverly selecting the example data we have found exactly one variant that seems ot be interesting and will now plot the region in question to also check if the `mismatchPlot` function will work with the tally data we created.
+
+```{r plotting Variant, eval = .Platform$OS.type == "unix"}
+position <- vars$End[1]
+windowsize <- 50
+data <- h5readBlock(
+    filename = tallyFile,
+    group = group,
+    range = c(position - windowsize, position + windowsize)
+  )
+p <- mismatchPlot( data, getSampleData(tallyFile,group), samples = c("AML","Control"),windowsize=windowsize,position=position )
+```
+
+```{r plotting Variant Ex, fig.width=10.5, fig.height=7, dpi=300, out.width="750px", eval = .Platform$OS.type == "unix"}
+print(p)
+```
