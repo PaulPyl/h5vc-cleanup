@@ -310,7 +310,7 @@ vars
 
 By cleverly selecting the example data we have found exactly one variant that seems ot be interesting and will now plot the region in question to also check if the `mismatchPlot` function will work with the tally data we created.
 
-```{r plotting Variant, eval = .Platform$OS.type == "unix"}
+```{r plottingVariant, eval = .Platform$OS.type == "unix"}
 position <- vars$End[1]
 windowsize <- 50
 data <- h5readBlock(
@@ -321,6 +321,133 @@ data <- h5readBlock(
 p <- mismatchPlot( data, getSampleData(tallyFile,group), samples = c("AML","Control"),windowsize=windowsize,position=position )
 ```
 
-```{r plotting Variant Ex, fig.width=10.5, fig.height=7, dpi=300, out.width="750px", eval = .Platform$OS.type == "unix"}
+```{r plottingVariantEx, fig.width=10.5, fig.height=7, dpi=300, out.width="750px", eval = .Platform$OS.type == "unix"}
 print(p)
 ```
+
+Mutation Spectrum Analysis
+==========================
+
+We can also easily perform mutation spectrum analysis by using the function `mutationSpectrum` which works on a set of variant calls in a `data.frame` form as it would be produced by a call to e.g. `callVariantsPaired` and a tallyFile parameter specifying hte location of a tally file as well as a context parameter.
+The context parameter specifies how much sequence context should be taken into account for the mutation spectrum. An example with context 1 (i.e. one base up- and one base downstream of the variant) is shown below.
+```{r}
+tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
+data( "example.variants", package = "h5vcData" ) #example variant calls
+head(variantCalls)
+ms = mutationSpectrum( variantCalls, tallyFile, "/ExampleStudy" )
+head(ms)
+```
+We can see the structure of the `variantCalls` object, which is simply a `data.frame`, this is the return value of a call to `callVariantsPaired`. The mutation spectrum is also a `data.frame`. You can find explanations of those data structures by looking at `?mutationSpectrum` and `?callVariantsPaired`.
+
+
+We can plot the mutation spectrum with the `plotMutationSpectrum` function. This function also returns a `ggplot` object which can be manipulated by adding `theme`s etc.
+```{r plottingMS, fig.width=10.5, fig.height=7, dpi=300, out.width="750px"}
+plotMutationSpectrum(ms) + theme(
+  strip.text.y = element_text(angle=0, size=10),
+  axis.text.x = element_text(size = 7),
+  axis.text.y = element_text(size = 10)) + scale_y_continuous(breaks = c(0,5,10,15))
+```
+
+Parallelization
+===============
+
+In this section we will cover some ofthe aspects of parallelization.
+Most notably we will talk about parallelizing the tallying step. Since this step is computationally intenisive there is much to gain from parallelizing it.
+
+The simplest way to parallelize is by using multicore processing on the same machine and `h5vc` supports both parallel tallying and parallel reading from a tally file.
+
+When we go back to the code used to generate the tally files in the NRAS example from above an obvious possibility for parallelization is per sample.
+
+```{r parallelTally}
+suppressPackageStartupMessages(library(BiocParallel))
+theData <- applyTallies( bamFiles, chrom = chrom, start = startpos, stop = endpos, ncycles = 10, reference = BSgenome.Hsapiens.UCSC.hg19[["chr1"]][startpos:endpos], BPPARAM = MulticoreParam(workers=1) )
+```
+The `applyTallies` function can be provided with the `BPPARAM` parameter which is handed down to the `bplapply` function used to tally the files. (See `?bplapply` for examples).
+
+Let's revisit the coverage example from before, and compare runtimes of the sequential and parallel versions. Note that we can parallelize all calls to `h5dapply` since by definition the results of the separate blocks can not depend on each other.
+
+```{r}
+system.time(
+  coverages_serial <- h5dapply(
+    filename = tallyFile,
+    group = "/ExampleStudy/16",
+    names = c( "Coverages" ),
+    dims = c(3),
+    range = c(29000000,29050000),
+    blocksize = 1000,
+    FUN = binnedCoverage,
+    sampleData
+  )
+)
+system.time(
+  coverages_parallel <- h5dapply(
+    filename = tallyFile,
+    group = "/ExampleStudy/16",
+    names = c( "Coverages" ),
+    dims = c(3),
+    range = c(29000000,29050000),
+    blocksize = 1000,
+    FUN = binnedCoverage,
+    sampleData,
+    BPPARAM = MulticoreParam()
+  )
+)
+```
+
+We can observer some speed-up here, but it is not extremely impressive.
+
+Using Clusters
+==============
+
+For large datasets it makes sense to do the tallying on a cluster and parallelize not only by sample but also by genomic position (usually in bins of some megabases). In order to achieve this `h5vc` provides the `batchTallies` function which has an instance of `batchTallyParam` as it's input. `batchTallyParam` is a list of configuration parameters that influence the behaviour of `batchTallies`.
+```{r}
+#instantiating a batch tally param for tallying the NRAS example files
+batchTallyParam(bamFiles = bamFiles, destination = "tally.file.name.hfs5", group = "/NRAS/1", chrom="1", start=startpos, stop=endpos)
+```
+
+For an in-depth explanation of the different parameters check the help page at `?batchTallyParam`.
+
+Please also note that you will need a correctly configured installation of `BatchJobs` in order to use this functionality which, depending on the type of cluster you are on, might include a `.BatchJobs.R` file in your working directory and a template file defining cluster functions. I will paste my configuration files below but you will have to adapt them in orde to use the `batchTallies` function.
+
+This is the example configuration I use.
+```{r batchjobsconf, eval=FALSE}
+cluster.functions <- makeClusterFunctionsLSF("/home/pyl/batchjobs/lsf.tmpl")
+mail.start <- "first"
+mail.done <- "last"
+mail.error <- "all"
+mail.from <- "<paul.theodor.pyl@embl.de>"
+mail.to <- "<pyl@embl.de>"
+mail.control <- list(smtpServer="smtp.embl.de")
+```
+
+For explanations of how to customize this have a look at the `BatchJobs` documentation [here][batchjobs].
+
+The important part is the first line in which we specify that `LSF` shall be used. The call to `makeClusterFunctionsLSF` has one parameter specifying a template file for the cluster calls. This template file has the following content.
+
+```{r eval=FALSE}
+## Default resources can be set in your .BatchJobs.R by defining the variable 
+## 'default.resources' as a named list.
+
+## remove everthing in [] if your cluster does not support arrayjobs
+#BSUB-J <%= job.name %>[1-<%= arrayjobs %>]         # name of the job / array jobs
+#BSUB-o <%= log.file %>                             # output is sent to logfile, stdout + stderr by default
+#BSUB-n <%= resources$ncpus %>                      # Number of CPUs on the node
+#BSUB-q <%= resources$queue %>                      # Job queue
+#BSUB-W <%= resources$walltime %>                   # Walltime in minutes
+#BSUB-M <%= resources$memory %>                     # Memory requirements in Kbytes
+
+# we merge R output with stdout from LSF, which gets then logged via -o option
+R CMD BATCH --no-save --no-restore "<%= rscript %>" /dev/stdout
+```
+
+Once this setup is functional we can test it with the following little script (you might have to change your resources, e.g. the queue name etc.).
+```{r eval=FALSE}
+library("BiocParallel")
+library("BatchJobs")
+cf <- makeClusterFunctionsLSF("/home/pyl/batchjobs/lsf.tmpl")
+bjp <- BatchJobsParam( cluster.functions=cf, resources = list("queue" = "medium_priority", "memory"="4000", "ncpus"="4", walltime="00:30") )
+bplapply(1:10, sqrt)
+bplapply(1:10, sqrt, BPPARAM=bjp)
+```
+
+[batchjobs]: http://sfb876.tu-dortmund.de/PublicPublicationFiles/bischl_etal_2012a.pdf
