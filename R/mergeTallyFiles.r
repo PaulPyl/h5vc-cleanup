@@ -1,4 +1,4 @@
-mergeTallyFiles <- function( inputFiles, destFile, destGroup, blockSize = 1e6, careful = FALSE, sampleDims = c(), positionDims = c() ){
+mergeTallyFiles <- function( inputFiles, destFile, destGroup, blockSize = 1e6, sampleDims = c(), positionDims = c() ){
   sampleDims <- c("Counts" = 2, "Coverages" = 1, "Deletions" = 1, sampleDims)
   positionDims <- c("Counts" = 4, "Coverages" = 3, "Deletions" = 3, positionDims)
   #Checking for compatibility of dimensions 

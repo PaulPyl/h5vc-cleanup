@@ -147,22 +147,6 @@ collectTallies <- function(blocks, confList, registries ){
         if(.resubmitProblematicJobs( registries[[regID]], confList )){
           break
         }
-#         if( length(findErrors(registries[[regID]])) > 0 & length(findNotOnSystem(registries[[regID]])) == length(confList$bamFiles) ){
-#           print(paste(regID, "has Errors. Check:",registries[[regID]]$file.dir))
-#           registries[[regID]] <- NULL
-#           break;
-#         }
-#         if( length(findExpired(registries[[regID]])) > 0 & length(findNotOnSystem(registries[[regID]])) == length(confList$bamFiles) ){
-#           print(paste(regID, "has Expired jobs."))
-#           if( expired[regID] > 0 ){
-#             expired[regID] <- expired[regID] - 1
-#           }else{
-#             showStatus( registries[[regID]] )
-#             print(paste( "Discarding, registry is in folder:", registries[[regID]]$file.dir) )
-#             registries[[regID]] <- NULL
-#             break;
-#          }
-#       }
       }
     }
   }

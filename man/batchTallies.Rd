@@ -1,6 +1,8 @@
 \name{batchTallies}
 \alias{batchTallies}
+\alias{rerunBatchTallies}
 \alias{batchTallyParam}
+\alias{collectTallies}
 \title{Tallying bam files in parallel using \code{BatchJobs} on high performance compute clusters (HPC)}
 \description{
 These function tally a set of bam files in blocks spanning a specified region and write the results to an HDF5 tally file; uses \code{BatchJobs} for parallel computation on HPCs
@@ -20,6 +22,10 @@ batchTallyParam(
 )
 
 batchTallies( confList = batchTallyParam() )
+
+rerunBatchTallies( confList, tryCollect = TRUE )
+
+collectTallies(blocks, confList, registries )
 }
 \arguments{
   \item{bamFiles}{A character vector of filenames of the bam files that should be tallies. Note that for writing to an HDF5 file the order of this vector must match the order of the Column field in the sampledata object that corresponds to the dataset - see \code{\link{setSampleData}} for details.}
@@ -37,9 +43,16 @@ batchTallies( confList = batchTallyParam() )
   \item{resources}{A named list specifying the resource requirements of the cluster jobs, this must contain names for the fields specified in the cluster configuration file -- see the documentation of \code{BatchJobs} for details}
   \item{confList}{A configuration list as returned by a call to \code{batchTallyParam()}}
   \item{sleep}{Number of seconds to sleep before checking if blocks are finshed, increase this if you have large blocks and find the output of \code{batchTallies} to verbose}
+  \item{tryCollect}{Boolean flag specifying whether the \code{rerunBatchTallies} function should try to collect data from the specified registries before re-submitting.}
+  \item{blocks}{\code{data.frame} defining blocks to tally in, result of a cal to \code{defineBlocks}}
+  \item{registries}{A list mapping registry IDs to the work paths of the corresponding registries}
 }
 \details{
 This is a wrapper function for applying \code{\link{tallyBAM}} to a set of bam files specified in the \code{bamFiles} argument. The order or samples along the sample dimension is the same as the order of the file names (i.e. the order of the \code{bamfiles} argument). The function uses \code{BatchJobs} to dispatch tallying in blocks along the genome to a HPC and collects the results and writes them into the HDF5 tally file specified in the \code{destination} parameter.
+
+rerunBatchTallies can be used to re-submit failed blocks.
+
+collectTallies can be used to manually collect tally data from the registries created by batchTallies
 }
 \value{
   [None] -- prints progress messages along the way.
@@ -55,6 +68,6 @@ bamFiles <- file.path( system.file("extdata", package = "h5vcData"), files)
 chrom = "1"
 startpos <- 115247090
 endpos <- 115259515
-batchTallies( batcjTallyParam(bamFiles, chrom, startpos, endpos) )
+batchTallies( batchTallyParam(bamFiles, chrom, startpos, endpos) )
 }
 }

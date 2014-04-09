@@ -2,6 +2,7 @@
 \alias{formatGenomicPosition}
 \alias{encodeDNAString}
 \alias{defineBlocks}
+\alias{getChromSize}
 \title{helper functions}
 \description{
 These functions are helpers for dealing with tally data stored in HDF5 files.
@@ -11,6 +12,7 @@ formatGenomicPosition( x, unit = "Mb", divisor = 1000000, digits = 3,
 nsmall = 1 )
 encodeDNAString( ds )
 defineBlocks( start, stop, blocksize )
+getChromSize( tallyFile, group, dataset = "Reference", posDim = 1 )
 }
 \arguments{
   \item{x}{ Numerical genomic position }
@@ -24,6 +26,10 @@ defineBlocks( start, stop, blocksize )
   \item{start}{first position}
   \item{stop}{last position}
   \item{blocksize}{size of blocks}
+  \item{tallyFile}{Tally file to work on}
+  \item{group}{Group within \code{tallyFile} that we want to find the chromosome size for}
+  \item{dataset}{Datset to extract chromosome size from - default is "Reference"}
+  \item{posDim}{Which dimension of the dataset describes the genomic position}
 }
 \details{
   formatGenomicPosition:
@@ -40,6 +46,9 @@ defineBlocks( start, stop, blocksize )
   
   defineBlocks:
   This function returns a \code{data.frame} with the columns \code{Start} and \code{End} for blocks of size \code{blocksize} spanning the interval \code{[start, stop]}.
+  
+  getChromSize:
+  This function is a helper to quickly look-up the chromosome size of a given group and tally file.
 }
 \value{
   formatGenomicPosition:
@@ -51,6 +60,9 @@ defineBlocks( start, stop, blocksize )
   
   defineBlocks:
   A \code{data.frame} with the columns \code{Start} and \code{End} for blocks of size \code{blocksize} spanning the interval \code{[start, stop]}.
+  
+  getChromSize:
+  Returns a numeric that is the size of the chromosome.
 }
 \author{
 Paul Pyl
@@ -60,4 +72,5 @@ Paul Pyl
   formatGenomicPosition(123456789)
   library(Biostrings)
   lapply( DNAStringSet( c("simple"="ACGT", "movie"="GATTACA") ), encodeDNAString )
+  getChromSize( system.file("extdata", "example.tally.hfs5", package="h5vcData"), "/ExampleStudy/16" )
 }

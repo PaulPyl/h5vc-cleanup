@@ -17,7 +17,8 @@ encodeDNAString <- function( ds ){
   return(ret)
 }
 
-mergeByGene <- function( df ){                                                                                                                                                                                   
+#This function is for postprocessing ensembl varaint predictor output
+.mergeByGene <- function( df ){                                                                                                                                                                                   
   tmp <- bplapply( split(df, df$Gene), function(x){                                                                                                                                                            
     ret = x[1,]                                                                                                                                                                                              
     ret$SIFT = min(x$SIFT)                                                                                                                                                                                   

@@ -18,7 +18,7 @@ prepareTallyFile <- function( filename, study, chrom, chromlength, nsamples, max
   return(TRUE)
 }
 
-resizeCohort <- function( filename, study, chrom, newSamples, dimmap = .sampleDimMap, force = FALSE ){
+resizeCohort <- function( filename, study, chrom, newNumberOfSamples, dimmap = .sampleDimMap, force = FALSE ){
   f <- H5Fopen(filename)
   g <- H5Gopen(f, paste(study, chrom, sep = "/"))
   for( dataset in names(dimmap) ){
