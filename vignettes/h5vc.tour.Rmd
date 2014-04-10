@@ -167,7 +167,7 @@ For details about the parameters and behaviour of `callVariantsPaired` have a lo
 
 A function has to have a named parameter `data` as its first argument in order to be compatible with `h5dapply`, in this case data is a list of the same structure as the one returned by `h5readBlock`.
 
-Once we have determined the location of an interesting variant, like `16:29979628-29979628:G/A` in our case, we can create a `mismatchPlot` in the region around it to get a better feeling for the variant. To this end we use the `mismatchPlot` function on the tallies in the region in the following way:
+Once we have determined the location of an interesting variant, like `16:29983015-29983015:C/G` in our case, we can create a `mismatchPlot` in the region around it to get a better feeling for the variant. To this end we use the `mismatchPlot` function on the tallies in the region in the following way:
 ```{r mismatchPlotExample, fig.width=10.5, fig.height=8.5, dpi=300, out.width="750px"}
 windowsize <- 35
 position <- variants$Start[1]
@@ -178,10 +178,11 @@ data <- h5readBlock(
     range = c( position - windowsize, position + windowsize)
   )
 patient <- sampleData$Patient[sampleData$Sample == variants$Sample[1]]
+samples <- sampleData$Sample[sampleData$Patient == patient]
 p <- mismatchPlot(
   data = data,
   sampledata = sampleData,
-  samples = sampleData$Sample[sampleData$Patient == patient],
+  samples = samples,
   windowsize = windowsize,
   position = position
   )
@@ -360,9 +361,18 @@ When we go back to the code used to generate the tally files in the NRAS example
 
 ```{r parallelTally}
 suppressPackageStartupMessages(library(BiocParallel))
-theData <- applyTallies( bamFiles, chrom = chrom, start = startpos, stop = endpos, ncycles = 10, reference = BSgenome.Hsapiens.UCSC.hg19[["chr1"]][startpos:endpos], BPPARAM = MulticoreParam(workers=1) )
+serial.time <- system.time(theData <- applyTallies(bamFiles, chrom = chrom, 
+    start = startpos, stop = endpos, ncycles = 10))
+multicore.time <- system.time(theData <- applyTallies(bamFiles, chrom = chrom, 
+    start = startpos, stop = endpos, ncycles = 10, BPPARAM = MulticoreParam()))
+```
+```{r}
+serial.time
+multicore.time
 ```
 The `applyTallies` function can be provided with the `BPPARAM` parameter which is handed down to the `bplapply` function used to tally the files. (See `?bplapply` for examples).
+
+The performance gains (or losses) of parallel tallying and also parallel reading form a tally file are dependent on your system and it makes sense to try some timing first before commiting to a parallel execution set-up. If you are on a cluster with a powerfull file server or raid cluster the gains can be big, whereas with a local single hard-disk you might actually lose time by trying parallel execution.
 
 Let's revisit the coverage example from before, and compare runtimes of the sequential and parallel versions. Note that we can parallelize all calls to `h5dapply` since by definition the results of the separate blocks can not depend on each other.
 
