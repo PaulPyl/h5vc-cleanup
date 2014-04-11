@@ -1,5 +1,8 @@
 <link href="bioc_adapted.css" rel="stylesheet">
-
+<!--
+%\VignetteEngine{knitr}
+%\VignetteIndexEntry{h5vc - Tour}
+-->
 h5vc -- Scalabale nucleotide tallies using HDF5
 ========================================================
 
