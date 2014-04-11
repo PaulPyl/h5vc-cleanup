@@ -67,10 +67,10 @@ static int pileup_func(uint32_t tid, uint32_t pos, int n, const bam_pileup1_t *p
           counts[ ((int)pos - nttable->beg) * 2 * N + (s * N) + nttable->nt_idx[str] ]++;
         }
       }
-    nttable->i++;
     }
-    return 0;
+    nttable->i++;
   }
+  return 0;
 }
 
 extern "C" {
