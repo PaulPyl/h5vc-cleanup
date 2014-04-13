@@ -362,7 +362,7 @@ The simplest way to parallelize is by using multicore processing on the same mac
 
 When we go back to the code used to generate the tally files in the NRAS example from above an obvious possibility for parallelization is per sample.
 
-```{r parallelTally}
+```{r parallelTally, eval = .Platform$OS.type == "unix", results="hide"}
 suppressPackageStartupMessages(library(BiocParallel))
 serial.time <- system.time(theData <- applyTallies(bamFiles, chrom = chrom, 
     start = startpos, stop = endpos, ncycles = 10))
@@ -375,7 +375,7 @@ multicore.time
 ```
 The `applyTallies` function can be provided with the `BPPARAM` parameter which is handed down to the `bplapply` function used to tally the files. (See `?bplapply` for examples).
 
-The performance gains (or losses) of parallel tallying and also parallel reading form a tally file are dependent on your system and it makes sense to try some timing first before commiting to a parallel execution set-up. If you are on a cluster with a powerfull file server or raid cluster the gains can be big, whereas with a local single hard-disk you might actually lose time by trying parallel execution.
+The performance gains (or losses) of parallel tallying and also parallel reading form a tally file are dependent on your system and it makes sense to try some timing first before commiting to a parallel execution set-up. If you are on a cluster with a powerfull file server or raid cluster the gains can be big, whereas with a local single hard-disk you might actually lose time by trying parallel execution. (As is likely the case on the machine that the vignette was build :D)
 
 Let's revisit the coverage example from before, and compare runtimes of the sequential and parallel versions. Note that we can parallelize all calls to `h5dapply` since by definition the results of the separate blocks can not depend on each other.
 
