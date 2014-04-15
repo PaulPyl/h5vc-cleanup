@@ -368,8 +368,6 @@ serial.time <- system.time(theData <- applyTallies(bamFiles, chrom = chrom,
     start = startpos, stop = endpos, ncycles = 10))
 multicore.time <- system.time(theData <- applyTallies(bamFiles, chrom = chrom, 
     start = startpos, stop = endpos, ncycles = 10, BPPARAM = MulticoreParam()))
-```
-```{r}
 serial.time
 multicore.time
 ```
