@@ -378,6 +378,7 @@ The performance gains (or losses) of parallel tallying and also parallel reading
 Let's revisit the coverage example from before, and compare runtimes of the sequential and parallel versions. Note that we can parallelize all calls to `h5dapply` since by definition the results of the separate blocks can not depend on each other.
 
 ```{r}
+suppressPackageStartupMessages(library(BiocParallel))
 system.time(
   coverages_serial <- h5dapply(
     filename = tallyFile,
