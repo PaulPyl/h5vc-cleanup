@@ -414,6 +414,8 @@ Using Clusters
 For large datasets it makes sense to do the tallying on a cluster and parallelize not only by sample but also by genomic position (usually in bins of some megabases). In order to achieve this `h5vc` provides the `batchTallies` function which has an instance of `batchTallyParam` as it's input. `batchTallyParam` is a list of configuration parameters that influence the behaviour of `batchTallies`.
 ```{r}
 #instantiating a batch tally param for tallying the NRAS example files
+files <- c("NRAS.AML.bam", "NRAS.Control.bam")
+bamFiles <- file.path( system.file("extdata", package = "h5vcData"), files)
 btp <- batchTallyParam(bamFiles = bamFiles, destination = "tally.file.name.hfs5", group = "/NRAS/1", chrom="1", start=startpos, stop=endpos)
 btp
 ```
