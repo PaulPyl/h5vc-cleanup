@@ -415,6 +415,8 @@ For large datasets it makes sense to do the tallying on a cluster and paralleliz
 ```{r}
 #instantiating a batch tally param for tallying the NRAS example files
 files <- c("NRAS.AML.bam", "NRAS.Control.bam")
+startpos <- 115247090
+endpos <- 115259515
 bamFiles <- file.path( system.file("extdata", package = "h5vcData"), files)
 btp <- batchTallyParam(bamFiles = bamFiles, destination = "tally.file.name.hfs5", group = "/NRAS/1", chrom="1", start=startpos, stop=endpos)
 btp
