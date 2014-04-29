@@ -78,7 +78,6 @@ defineBlocks <- function( start, stop, blocksize ){
     regID <- paste( "chr", gsub(pattern="\\.", replacement="_", confList$chrom), "block", blocks$ID[blockID], sep = "" )
     registries[[regID]] <- makeRegistry(id=regID, seed=123, file.dir=file.path(confList$registryDir, regID), packages = c("h5vc"))
     ref <- confList$reference[(blocks$Start[blockID] - confList$start + 1):(blocks$End[blockID] - confList$start + 1)]
-    batchMap(registries[[regID]], tallyBAM, confList$bamFiles, more.args = list( "chr" = confList$chrom, "start" = blocks$Start[blockID], "stop" = blocks$End[blockID], "reference" = ref ) )
     submitJobs( registries[[regID]], resources = confList$resources )
     print(paste( "Block #", blockID, " submitted." ))
     Sys.sleep(sleep)# sleep a while
@@ -139,6 +138,7 @@ collectTallies <- function(blocks, confList, registries ){
     print(paste("Still", length(registries), "blocks remaining"))
     for( regID in names(registries) ){
       if( length(findDone(registries[[regID]])) == length(confList$bamFiles)){
+        #print(paste("Processing:", regID))
         .writeToTallyFile(registries[[regID]], regID, blocks, confList)
         unlink(registries[[regID]]$file.dir, recursive=TRUE) #remove registry files completely
         registries[[regID]] <- NULL
