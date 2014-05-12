@@ -118,7 +118,7 @@ collectTallies <- function(blocks, confList, registries ){
 }
 
 .resubmitProblematicJobs <- function(reg, confList, verbose = TRUE){
-  resubmitters <- unique( findNotStarted(reg), findNotSubmitted(reg), findExpired(reg), findErrors(reg) )
+  resubmitters <- unique( c( union( indNotStarted(reg), findNotSubmitted(reg), findExpired(reg), findErrors(reg) ) ) )
   if(length(resubmitters) > 0){
     if(verbose){
       print("Resubmitting Jobs from Registry:")
