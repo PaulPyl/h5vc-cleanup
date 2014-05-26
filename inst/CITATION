@@ -1,0 +1,15 @@
+citEntry(entry="article",
+        title = "h5vc: scalable nucleotide tallies with HDF5",
+        author = personList( as.person("Paul Theodor Pyl"),
+                             as.person("Julian Gehring"),
+                             as.person("Bernd Fischer"),
+                             as.person("Wolfgang Huber")),
+        year = 2014,
+        journal = "Bioinformatics",
+        volume = 30,
+        pages = {1464--1466},
+        doi = "10.1093/bioinformatics/btu026",
+        textVersion =
+        paste("Paul Theodor Pyl, Julian Gehring, Bernd Fischer and Wolfgang Huber (2014):",
+              "h5vc: scalable nucleotide tallies with HDF5",
+              "Bioinformatics (2014) 30:1464. doi:10.1093/bioinformatics/btu026" ) )
