@@ -118,7 +118,7 @@ collectTallies <- function(blocks, confList, registries ){
 }
 
 .resubmitProblematicJobs <- function(reg, confList, verbose = TRUE){
-  resubmitters <- unique( findNotStarted(reg), findNotSubmitted(reg), findExpired(reg), findErrors(reg) )
+  resubmitters <- unique( c( findExpired(reg), findErrors(reg) ) )
   if(length(resubmitters) > 0){
     if(verbose){
       print("Resubmitting Jobs from Registry:")
@@ -139,6 +139,7 @@ collectTallies <- function(blocks, confList, registries ){
     print(paste("Still", length(registries), "blocks remaining"))
     for( regID in names(registries) ){
       if( length(findDone(registries[[regID]])) == length(confList$bamFiles)){
+        #print(paste("Processing:", regID))
         .writeToTallyFile(registries[[regID]], regID, blocks, confList)
         unlink(registries[[regID]]$file.dir, recursive=TRUE) #remove registry files completely
         registries[[regID]] <- NULL

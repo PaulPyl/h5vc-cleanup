@@ -368,18 +368,17 @@ serial.time <- system.time(theData <- applyTallies(bamFiles, chrom = chrom,
     start = startpos, stop = endpos, ncycles = 10))
 multicore.time <- system.time(theData <- applyTallies(bamFiles, chrom = chrom, 
     start = startpos, stop = endpos, ncycles = 10, BPPARAM = MulticoreParam()))
-```
-```{r}
 serial.time
 multicore.time
 ```
 The `applyTallies` function can be provided with the `BPPARAM` parameter which is handed down to the `bplapply` function used to tally the files. (See `?bplapply` for examples).
 
-The performance gains (or losses) of parallel tallying and also parallel reading form a tally file are dependent on your system and it makes sense to try some timing first before commiting to a parallel execution set-up. If you are on a cluster with a powerfull file server or raid cluster the gains can be big, whereas with a local single hard-disk you might actually lose time by trying parallel execution.
+The performance gains (or losses) of parallel tallying and also parallel reading form a tally file are dependent on your system and it makes sense to try some timing first before commiting to a parallel execution set-up. If you are on a cluster with a powerfull file server or raid cluster the gains can be big, whereas with a local single hard-disk you might actually lose time by trying parallel execution. (As is likely the case on the machine that the vignette was build :D)
 
 Let's revisit the coverage example from before, and compare runtimes of the sequential and parallel versions. Note that we can parallelize all calls to `h5dapply` since by definition the results of the separate blocks can not depend on each other.
 
 ```{r}
+suppressPackageStartupMessages(library(BiocParallel))
 system.time(
   coverages_serial <- h5dapply(
     filename = tallyFile,
@@ -415,6 +414,10 @@ Using Clusters
 For large datasets it makes sense to do the tallying on a cluster and parallelize not only by sample but also by genomic position (usually in bins of some megabases). In order to achieve this `h5vc` provides the `batchTallies` function which has an instance of `batchTallyParam` as it's input. `batchTallyParam` is a list of configuration parameters that influence the behaviour of `batchTallies`.
 ```{r}
 #instantiating a batch tally param for tallying the NRAS example files
+files <- c("NRAS.AML.bam", "NRAS.Control.bam")
+startpos <- 115247090
+endpos <- 115259515
+bamFiles <- file.path( system.file("extdata", package = "h5vcData"), files)
 btp <- batchTallyParam(bamFiles = bamFiles, destination = "tally.file.name.hfs5", group = "/NRAS/1", chrom="1", start=startpos, stop=endpos)
 btp
 ```
