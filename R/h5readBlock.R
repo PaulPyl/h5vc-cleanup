@@ -33,6 +33,8 @@ h5readBlock <- function( filename, group, names, dims, range, samples = NULL, sa
     dimensions = as.list(H5Sget_simple_extent_dims(s)$size)
     base::names( dimensions ) = c( "Base", "Sample", "Strand", "Position" )
     datasets$PosDim = sapply( strsplit( datasets$dim, split=" x " ), function(x) which( x == dimensions$Position ) )
+    H5Sclose(s)
+    H5Dclose(d)
   }else{
     if(missing(names))
       stop("If argument 'dims' is specified, argument 'names' must be provided, too, to avoid ambiguous results.")
@@ -46,7 +48,10 @@ h5readBlock <- function( filename, group, names, dims, range, samples = NULL, sa
     function( i ){
       d <- H5Dopen(g, datasets$name[i])
       s <- H5Dget_space(d)
-      H5Sget_simple_extent_dims(s)$size[datasets$PosDim[i]]
+      ret <- H5Sget_simple_extent_dims(s)$size[datasets$PosDim[i]]
+      H5Sclose(s)
+      H5Dclose(d)
+      return(ret)
     })
   if( length(unique(chromlength)) == 1 ){
     chromlength = chromlength[1]
@@ -57,6 +62,8 @@ h5readBlock <- function( filename, group, names, dims, range, samples = NULL, sa
   if( missing(range) ){
     range = c( 1, chromlength )
   }
+  H5Gclose(g)
+  H5Fclose(f)
   
   stopifnot( is.numeric(range), length(range) == 2, diff(range) > 0, range[1] >= 1, range[2] <= chromlength )
   blockstart = range[1]
@@ -79,6 +86,5 @@ h5readBlock <- function( filename, group, names, dims, range, samples = NULL, sa
     vec[[i]] = h5read( filename, paste( group, datasets$name[i], sep="/" ), index = idx_list )
   }
   vec$h5dapplyInfo <- list( Blockstart = blockstart, Blockend = blockend, Datasets = datasets, Group = group )
-  H5Fclose(f)
   return( vec )
 }

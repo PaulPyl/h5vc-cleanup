@@ -70,7 +70,6 @@ This function returns a \code{data.frame} containing annotated calls with the fo
   \item{pErrorFwd}{Probablity of the observed support and coverage given the error rate on the forward strand}
   \item{pErrorRev}{Probablity of the observed support and coverage given the error rate on the reverse strand}
   \item{pError}{Probablity of the observed support and coverage given the error rate on both strands combined}
-  \item{pError}{Coverage of the variant position in the \code{Control} sample on the forward strand}
   \item{pStrand}{p-Value of a \code{\link{fisher.test}} on the contingency matrix \code{matrix(c(CovFwd,CovRev,SupFwd,SupRev), nrow = 2)} at this position - low values could indicate strand bias }
   }
 \author{
