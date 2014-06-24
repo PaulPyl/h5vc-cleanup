@@ -144,7 +144,7 @@ Paul Pyl
     FUN = callVariantsPaired,
     sampledata = sampleData,
     cl = vcConfParams(returnDataPoints=TRUE),
-    names = c("Coverages", "Counts", "Reference"),
+    names = c("Coverages", "Counts", "Reference", "Deletions"),
     range = c(position - windowsize, position + windowsize)
   )
   vars <- do.call( rbind, vars ) # merge the results from all blocks by row
