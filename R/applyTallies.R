@@ -14,6 +14,61 @@ applyTallies <- function(
   }
 }
 
+tallyRangesToFile <- function(tallyFile, study, bamfiles, ranges, reference, q = 25, ncycles = 0, max.depth=1e6, stratifyDeletions = FALSE){
+  stopifnot(class(ranges) == "GRanges")
+  stopifnot(class(reference) == "BSgenome")
+  if(!file.exists(tallyFile)){
+    print("Preparing tally file since it does not exist.")
+    lapply( unique(seqnames(ranges)), function(chrom){
+      prepareTallyFile(tallyFile, study, chrom, seqlengths(reference)[chrom], length(bamFiles))  
+    })
+  }
+  reference <- getSeq(reference, ranges)
+  tallies <- bplapply( seq_len(length(ranges)), function(rangeid){
+    tallyBAM( bamfiles, chr=seqnames(ranges)[rangeid], start(ranges)[rangeid], end(ranges)[rangeid], q, ncycles, max.depth, reference = reference[[rangeid]] )
+  })
+  for(rangeid in seq_along(ranges)){
+    writeToTallyFile(tallies[[rangeid]], tallyFile, study, as.character(seqnames(ranges)[rangeid]), start(ranges)[rangeid], end(ranges)[rangeid], samples = NULL)  
+  }
+}
+
+tallyRanges <- function(
+  bamfiles, ranges, reference, q=25, ncycles = 0, max.depth=1000000, stratifyDeletions = FALSE
+){
+  stopifnot(class(ranges) == "GRanges")
+  stopifnot(class(reference) == "BSgenome")
+  tmp = bplapply( seq_len(length(ranges)), function(rangeid){
+    tallyBAM( bamfiles, chr=seqnames(ranges)[rangeid], start(ranges)[rangeid], end(ranges)[rangeid], q, ncycles, max.depth )
+  })
+  if( !is.null(reference) ){
+    tmp <- bpmapply(
+      prepareForHDF5,
+      tmp,
+      getSeq(reference, ranges),
+      MoreArgs = list(stratifyDeletions = stratifyDeletions),
+      SIMPLIFY=FALSE
+      )
+  }
+  return(tmp)
+}
+
+writeToTallyFile <- function( data, file, study, chrom, start, end, samples = NULL ){
+  for(dataset in names(data)){
+    if(is.null(dim(data[[dataset]]))){
+      ndims <- 1
+    }else{
+      ndims <- length(dim(data[[dataset]]))
+    }
+    idxList <- vector(mode="list", length=ndims)
+    if(!is.null(samples)){
+      idxList[[length(idxList) - 1]] <- samples 
+    }
+    idxList[[length(idxList)]] <- start:end
+    h5write(data[[dataset]], file, paste( study, chrom, dataset, sep = "/" ), index = idxList)
+  }
+  return(TRUE)
+}
+
 mergeTallies <- function( tallies ){
   ret = list()
   l <- lapply( tallies, function(x) x$Counts)

@@ -3,11 +3,36 @@
   "Coverages" = 1,
   "Deletions" = 1,
   "Reference" = NULL
-  )
+)
 
-# We should add a functionality to subset on the samples to be prepared for really large cohorts, question is how specific to the tally file format this can be
-# 'names', 'dims' 'range' need to come after '...' since they can be missing.
-h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, samples = NULL, sampleDimMap = .sampleDimMap, verbose = FALSE, BPPARAM = NULL ) {
+setGeneric("h5dapply", function(...,range) standardGeneric("h5dapply"))
+
+setMethod("h5dapply", c("numeric"), function(..., blocksize, range){
+  stopifnot( is.numeric(range), length(range) == 2, diff(range) > 0, range[1] >= 1 )
+  blocksize  = min(blocksize, diff(range))
+  retsize    = ceiling(diff(range)/blocksize)
+  blockstart = seq( range[1], by = blocksize, length = retsize)
+  blockend   = blockstart + blocksize - 1
+  blockend[length(blockend)] = min(blockend[length(blockend)], range[2])
+  range <- IRanges( start = blockstart, end = blockend )
+  .h5dapplyIRanges(..., range = range)
+})
+
+setMethod("h5dapply", c("IRanges"), function(..., range){
+  .h5dapplyIRanges(..., range = range)
+})
+
+setMethod("h5dapply", c("GRanges"), function(..., group, range){
+  ret <- lapply(seqlevels(range), function(chrom){
+    tmpranges <- ranges(keepSeqlevels(range, chrom))
+    tmpgroup <- paste(group, chrom, sep="/")
+    .h5dapplyIRanges(..., group=tmpgroup, range = tmpranges)
+  })
+  names(ret) <- seqlevels(range)
+  ret
+})
+
+.h5dapplyIRanges <- function( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, samples = NULL, sampleDimMap = .sampleDimMap, verbose = FALSE, BPPARAM = NULL ) {
   sampleData <- getSampleData( filename, group )
   if( !is.null(samples) ){
     stopifnot(all(samples %in% sampleData$Sample))
@@ -19,8 +44,8 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
   itemlist = itemlist[grep( group, itemlist$group ), ]
   datasets = itemlist[ itemlist$group == group & itemlist$otype == "H5I_DATASET", ]
   if(nrow(datasets)==0)
-      stop(sprintf("No datasets match the specified value of 'group': %s.", paste(group, collapse=", ")))
-
+    stop(sprintf("No datasets match the specified value of 'group': %s.", paste(group, collapse=", ")))
+  
   if(!missing(names)) {
     if(!all(names %in% datasets$name))
       warning("Not all datasets specified in the 'names' argument are present in the file, your function calls might fail!")
@@ -71,15 +96,10 @@ h5dapply <- function( filename, group, blocksize, FUN = function(x) x, ... , nam
   }
   H5Gclose(g)
   H5Fclose(f)
-  stopifnot( is.numeric(range), length(range) == 2, diff(range) > 0, range[1] >= 1, range[2] <= chromlength )
   
-  blocksize  = min(blocksize, diff(range))
-  retsize    = ceiling(diff(range)/blocksize)
-  blockstart = seq( range[1], by = blocksize, length = retsize)
-  blockend   = blockstart + blocksize - 1
-  blockend[length(blockend)] = min(blockend[length(blockend)], range[2])
-  stopifnot(all(blockstart>=range[1], blockend>=range[1], blockstart<=range[2], blockend<=range[2])) ## silly check, remove once code is stable
-
+  blockstart <- start(range)
+  blockend <- end(range)
+  stopifnot( blockstart[1] >= 1, blockend[length(blockend)] <= chromlength )
   blocks = paste( blockstart, blockend, sep=":" )
   
   applyFUN <- function( b ){

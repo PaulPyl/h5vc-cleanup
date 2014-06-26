@@ -96,4 +96,23 @@ Paul Pyl
   coverages <- do.call( rbind, data )
   colnames(coverages) <- sampleData$Sample[order(sampleData$Column)]
   coverages
+  #Using GRanges and IRanges
+  library(GenomicRanges)
+  library(IRanges)
+  granges <- GRanges(
+  c(rep("16", 10), rep("22", 10)),
+  ranges = IRanges(
+    start = c(seq(29000000,29009000, 1000), seq(39000000,39009000, 1000)),
+    width = 1000
+  ))
+  data <- h5dapply( #extracting coverage using h5dapply
+    filename = tallyFile,
+    group = "/ExampleStudy",
+    blocksize = 1000,
+    FUN = function(x) rowSums(x$Coverages),
+    names = c( "Coverages" ),
+    range = granges,
+    verbose = TRUE
+    )
+  lapply( data, function(x) do.call(rbind, x) )
 }
