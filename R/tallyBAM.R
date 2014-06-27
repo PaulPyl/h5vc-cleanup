@@ -2,7 +2,7 @@ tallyBAM = function(file, chr, start, stop, q=25, ncycles = 0, max.depth=1000000
   region = paste(chr,":",start,"-",stop, sep="")
   a <- array(
     0,
-    dim = c(15, 2, length(file), stop - start + 1),
+    dim = c(15, length(file), 2, stop - start + 1),
     dimnames = list( c(paste( c("A","C","G","T"), rep( c("front","mid","back"), each=4 ), sep="." ), "-.front", "-.mid", "-.back"), c("+", "-"), file, NULL)
   )
   for( idx in seq_along(file)){
@@ -19,7 +19,7 @@ tallyBAM = function(file, chr, start, stop, q=25, ncycles = 0, max.depth=1000000
                 as.integer(verbose),
                 PACKAGE="h5vc"
     )[[5]]
-    a[,,idx,] <- array(
+    a[,idx,,] <- array(
       result,
       dim = c(15, 2, stop - start + 1)
     )  
