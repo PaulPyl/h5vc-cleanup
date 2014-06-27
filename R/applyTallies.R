@@ -1,13 +1,12 @@
 applyTallies <- function(
   bamfiles, chrom, start, stop, q=25, ncycles = 0, max.depth=1000000,
-  prepForHDF5 = TRUE, reference = NULL, stratifyDeletions = FALSE,
-  BPPARAM = SerialParam()
+  prepForHDF5 = TRUE, reference = NULL, stratifyDeletions = FALSE
   ){
   tmp = bplapply( bamfiles, function(fn){
     tallyBAM( fn, chrom, start, stop, q, ncycles, max.depth )
-  }, BPPARAM = BPPARAM)
+  })
   if( prepForHDF5 ){
-    tmp <- bplapply(tmp, prepareForHDF5, reference = reference, stratifyDeletions = stratifyDeletions, BPPARAM = BPPARAM)
+    tmp <- bplapply(tmp, prepareForHDF5, reference = reference, stratifyDeletions = stratifyDeletions)
     return( mergeTallies( tmp ) )
   }else{
     return(tmp)

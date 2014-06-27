@@ -3,7 +3,7 @@ tallyBAM = function(file, chr, start, stop, q=25, ncycles = 0, max.depth=1000000
   a <- array(
     0,
     dim = c(15, length(file), 2, stop - start + 1),
-    dimnames = list( c(paste( c("A","C","G","T"), rep( c("front","mid","back"), each=4 ), sep="." ), "-.front", "-.mid", "-.back"), c("+", "-"), file, NULL)
+    dimnames = list( c(paste( c("A","C","G","T"), rep( c("front","mid","back"), each=4 ), sep="." ), "-.front", "-.mid", "-.back"), file, c("+", "-"), NULL)
   )
   for( idx in seq_along(file)){
     result = .C("_tallyBAM",
@@ -21,7 +21,7 @@ tallyBAM = function(file, chr, start, stop, q=25, ncycles = 0, max.depth=1000000
     )[[5]]
     a[,idx,,] <- array(
       result,
-      dim = c(15, 2, stop - start + 1)
+      dim = c(15, 1, 2, stop - start + 1)
     )  
   }
   if(!is.null(reference)){

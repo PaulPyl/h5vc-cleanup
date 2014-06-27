@@ -11,9 +11,9 @@ prepareForHDF5 <- function( counts, reference, stratifyDeletions = FALSE ){
   for( base in 1:4){
     idxs = which( ref == base )
     for( strand in 1:2){
-      ret$Counts[base, strand, ,idxs] <- 0
-      ret$Counts[base + 4, strand, ,idxs] <- 0
-      ret$Counts[base + 8, strand, ,idxs] <- 0 
+      ret$Counts[base,, strand,idxs] <- 0
+      ret$Counts[base + 4,, strand,idxs] <- 0
+      ret$Counts[base + 8,, strand,idxs] <- 0 
     }
   }
   ret$Reference <- ref - 1 #the tally file encodes the reference as A=0,C=1,G=2,T=3

@@ -8,7 +8,6 @@ These functions implement various attempts at variant calling.
 }
 \usage{
 callVariantsPaired( data, sampledata, cl = vcConfParams() )
-callDeletionsPaired( data, sampledata, cl = vcConfParams() )
 
 vcConfParams(
   minStrandCov = 5,
@@ -149,16 +148,4 @@ Paul Pyl
   )
   vars <- do.call( rbind, vars ) # merge the results from all blocks by row
   vars # We did find a variant
-  dels <- h5dapply( # Calling Deletions
-    filename = tallyFile,
-    group = "/ExampleStudy/16",
-    blocksize = 500,
-    FUN = callDeletionsPaired,
-    sampledata = sampleData,
-    cl = vcConfParams(returnDataPoints=TRUE),
-    names = c("Coverages", "Deletions", "Reference"),
-    range = c(position - windowsize, position + windowsize)
-  )
-  dels <- do.call( rbind, dels ) # merge the results from all blocks by row
-  dels # unfortunately this example dataset does not contain a deletion here
 }

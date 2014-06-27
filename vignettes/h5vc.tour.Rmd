@@ -136,7 +136,7 @@ coverages <- h5dapply(
   range = c(29000000,29005000),
   blocksize = 500,
   FUN = binnedCoverage,
-  sampleData
+  sampledata = sampleData
   )
 options(scipen=10)
 coverages <- do.call( rbind, coverages )
@@ -364,10 +364,12 @@ When we go back to the code used to generate the tally files in the NRAS example
 
 ```{r parallelTally, eval = .Platform$OS.type == "unix"}
 suppressPackageStartupMessages(library(BiocParallel))
+register(SerialParam())
 serial.time <- system.time(theData <- applyTallies(bamFiles, chrom = chrom, 
     start = startpos, stop = endpos, ncycles = 10))
+register(MulticoreParam())
 multicore.time <- system.time(theData <- applyTallies(bamFiles, chrom = chrom, 
-    start = startpos, stop = endpos, ncycles = 10, BPPARAM = MulticoreParam()))
+    start = startpos, stop = endpos, ncycles = 10))
 serial.time
 multicore.time
 ```
@@ -379,6 +381,7 @@ Let's revisit the coverage example from before, and compare runtimes of the sequ
 
 ```{r}
 suppressPackageStartupMessages(library(BiocParallel))
+register(SerialParam())
 system.time(
   coverages_serial <- h5dapply(
     filename = tallyFile,
@@ -388,9 +391,10 @@ system.time(
     range = c(29000000,29050000),
     blocksize = 1000,
     FUN = binnedCoverage,
-    sampleData
+    sampledata = sampleData
   )
 )
+register(MulticoreParam())
 system.time(
   coverages_parallel <- h5dapply(
     filename = tallyFile,
@@ -400,8 +404,7 @@ system.time(
     range = c(29000000,29050000),
     blocksize = 1000,
     FUN = binnedCoverage,
-    sampleData,
-    BPPARAM = MulticoreParam()
+    sampledata = sampleData
   )
 )
 ```

@@ -23,6 +23,7 @@ Paul Pyl
 }
 \examples{
 library(h5vc)
+library(BSgenome.Hsapiens.UCSC.hg19)
 files <- c("NRAS.AML.bam","NRAS.Control.bam")
 bamFiles <- file.path( system.file("extdata", package = "h5vcData"), files)
 chrom = "1"
@@ -31,6 +32,6 @@ endpos <- 115259515
 theData <- lapply( bamFiles, function(bamf){
   tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, ncycles = 10 )
 })
-theData <- lapply( theData, prepareForHDF5 )
+theData <- lapply( theData, prepareForHDF5, reference =  BSgenome.Hsapiens.UCSC.hg19[["chr1"]][startpos:endpos] )
 str(theData)
 }

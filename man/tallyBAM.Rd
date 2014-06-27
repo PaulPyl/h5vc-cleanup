@@ -42,5 +42,5 @@ theData <- lapply( bamFiles, function(bamf){
   tallyBAM( file = bamf, chr = chrom, start = startpos, stop = endpos, ncycles = 10 )
 })
 str(theData)
-print(theData[[1]][,,9491]) #position 9491 of the pileup
+print(theData[[1]][,,,9491]) #position 9491 of the pileup
 }
