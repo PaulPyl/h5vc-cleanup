@@ -167,7 +167,7 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
             sample_gr = list()
             chrom = strsplit( data$h5dapplyInfo$Group, split="/")[[1]][3]
             if( nrow(tmp) != 0 ){
-              tmp_gr = GRanges( IRanges::Rle( tmp$Chrom ), ranges = IRanges::IRanges( start = tmp$Start, end = tmp$End ) )
+              tmp_gr = GRanges( S4Vectors::Rle( tmp$Chrom ), ranges = IRanges::IRanges( start = tmp$Start, end = tmp$End ) )
               reduced_gr = IRanges::reduce(tmp_gr)
               reduced_gr$Sample = names(cases)[i]
               ol = IRanges::findOverlaps(reduced_gr, tmp_gr)
