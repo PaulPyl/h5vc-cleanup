@@ -10,3 +10,18 @@ binnedCoverage <- function( data, sampledata, gccount = FALSE ){
   }
   ret
 }
+
+binnedAFs <- function( data, sampledata, normalise = TRUE, binWidth = 0.05, minCov = 10, minCount = 2 ){
+  covs = apply( data$Coverages[sampledata$Column,,], c(1,3), sum)
+  counts = apply( data$Counts[,sampledata$Column,,], c(2,4), sum)
+  counts[counts < minCount] <- NA #filtering for support
+  covs[covs < minCov] <- NA #filtering for power
+  afs <- counts / covs
+  rownames(afs) = sampledata$Sample[order(sampledata$Column)]
+  ret <- apply(afs, 1, function(x) hist(x, breaks = seq(0,1,binWidth), plot = FALSE)$counts)
+  rownames(ret) <- as.character(seq(binWidth,1,binWidth))
+  if( normalise ){
+    ret <- apply( ret, 2, function(x) x / sum(x))
+  }
+  return(ret)
+}
