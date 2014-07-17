@@ -154,7 +154,7 @@ R_CMethodDef cMethods[] = {
    {"_tallyBAM", (DL_FUNC) &_tallyBAM, 9}
 };
 
-void R_init_tallyBAM(DllInfo *info) {
+void R_init_h5vc(DllInfo *info) {
    R_registerRoutines(info, cMethods, NULL, NULL, NULL);
 }
 
