@@ -1,21 +1,32 @@
-mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsize, position, plotReference = TRUE, refHeight=8 ){
+.processDataForMismatchPlot <- function( data, sampledata, samples, range, position, windowsize, plotReference, refHeight, tickSpacing ){
+  if(is.null(range)){
+    if(!is.null(position)){
+      range <- c( position - windowsize, position + windowsize)  
+    }else{
+      stopifnot("h5dapplyInfo" %in% names(data) )
+      range <- c( data$h5dapplyInfo$Blockstart, data$h5dapplyInfo$Blockend)
+    }
+  }
   for( ds in names(data) ){ #strip dimnames to ensure functionality downstream - you have to make sure your data is in the correct format yourself
     dimnames(data[[ds]]) <- NULL
   }
   sampleColumns = sampledata$Column[ match(samples, sampledata$Sample) ]
   stopifnot(length(sampleColumns)>0, !any(is.na(sampleColumns)))
-  stopifnot(is.numeric(windowsize), length(windowsize)==1,
-            is.numeric(position),   length(position)==1)
+  #stopifnot(is.numeric(windowsize), length(windowsize)==1,
+  #          is.numeric(position),   length(position)==1)
   stopifnot( "Counts" %in% names(data), "Coverages" %in% names(data), "Deletions" %in% names(data) )
   if(plotReference & "Reference" %in% names(data)){
     samples = c(samples, "Reference")
   }
+  dimnames(data$Coverages)[[3]] <- seq(range[1],range[2])
   cvg = melt( data$Coverages[ sampleColumns,,,drop=FALSE ] )
   colnames(cvg) = c("Sample", "Strand", "Position", "Coverage")
   cvg$Sample = factor( samples[ cvg$Sample ], levels = samples )
   cvg$Coverage[cvg$Strand == 2] <- -cvg$Coverage[cvg$Strand == 2]
+  dimnames(data$Counts)[[4]] <- seq(range[1],range[2])
   counts = melt( data$Counts[ ,sampleColumns,,,drop=FALSE ] )
   colnames(counts) <- c("Base", "Sample", "Strand", "Position", "Count")
+  dimnames(data$Deletions)[[3]] <- seq(range[1],range[2])
   dels = melt( data$Deletions[ sampleColumns,,,drop=FALSE ] )
   colnames(dels) = c("Sample","Strand","Position","Deletions")
   dels$Deletions[dels$Strand == 2] <- -dels$Deletions[dels$Strand == 2]
@@ -30,12 +41,8 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
   plot_bases = c( "A_lq", "C_lq", "G_lq", "T_lq", "A", "C", "G", "T" )
   counts$Base = plot_bases[counts$Base]
   counts$Base = factor( counts$Base, levels = c("A", "C", "G", "T", "A_lq", "C_lq", "G_lq", "T_lq") )
-  cvg$Position = cvg$Position - windowsize - 1
-  counts$Position = counts$Position - windowsize - 1
-  dels$Position = dels$Position - windowsize - 1
-  ## calculate the stacking
   counts$Bottom = 0
-  tmp = rep(0, 2*windowsize + 1 )
+  tmp = rep(0, range[2]-range[1] + 1 )
   for( sample in unique( counts$Sample ) ){
     for( strand in 1:2 ){
       for( b in levels(counts$Base) ){
@@ -44,34 +51,55 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
         counts$Bottom[ counts$Strand == strand & counts$Base == b & counts$Sample == sample ] = tmp
         tmp = tmp + ss
       }
-      tmp = rep(0, 2*windowsize + 1 )
+      tmp = rep(0, range[2]-range[1] + 1 )
     }
   }
   counts$Count[counts$Strand == 2] <- -1*counts$Count[counts$Strand == 2]
   counts$Bottom[counts$Strand == 2] <- -1*counts$Bottom[counts$Strand == 2]
   #Reference Stuff
   if( "Reference" %in% names(data) & plotReference){
-    ref <- data.frame( "Base" = bases[data$Reference+1], "Sample" = "Ref", "Strand" = "+", "Position" = seq( -windowsize, windowsize), "Count" = refHeight, "Bottom" = 0 )
+    ref <- data.frame( "Base" = bases[data$Reference+1], "Sample" = "Ref", "Strand" = "+", "Position" = seq( range[1], range[2]), "Count" = refHeight, "Bottom" = 0 )
     counts <- rbind(counts, ref)
   }
-  
-  #Reference Stuff
-  mmp <- ggplot( cvg ) +
-    geom_rect( data = cvg, aes_string( xmin = 'Position', xmax = 'Position + 1', ymax = 'Coverage', ymin = '0' ), fill = "#C5C5C5" ) +
-    geom_rect( data = counts, aes_string( xmin = 'Position', xmax = 'Position + 1', ymin = 'Bottom', ymax = 'Count', fill = 'Base' ) ) +
-    geom_rect( data = dels, aes_string( xmin = 'Position', xmax = 'Position + 1', ymin = 'Coverage', ymax = 'Coverage + Deletions', fill = 'Type' ) ) +
+  cvg$Range <- paste(range, collapse = " - ")
+  counts$Range <- paste(range, collapse = " - ")
+  dels$Range <- paste(range, collapse = " - ")
+  return(list(
+    "Coverage"  = cvg,
+    "Counts"    = counts,
+    "Deletions" = dels
+    ))
+}
+
+mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsize = NULL, position = NULL, range = NULL, plotReference = TRUE, refHeight=8, tickSpacing = c(10,10) ){
+  plotList <- list()
+  if(!("Coverages" %in% names(data))){
+    tmpList <- lapply( data, function(dat) .processDataForMismatchPlot(dat, sampledata, samples, range = NULL, position = position, windowsize = windowsize, plotReference = plotReference, refHeight = refHeight, tickSpacing = tickSpacing) )
+    plotList$Coverage <- do.call(rbind, lapply( tmpList, function(x) x$Coverage))
+    plotList$Counts <- do.call(rbind, lapply( tmpList, function(x) x$Counts))
+    plotList$Deletions <- do.call(rbind, lapply( tmpList, function(x) x$Deletions))
+  }else{
+    plotList <- .processDataForMismatchPlot(data, sampledata, samples, range, position = position, windowsize = windowsize, plotReference = plotReference, refHeight = refHeight, tickSpacing = tickSpacing) 
+  }  
+  mmp <- ggplot( plotList$Coverage ) +
+    geom_rect( data = plotList$Coverage, aes_string( xmin = 'Position', xmax = 'Position + 1', ymax = 'Coverage', ymin = '0' ), fill = "#C5C5C5" ) +
+    geom_rect( data = plotList$Counts, aes_string( xmin = 'Position', xmax = 'Position + 1', ymin = 'Bottom', ymax = 'Count', fill = 'Base' ) ) +
+    geom_rect( data = plotList$Deletions, aes_string( xmin = 'Position', xmax = 'Position + 1', ymin = 'Coverage', ymax = 'Coverage + Deletions', fill = 'Type' ) ) +
     scale_fill_manual( values = c("A" = "#15D515", "C" = "#D51515", "G" = "#1515D5", "T" = "#D5D515", "Del" = "purple", "A_lq"="#75D575", "C_lq"="#D57575", "G_lq"="#7575D5", "T_lq"="#D5D575") ) +
     geom_hline( aes( yintercept = 0 ), colour = "#555555" ) +
-    geom_vline( aes( xintercept = 0:1 ), colour = "#555555" ) +
     scale_x_continuous(
-      breaks = c( seq( -1*windowsize, -10, 10 ), 0, seq( 10, windowsize, 10 ) ),
-      labels = paste( c( seq( -1*windowsize, -10, 10 ), position, seq( 10, windowsize, 10 ) ) ),
-      expand = c( 0, 0 )
+    #  breaks = seq( range[1], range[2], tickSpacing[1]),
+      expand = c(0,0)
       ) +
-    facet_grid( Sample ~., scales="free_y", space="free_y", margins=FALSE ) +
-    theme(axis.text.x  = element_text(angle=45, vjust=0.5, size = 12), legend.position = "top") + expand_limits(y=c(0,refHeight)) +
-    scale_y_continuous(breaks = seq(ceiling(min(cvg$Coverage) / 10)*10,floor(max(cvg$Coverage)/10)*10,10)) +
-    ylab("Read Depth") + theme_bw() + theme(strip.background = element_rect(fill="white"))
+    facet_grid( Sample ~ Range, scales="free", space="free", margins=FALSE ) +
+    theme(axis.text.x = element_text(angle=45, vjust=0.5, size = 12), legend.position = "top") + expand_limits(y=c(0,refHeight)) +
+    scale_y_continuous(breaks = seq(ceiling(min(plotList$Coverage$Coverage) / tickSpacing[2])*tickSpacing[2],floor(max(plotList$Coverage$Coverage)/tickSpacing[2])*tickSpacing[2],tickSpacing[2])) +
+    ylab("Read Depth") + theme_bw() + theme(strip.background = element_rect(fill="white"), strip.text.y = element_text(angle = 0))
+  if(!is.null(position)){
+    mmp + geom_vline( aes( xintercept = c(position,position+1) ), colour = "#555555" )  
+  }else{
+    mmp
+  }
 }
 
 geom_h5vc <- function( data, sampledata, samples=sampledata$Sample, windowsize, position, dataset, ... ){

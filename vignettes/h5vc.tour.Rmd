@@ -264,6 +264,10 @@ The functions `setSampleData` and `getSampleData` automatically remove / add `1`
 Extracting tallies from the bam files
 =====================================
 
+> TODO: Rewrite this section to reflect the new, Ranges based interface
+
+> TODO: Add example of plotting all annotated exons of NRAS in those samples using the new multi-ranges mismatchPlot
+
 Now it is time to extract tally information from the bam file. We use the high-level function `applyTallies` to do this for us (have a look at the code of that function to see what the separate steps are). We have to provide the reference sequence separately and we can do this by passing a `DNAString` object into applyTallies which we can extract from `BSgenome.Hsapiens.UCSC.hg19`. If we do not provide a reference a simple majority vote among the tallies will be used.
 ```{r tallyingTheBamFiles, eval = .Platform$OS.type == "unix"}
 suppressPackageStartupMessages(library(BSgenome.Hsapiens.UCSC.hg19))
