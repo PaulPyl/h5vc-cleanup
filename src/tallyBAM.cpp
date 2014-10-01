@@ -26,9 +26,9 @@ typedef struct {
 
 char NUCLEOTIDES[] = {'A','C','G','T'};
 unsigned int nnuc = 4;
-char SPECIAL[] = {'-'};
-unsigned int nspecial = 1;
-int N = 15;
+char SPECIAL[] = {'-', '+'};
+unsigned int nspecial = 2;
+int N = (nnuc + nspecial)*3;
 
 
 // callback for bam_fetch()
@@ -49,12 +49,14 @@ static int pileup_func(uint32_t tid, uint32_t pos, int n, const bam_pileup1_t *p
     for (i=0; i<n; i++){
       const bam_pileup1_t *p = pl + i;
       s = bam1_strand(p->b);
-      if(!(p->is_del) && p->indel <= 0){
+      if(!(p->is_del)){
         char c;
         if (p->indel == 0 && bam1_qual(p->b)[p->qpos] > nttable->q) {
           c = char(bam_nt16_rev_table[bam1_seqi(bam1_seq(p->b), p->qpos)]);
         }else if(p->indel < 0){
           c = '-';
+        }else if(p->indel > 0){
+          c = '+';
         }
         basic_string<char> str;
         str += c;
@@ -64,7 +66,15 @@ static int pileup_func(uint32_t tid, uint32_t pos, int n, const bam_pileup1_t *p
           }else if (p->qpos < nttable->head_clip) {
             str += "b";
           }
-          counts[ ((int)pos - nttable->beg) * 2 * N + (s * N) + nttable->nt_idx[str] ]++;
+          if(c != '-'){
+            counts[ ((int)pos - nttable->beg) * 2 * N + (s * N) + nttable->nt_idx[str] ]++;
+          }else{
+            for(int j = p->indel; j != 0; ++j){
+              if(nttable->end < (int)pos + j){
+                counts[ ((int)pos - nttable->beg + j) * 2 * N + (s * N) + nttable->nt_idx[str] ]++;
+              }
+            }
+          }
         }
       }
     }
@@ -86,7 +96,28 @@ int _tallyBAM(char** bamfile, char** ref, int* beg, int* end, int* counts, int* 
 	nttable.i = 0;
 	nttable.counts = counts;
 
-	for (int i=0; i<4; ++i){
+  //BEGIN: Ugly code
+  nttable.nt_idx["Ab"] = 0;
+  nttable.nt_idx["Cb"] = 1;
+  nttable.nt_idx["Gb"] = 2;
+  nttable.nt_idx["Tb"] = 3;
+  nttable.nt_idx["A"] = 4;
+  nttable.nt_idx["C"] = 5;
+  nttable.nt_idx["G"] = 6;
+  nttable.nt_idx["T"] = 7;
+  nttable.nt_idx["Ae"] = 8;
+  nttable.nt_idx["Ce"] = 9;
+  nttable.nt_idx["Ge"] = 10;
+  nttable.nt_idx["Te"] = 11;
+  nttable.nt_idx["-b"] = 12;
+  nttable.nt_idx["-"] = 13;
+  nttable.nt_idx["-e"] = 14;
+  nttable.nt_idx["+b"] = 15;
+  nttable.nt_idx["+"] = 16;
+  nttable.nt_idx["+e"] = 17;
+  //END: Ugly code
+
+	/*for (int i=0; i<nnuc; ++i){
 	  basic_string<char> tmp;
 	  tmp += NUCLEOTIDES[i];
 	  nttable.nt_idx[tmp] = 1*nnuc + i;
@@ -98,7 +129,7 @@ int _tallyBAM(char** bamfile, char** ref, int* beg, int* end, int* counts, int* 
 	  nttable.nt_idx[tmp] = 2*nnuc + i;
 	}
 
-  for (int i=0; i<1; ++i){
+  for (int i=0; i<nspecial; ++i){
 	  basic_string<char> tmp;
 	  tmp += SPECIAL[i];
 	  nttable.nt_idx[tmp] = 3*nnuc + 1*nspecial + i;
@@ -108,7 +139,7 @@ int _tallyBAM(char** bamfile, char** ref, int* beg, int* end, int* counts, int* 
 	  tmp += SPECIAL[i];
 	  tmp += "e";
 	  nttable.nt_idx[tmp] = 3*nnuc + 2*nspecial + i;
-	}
+	}*/
 
 	nttable.beg = *beg -1;
 	nttable.end = *end;
