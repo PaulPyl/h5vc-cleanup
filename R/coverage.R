@@ -6,7 +6,8 @@ binnedCoverage <- function( data, sampledata, gccount = FALSE ){
   ret$End = data$h5dapplyInfo$Blockend
   if( gccount ){
     stopifnot( "Reference" %in% names(data) )
-    ret$GCCount <- sum( table(data$Reference)[c("1","2")] )
+    gcc <- sum( table(data$Reference)[c("1","2")] )
+    ret$GCCount <- ifelse( is.na(gcc), 0, gcc )
   }
   ret
 }

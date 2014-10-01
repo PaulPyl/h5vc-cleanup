@@ -1,7 +1,7 @@
 .processDataForMismatchPlot <- function( data, sampledata, samples, range, position, windowsize, plotReference, refHeight, tickSpacing ){
   if(is.null(range)){
     if(!is.null(position)){
-      range <- c( position - windowsize, position + windowsize)  
+      range <- c( position - windowsize, position + windowsize )  
     }else{
       stopifnot("h5dapplyInfo" %in% names(data) )
       range <- c( data$h5dapplyInfo$Blockstart, data$h5dapplyInfo$Blockend)

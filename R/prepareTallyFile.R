@@ -1,4 +1,4 @@
-prepareTallyFile <- function( filename, study, chrom, chromlength, nsamples, maxsamples = nsamples, chunkSize = 50000, sampleChunkSize = nsamples, compressionLevel = 9 ){
+prepareTallyFile <- function( filename, study, chrom, chromlength, nsamples, maxsamples = nsamples, chunkSize = 50000, sampleChunkSize = nsamples, compressionLevel = 9, fillValue = 5 ){
   if( chromlength < chunkSize ){
     chunkSize <- chromlength
     message(paste("Chromosome length smaller than designated chunkSize, reducing chunkSize to:", chunkSize))
@@ -13,8 +13,24 @@ prepareTallyFile <- function( filename, study, chrom, chromlength, nsamples, max
   h5createGroup(filename, group)
   h5createDataset(filename, paste(group, "Counts", sep = "/"), dims=c(12,nsamples,2,chromlength), maxdims=c(12,maxsamples,2,chromlength), storage.mode="integer", chunk = c(12,sampleChunkSize,2,chunkSize), level=compressionLevel) #Creating the Counts group 
   h5createDataset(filename, paste(group, "Deletions", sep = "/"), dims=c(nsamples,2,chromlength), maxdims=c(maxsamples,2,chromlength), storage.mode="integer", chunk = c(sampleChunkSize,2,chunkSize), level=compressionLevel) #Creating the Deletions group
+  h5createDataset(filename, paste(group, "Insertions", sep = "/"), dims=c(nsamples,2,chromlength), maxdims=c(maxsamples,2,chromlength), storage.mode="integer", chunk = c(sampleChunkSize,2,chunkSize), level=compressionLevel) #Creating the Insertions group
   h5createDataset(filename, paste(group, "Coverages", sep = "/"), dims=c(nsamples,2,chromlength), maxdims=c(maxsamples,2,chromlength), storage.mode="integer", chunk = c(sampleChunkSize,2,chunkSize), level=compressionLevel) #Creating the Coverages group
-  h5createDataset(filename, paste(group, "Reference", sep = "/"), dims=c(chromlength), storage.mode="integer", chunk = c(chunkSize), level=compressionLevel) #Creating the Reference group
+  
+  propList <- H5Pcreate(type = "H5P_DATASET_CREATE")
+  H5Pset_fill_time(propList, "H5D_FILL_TIME_ALLOC")
+  H5Pset_chunk(propList, c(chunkSize))
+  H5Pset_deflate(propList, compressionLevel)
+  H5Pset_fill_value(h5plist = propList, value = fillValue)
+  space = H5Screate_simple(c(chromlength))
+  f = H5Fopen(name = filename)
+  d = H5Dcreate(h5loc = f, name = paste(group, "Reference", sep = "/"), dtype_id = "H5T_NATIVE_INT8", space, dcpl = propList)
+  H5Pclose(propList)
+  H5Sclose(space)
+  H5Dclose(d)
+  H5Fclose(f)
+  
+  #h5createDataset(filename, paste(group, "Reference", sep = "/"), dims=c(chromlength), storage.mode="integer", chunk = c(chunkSize), level=compressionLevel) #Creating the Reference group
+  
   return(TRUE)
 }
 

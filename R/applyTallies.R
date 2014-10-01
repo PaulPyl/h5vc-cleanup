@@ -31,26 +31,6 @@ tallyRangesToFile <- function(tallyFile, study, bamfiles, ranges, reference, q =
   }
 }
 
-tallyRanges <- function(
-  bamfiles, ranges, reference, q=25, ncycles = 0, max.depth=1000000, stratifyDeletions = FALSE
-){
-  stopifnot(class(ranges) == "GRanges")
-  stopifnot(class(reference) == "BSgenome")
-  tmp = bplapply( seq_len(length(ranges)), function(rangeid){
-    tallyBAM( bamfiles, chr=seqnames(ranges)[rangeid], start(ranges)[rangeid], end(ranges)[rangeid], q, ncycles, max.depth )
-  })
-  if( !is.null(reference) ){
-    tmp <- bpmapply(
-      prepareForHDF5,
-      tmp,
-      getSeq(reference, ranges),
-      MoreArgs = list(stratifyDeletions = stratifyDeletions),
-      SIMPLIFY=FALSE
-      )
-  }
-  return(tmp)
-}
-
 writeToTallyFile <- function( data, file, study, chrom, start, end, samples = NULL ){
   for(dataset in names(data)){
     if(is.null(dim(data[[dataset]]))){

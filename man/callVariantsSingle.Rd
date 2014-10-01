@@ -1,4 +1,4 @@
-\name{callVariantsSinle}
+\name{callVariantsSingle}
 \alias{callVariantsSingle}
 \title{Single sample variant calling}
 \description{
