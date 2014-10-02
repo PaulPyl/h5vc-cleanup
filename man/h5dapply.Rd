@@ -1,5 +1,7 @@
 \name{h5dapply}
-\alias{h5dapply}
+\alias{h5dapply,numeric-method}
+\alias{h5dapply,IRanges-method}
+\alias{h5dapply,GRanges-method}
 
 \title{h5dapply}
 \description{
@@ -7,7 +9,7 @@ This is the central function of the h5vc package, allows an apply
 operation along common dimensions of datasets in a tally file.
 }
 \usage{
-h5dapply( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, samples = NULL, sampleDimMap = .sampleDimMap, verbose = FALSE,  BPPARAM = NULL)
+\S4method{h5dapply}{numeric}( filename, group, blocksize, FUN = function(x) x, ... , names, dims, range, samples = NULL, sampleDimMap = .sampleDimMap, verbose = FALSE,  BPPARAM = NULL)
 }
 \arguments{
   \item{filename}{ The name of a tally file to process }

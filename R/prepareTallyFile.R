@@ -1,4 +1,4 @@
-prepareTallyFile <- function( filename, study, chrom, chromlength, nsamples, maxsamples = nsamples, chunkSize = 50000, sampleChunkSize = nsamples, compressionLevel = 9, fillValue = 5 ){
+prepareTallyFile <- function( filename, study, chrom, chromlength, nsamples, maxsamples = nsamples, chunkSize = 50000, sampleChunkSize = nsamples, compressionLevel = 9, referenceFillValue = 5 ){
   if( chromlength < chunkSize ){
     chunkSize <- chromlength
     message(paste("Chromosome length smaller than designated chunkSize, reducing chunkSize to:", chunkSize))
@@ -20,7 +20,7 @@ prepareTallyFile <- function( filename, study, chrom, chromlength, nsamples, max
   H5Pset_fill_time(propList, "H5D_FILL_TIME_ALLOC")
   H5Pset_chunk(propList, c(chunkSize))
   H5Pset_deflate(propList, compressionLevel)
-  H5Pset_fill_value(h5plist = propList, value = fillValue)
+  H5Pset_fill_value(h5plist = propList, value = referenceFillValue)
   space = H5Screate_simple(c(chromlength))
   f = H5Fopen(name = filename)
   d = H5Dcreate(h5loc = f, name = paste(group, "Reference", sep = "/"), dtype_id = "H5T_NATIVE_INT8", space, dcpl = propList)

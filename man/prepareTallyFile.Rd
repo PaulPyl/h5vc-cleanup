@@ -7,7 +7,7 @@
 Functions for preparing an HDF5 file for storing tally data and / or modifying an existing file
 }
 \usage{
-prepareTallyFile( filename, study, chrom, chromlength, nsamples, maxsamples = nsamples, chunkSize = 50000, compressionLevel = 9 )
+prepareTallyFile( filename, study, chrom, chromlength, nsamples, maxsamples = nsamples, chunkSize = 50000, compressionLevel = 9, referenceFillValue = 5 )
 resizeCohort( filename, study, chrom, newNumberOfSamples, dimmap = .sampleDimMap, force = FALSE )
 }
 \arguments{
@@ -19,6 +19,7 @@ resizeCohort( filename, study, chrom, newNumberOfSamples, dimmap = .sampleDimMap
   \item{maxsamples}{Maximum Number of samples that can be stored in the file, this relatesto the maxdim property of HDF5 datasets, which is used to specify possible re-sizing of datasets after creation - see \code{http:://www.hdfgroup.org} for details}
   \item{chunkSize}{The size of the chunks used in HDF5 storage, this is specified along the genomic position dimension, by default chunks will always be all data from all samples with the given width along the genomic position dimension}
   \item{compressionLevel}{Compression level to use in the HDF5 file, defaults to \code{9} (highest), use lower numbers to improve access time at the cost of disk space usage }
+  \item{referenceFillValue}{Default value to be used for the Reference dataset, this is set to \code{5} by default, which corresponds to the nucleotide \code{N}}
   \item{newNumberOfSamples}{New cohort size, this must be smaller than the value of \code{maxsamples} that was provided when the file was created}
   \item{dimmap}{A list mapping dataset names to the dimension in which the samples are stored (e.g. "Counts" -> 2)}
   \item{force}{Boolean parameter that controls whether a shrinking operation (i.e. newNumberOfSamples is smaller than the current number of samples) should be performed or throw an error. Shrinking will result in data loss.}

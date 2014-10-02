@@ -128,24 +128,38 @@ data <- h5readBlock(
 str(data)
 ```
 
-Normally we will want to perform some kind of calculation with the data and store the results instead of the whole tally, for this purpose we can use the `h5dapply` function which has a very similar interface to `h5readBlock` but splits the range into blocks and applies a function provided by the user to those blocks, returning the result.
+When we want to read multiple blocks of data we can use the `h5dapply` function which supports the usage of `IRanges` and `GRanges` to define regions of interest, although a simpler system where the user specifies only a `start`, `end` and `blocksize` parameter exists.
 
-In the following example we calculate the coverage of the samples present in the example tally file by applying the `binnedCoverage` function in blocks along the genome.
-
-```{r h5dapplyExample}
-coverages <- h5dapply(
+```{r h5dapplyGRanges}
+suppressPackageStartupMessages(require(GenomicRanges))
+data <- h5dapply(
   filename = tallyFile,
-  group = "/ExampleStudy/16",
+  group = "/ExampleStudy",
   names = c( "Coverages" ),
   dims = c(3),
-  range = c(29000000,29005000),
-  blocksize = 500,
+  range = GRanges("16", ranges = IRanges(start = seq(29e6, 30e6, 5e6), width = 1000))
+  )
+str(data)
+```
+
+Usually we do not want to load the data of all those blocks into memory (unless we need it for plotting). A typical workflow will involve some form of processing of the data and as long as this processing can be expressed as an R function that can be applied to each block separately, we can simply provide `h5dapply` with this function and only retrieve the results.
+In the following example we calculate the coverage of the samples present in the example tally file by applying the `binnedCoverage` function to blocks defined in a GRanges object.
+
+```{r h5dapplyExample}
+rangeA <- GRanges("16", ranges = IRanges(start = seq(29e6, 29.5e6, 1e5), width = 1000))
+rangeB <- GRanges("22", ranges = IRanges(start = seq(39e6, 39.5e6, 1e5), width = 1000))
+coverages <- h5dapply(
+  filename = tallyFile,
+  group = "/ExampleStudy",
+  names = c( "Coverages" ),
+  dims = c(3),
+  range = c(rangeA, rangeB),
   FUN = binnedCoverage,
   sampledata = sampleData
   )
-options(scipen=10)
-coverages <- do.call( rbind, coverages )
-rownames(coverages) <- NULL #remove block-ids used as row-names
+#options(scipen=10)
+coverages <- do.call( rbind, lapply( coverages, function(x) do.call(rbind, x) ))
+#rownames(coverages) <- NULL #remove block-ids used as row-names
 coverages
 ```
 

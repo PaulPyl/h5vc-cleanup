@@ -2,6 +2,8 @@ binnedCoverage <- function( data, sampledata, gccount = FALSE ){
   ret = rowSums( data$Coverages[sampledata$Column,,] )
   names(ret) = sampledata$Sample[order(sampledata$Column)]
   ret = as.data.frame(t(ret))
+  tmp <- strsplit( data$h5dapplyInfo$Group, split = "/")[[1]]
+  ret$Chrom <- tmp[length(tmp)]
   ret$Start = data$h5dapplyInfo$Blockstart
   ret$End = data$h5dapplyInfo$Blockend
   if( gccount ){
