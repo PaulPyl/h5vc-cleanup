@@ -1,4 +1,5 @@
 prepareForHDF5 <- function( counts, reference, stratifyDeletions = FALSE, stratifyInsertions = stratifyDeletions ){
+  stopifnot(class(reference) == "DNAString")
   ret <- list()
   ret$Counts <- counts[-c(grep("[-+]", dimnames(counts)[[1]])),,,,drop=FALSE]
   ret$Coverages <- apply( ret$Counts, c(2,3,4), sum)

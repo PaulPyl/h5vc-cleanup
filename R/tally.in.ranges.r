@@ -20,7 +20,7 @@ binGenome <- function( reference, binsize = 1e6, chroms = seqnames(reference) ){
 }
 
 tallyRanges <- function(
-  bamfiles, ranges, reference, q=25, ncycles = 10, max.depth=1e6, stratifyDeletions = FALSE
+  bamfiles, ranges, reference, q=25, ncycles = 10, max.depth=1e6, stratifyDeletions = FALSE, stratifyInsertions = stratifyDeletions
 ){
   stopifnot(class(ranges) == "GRanges")
   stopifnot(class(reference) %in% c( "BSgenome" ))
@@ -31,7 +31,7 @@ tallyRanges <- function(
     prepareForHDF5,
     tmp,
     getSeq(reference, ranges),
-    MoreArgs = list(stratifyDeletions = stratifyDeletions),
+    MoreArgs = list(stratifyDeletions = stratifyDeletions, stratifyInsertions = stratifyInsertions),
     SIMPLIFY=FALSE
   )
   return(tmp)
@@ -39,7 +39,7 @@ tallyRanges <- function(
 
 tallyRangesBatch <- function(
   tallyFile, study, bamfiles, ranges, reference,
-  q = 25, ncycles = 10, max.depth=1e6, stratifyDeletions = FALSE,
+  q = 25, ncycles = 10, max.depth=1e6, stratifyDeletions = FALSE, stratifyInsertions = stratifyDeletions,
   regID = "Tally",
   res = list("ncpus" = 2, "memory" = 24000, "queue"="research-rh6"),
   written = c(), wrfile = c(), waitTime = Inf
@@ -52,7 +52,7 @@ tallyRangesBatch <- function(
       prepareTallyFile(tallyFile, study, chrom, seqlengths(reference)[chrom], length(bamFiles))
     })
   }
-  require(BatchJobs)
+  # require(BatchJobs)
   # check if registry is there
   if(file.exists(paste0( regID, "-files"))) {
     print("Registry already exists.")
@@ -61,12 +61,12 @@ tallyRangesBatch <- function(
     submitJobs(reg, resources = res, ids=toSubmit)
   } else {
     print("Registry does not exist.")
-    reg = makeRegistry(regID, seed = 23, packages = c("h5vc"))
+    reg = makeRegistry(regID, seed = 23, packages = c("h5vc", "GenomicRanges"))
     reference = getSeq(reference, ranges)
     # submit jobs
 	  batchFUN = function( rangeid, bamfiles, q, ncycles, max.depth, reference, ranges ) {
-      require(h5vc)
-      require(GenomicRanges)
+      #require(h5vc)
+      #require(GenomicRanges)
       tallyBAM( bamfiles, chr=seqnames(ranges)[rangeid], start(ranges)[rangeid], end(ranges)[rangeid], q, ncycles, max.depth, reference = reference[[rangeid]] )
 	  }
     batchMap(reg, fun = batchFUN, seq_along(ranges), more.args = list(bamfiles = bamfiles, q = q, ncycles = ncycles, max.depth = max.depth, reference, ranges))

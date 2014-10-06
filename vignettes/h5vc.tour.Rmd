@@ -437,15 +437,15 @@ The simplest way to parallelize is by using multicore processing on the same mac
 When we go back to the code used to generate the tally files in the NRAS example from above an obvious possibility for parallelization is per sample.
 
 ```{r parallelTally, eval = .Platform$OS.type == "unix"}
-suppressPackageStartupMessages(library(BiocParallel))
-register(SerialParam())
-serial.time <- system.time(theData <- applyTallies(bamFiles, chrom = chrom, 
-    start = startpos, stop = endpos, ncycles = 10))
-register(MulticoreParam())
-multicore.time <- system.time(theData <- applyTallies(bamFiles, chrom = chrom, 
-    start = startpos, stop = endpos, ncycles = 10))
-serial.time
-multicore.time
+#suppressPackageStartupMessages(library(BiocParallel))
+#register(SerialParam())
+#serial.time <- system.time(theData <- applyTallies(bamFiles, chrom = chrom, 
+#    start = startpos, stop = endpos, ncycles = 10))
+#register(MulticoreParam())
+#multicore.time <- system.time(theData <- applyTallies(bamFiles, chrom = chrom, 
+#    start = startpos, stop = endpos, ncycles = 10))
+#serial.time
+#multicore.time
 ```
 The `applyTallies` function can be provided with the `BPPARAM` parameter which is handed down to the `bplapply` function used to tally the files. (See `?bplapply` for examples).
 

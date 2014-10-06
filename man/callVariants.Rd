@@ -14,14 +14,14 @@ vcConfParams(
   maxStrandCov = 200,
   minStrandAltSupport = 2,
   maxStrandAltSupportControl = 0,
-  minStrandDelSupport = 2,
-  maxStrandDelSupportControl = 0,
+  minStrandDelSupport = minStrandAltSupport,
+  maxStrandDelSupportControl = maxStrandAltSupportControl,
   minStrandCovControl = 5,
   maxStrandCovControl = 200,
   bases = 5:8,
-  returnDataPoints = FALSE,
-  annotateWithBackground = FALSE,
-  mergeCalls = FALSE,
+  returnDataPoints = TRUE,
+  annotateWithBackground = TRUE,
+  mergeCalls = TRUE,
   mergeAggregator = mean,
   pValueAggregator = max
 )
@@ -54,9 +54,9 @@ vcConfParams(
 \item{bases}{Indices for subsetting in the bases dimension of the Counts
 array, 5:8 extracts only those calls made in the middle one of the
 sequencing cycle bins.}
-\item{returnDataPoints}{Boolean flag to specify that a GRanges object
-  with the variant calls should be returned. If \code{returnDataPoints
-    == FALSE} only the variant positions are returned.}
+\item{returnDataPoints}{Boolean flag to specify that a data.frame
+  with the variant calls should be returned, otherwise only position are returned as a numeric vector.
+  If \code{returnDataPoints == FALSE} only the variant positions are returned.}
 \item{annotateWithBackground}{Boolean flag to specify that the
   background mismatch / deletion frequency estimated from all control
   samples in the cohort should be added to the output. A simple binomial
