@@ -1,10 +1,12 @@
-<!--
-<link href="bioc_adapted.css" rel="stylesheet">
--->
-<!--
-%\VignetteEngine{knitr}
-%\VignetteIndexEntry{h5vc - Tour}
--->
+---
+title: "CSAMA 2014 Tutorial - HDF5 based nucleotide tallies"
+author: "Paul Theodor Pyl"
+date: "19 Jun 2014"
+output:
+  html_document:
+    toc: yes
+---
+
 h5vc -- Scalabale nucleotide tallies using HDF5
 ========================================================
 
@@ -275,16 +277,17 @@ Creating tally files
 
 Creating tally files is a time-consuming process and requires substantial compute power. It is a preprocessing step that is applied to the BAM files corresponding to the samples we want to tally and should be executed only once. In this way it represents an initial investment of time and resources that yields the HDF5 tally files which then allow for fast analysis and interactive exploration of the data in a much more intuitive way than raw BAM files.
 
-We will demonstrate the creation of a HDF5 tally file by using two BAM files provided by the `h5vcData` package.
-We load some required packages and extract the locations of the two BAM files in question.
+We will demonstrate the creation of a HDF5 tally file by using a set of BAM files provided by the `h5vcData` package.
+We load some required packages and extract the locations of the BAM files in question.
 ```{r loadFiles, eval = .Platform$OS.type == "unix", results="hide"}
 suppressPackageStartupMessages(library("h5vc"))
 suppressPackageStartupMessages(library("rhdf5"))
-files <- c("NRAS.AML.bam", "NRAS.Control.bam")
+files <- list.files( system.file("extdata", package = "h5vcData"), "Pt.*bam$" )
+files
 bamFiles <- file.path( system.file("extdata", package = "h5vcData"), files)
 ```
-Now `bamFiles` contains the paths to our two BAM files (an AML and a control sample). These files contain reads overlapping the NRAS gene (Chromosome 1: 115,247,090-115,259,515) in samples from a human patient suffering from AML, we have one AML sample and a matching control sample.
 
+Now `bamFiles` contains the paths to our BAM files, which are from pairs of cancer and control samples and contain reads overlappign the DNMT3A gene on chromosome 2.
 We will now create the tally file and create the groups that represent the study and chromosome we want to work on.
 Before we do this, we need to find out how big our datasets have to be in their genomic-position dimension, to do this we will look into the header of the bam files and extract the sequence length information.
 ```{r chromDim, eval = (.Platform$OS.type == "unix")}
@@ -294,17 +297,17 @@ colnames(chromdim) <- files
 head(chromdim)
 ```
 
-Both files have the same header information and are fully compatible, so we can just pick one file and take the chromosome lengths from there. Note that although we will only tally the NRAS gene we still instantiate the datasets in the tally file with the full chromosome length so that the index along the genomic position axis corresponds directly to the position in the genome (the internal compression of HDF5 will take care of the large blocks of zeros so that the effective filesize is similar to what it would be if we created the datasets to only hold the NRAS gene region).
+All files have the same header information and are fully compatible, so we can just pick one file and take the chromosome lengths from there. Note that although we will only tally the DNMT3A gene we still instantiate the datasets in the tally file with the full chromosome length so that the index along the genomic position axis corresponds directly to the position in the genome (the internal compression of HDF5 will take care of the large blocks of zeros so that the effective filesize is similar to what it would be if we created the datasets to only hold the DNMT3A gene region).
 
 ```{r hdf5SetUp, eval = .Platform$OS.type == "unix"}
-chrom <- "1"
+chrom <- "2"
 chromlength <- chromdim[chrom,1]
-study <- "/NRAS"
-tallyFile <- file.path( tempdir(), "NRAS.tally.hfs5" )
+study <- "/DNMT3A"
+tallyFile <- file.path( tempdir(), "DNMT3A.tally.hfs5" )
 if( file.exists(tallyFile) ){
   file.remove(tallyFile)
 }
-if( prepareTallyFile( tallyFile, study, chrom, chromlength, nsamples = 2 ) ){
+if( prepareTallyFile( tallyFile, study, chrom, chromlength, nsamples = length(files) ) ){
   h5ls(tallyFile)
 }else{
   message( paste( "Preparation of:", tallyFile, "failed" ) )
@@ -316,16 +319,20 @@ Have a look at `?prepareTallyFile` to find out more about possible parameters to
 Since datasets are stored in HDF5 files as matrices without dimension names we need to create a separate object (a `data.frame` in this case) to hold sample metadata that tells us which sample corresponds to which slots in the matrix and also stores additional usefull information about the samples.
 ```{r sampleDataSetUp, eval = .Platform$OS.type == "unix"}
 sampleData <- data.frame(
-  Sample = c("AML","Control"),
-  Column = c(1,2),
-  Patient = c("Pt1","Pt1"),
-  Type = c("Case","Control"),
+  File = files,
+  Type = "Control",
   stringsAsFactors = FALSE
   )
+sampleData$Sample <- gsub(x = sampleData$File, pattern = ".bam", replacement = "")
+sampleData$Patient <- substr(sampleData$Sample, start = 1, 4)
+sampleData$Column <- seq_along(files)
+sampleData$Type[grep(pattern = "Cancer", x = sampleData$Sample)] <- "Case"
 group <- paste( study, chrom, sep = "/" )
 setSampleData( tallyFile, group, sampleData )
 getSampleData( tallyFile, group )
 ```
+
+We use a set of operations on the conveniently chosen filenames to extract the patient and sample id as well as the type of sample the file corresponds to. The `Column` slot can be populated with an arbitrary order and we simply make it a sequency along the (alphabetically ordered) filenames.
 Note a little complication that derives from the fact that R indexes arrays in a 1-based manner, while HDF5 internally does it 0-based (like, e.g. C).
 We set the columns to be `1` and `2`, respectively, while within the tally file the values `0` and `1` are stored. 
 The functions `setSampleData` and `getSampleData` automatically remove / add `1` from the value when needed.
@@ -333,29 +340,28 @@ The functions `setSampleData` and `getSampleData` automatically remove / add `1`
 Extracting tallies from the bam files
 =====================================
 
-> TODO: Rewrite this section to reflect the new, Ranges based interface
+Now it is time to extract tally information from the bam file. We use the high-level function `tallyRanges` to do this for us (have a look at the code of that function to see what the separate steps are). This function is called with the names of the bam files, a ranges object describing the regions to tally in and a `BSgenome` reference object corresponding to the refernce that the alignments were made against. You can check out the "How to forge a BSgenome package"-vignette of the `BSgenome` Bioconductor package, in case you used a non-standard refernce. We will simply use the `BSgenome.Hsapiens.NCBI.GRCh38` annotation package provided with Bioconductor. We will load the gene annotation from a GTF formatted file containing annotated exons in trascripts of DNMT3A that was downloaded from Ensembl.org. If a compatible TxDB object is available we could also use that.
 
-> TODO: Add example of plotting all annotated exons of NRAS in those samples using the new multi-ranges mismatchPlot
-
-Now it is time to extract tally information from the bam file. We use the high-level function `tallyRanges` to do this for us (have a look at the code of that function to see what the separate steps are). This function is called with the names of the bam files, a ranges object describing the regions to tally in and a `BSgenome` reference object corresponding to the refernce that the alignments were made against. You can check out the "How to forge a BSgenome package"-vignette of the `BSgenome` Bioconductor package, in case you used a non-standard refernce. We will simply use the `BSgenome.Hsapiens.NCBI.GRCh38` annotation package provided with Bioconductor.
+We will also make use of multicore parallelisation through the `BiocParallel` package to speed up processing of the exons defined in the annotation file. Note that the data is from whole exome sequencing assays and we can focus on the annotated exons in the tallying.
 
 ```{r tallyingTheBamFiles, eval = .Platform$OS.type == "unix"}
 suppressPackageStartupMessages(require(BSgenome.Hsapiens.NCBI.GRCh38))
 suppressPackageStartupMessages(require(GenomicRanges))
-startpos <- 115247090
-endpos <- 115259515
-nras <- GRanges("1", ranges = IRanges(start = 115247090, end = 115259515))
-theData <- tallyRanges( bamFiles, ranges = nras, reference = Hsapiens )
-str(theData)
+dnmt3a <- read.table(system.file("extdata", "dnmt3a.txt", package = "h5vcData"), header=TRUE, stringsAsFactors = FALSE)
+dnmt3a <- with( dnmt3a, GRanges(seqname, ranges = IRanges(start = start, end = end)))
+dnmt3a <- reduce(dnmt3a)
+require(BiocParallel)
+register(MulticoreParam())
+theData <- tallyRanges( bamFiles, ranges = dnmt3a, reference = Hsapiens )
+str(theData[[1]])
 ```
 
-The resulting object is a list with one slot per dataset using the same layout that you will get from calls to `h5readBlock` or `h5dapply`.
+The resulting object is a list of lists with one element per range and within those one slot per dataset using the same layout that you will get from calls to `h5readBlock` or `h5dapply`.
 
 We use the `writeTallyFile` function to write our data to the tally file. (See the function documentation for more information.)
 
 ```{r writingToTallyFile, eval = .Platform$OS.type == "unix"}
-writeTallyFile(theData, tallyFile, study = "/NRAS", ranges = nras)
-h5ls(tallyFile)
+writeToTallyFile(theData, tallyFile, study = "/DNMT3A", ranges = dnmt3a)
 ```
 
 Checking if everything worked
@@ -365,24 +371,23 @@ We will use the `h5dapply` function provided by `h5vc` to extract the data again
 ```{r extractingData, eval = .Platform$OS.type == "unix"}
 data <- h5dapply(
     filename = tallyFile,
-    group = group,
-    range = ranges(nras)
+    group = "/DNMT3A",
+    range = dnmt3a
   )
-str(data)
+str(data[["2"]][[1]])
 ```
 
 We will call variants within this gene now:
 ```{r callingVariants, eval = .Platform$OS.type == "unix"}
 vars <- h5dapply(
     filename = tallyFile,
-    group = group,
-    blocksize = 1000,
+    group = "/DNMT3A",
     FUN = callVariantsPaired,
     sampledata = getSampleData(tallyFile,group),
-    cl = vcConfParams(returnDataPoints=TRUE),
-    range = c(startpos, endpos)
+    cl = vcConfParams(),
+    range = dnmt3a
   )
-vars <- do.call(rbind, vars)
+vars <- do.call(rbind, vars[["2"]])
 vars
 ```
 
@@ -390,16 +395,14 @@ By cleverly selecting the example data we have found exactly one variant that se
 
 ```{r plottingVariant, eval = .Platform$OS.type == "unix"}
 position <- vars$End[1]
-windowsize <- 50
+windowsize <- 30
 data <- h5readBlock(
     filename = tallyFile,
     group = group,
     range = c(position - windowsize, position + windowsize)
   )
-p <- mismatchPlot( data, getSampleData(tallyFile,group), samples = c("AML","Control"),windowsize=windowsize,position=position )
-```
-
-```{r plottingVariantEx, fig.width=10.5, fig.height=7, dpi=300, out.width="750px", eval = .Platform$OS.type == "unix"}
+sampleData <- getSampleData(tallyFile,group)
+p <- mismatchPlot( data, sampleData, samples = c("Pt17Control", "Pt17Cancer"), windowsize=windowsize, position=position )
 print(p)
 ```
 
@@ -409,10 +412,10 @@ Mutation Spectrum Analysis
 We can also easily perform mutation spectrum analysis by using the function `mutationSpectrum` which works on a set of variant calls in a `data.frame` form as it would be produced by a call to e.g. `callVariantsPaired` and a tallyFile parameter specifying hte location of a tally file as well as a context parameter.
 The context parameter specifies how much sequence context should be taken into account for the mutation spectrum. An example with context 1 (i.e. one base up- and one base downstream of the variant) is shown below.
 ```{r}
-tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
+tallyFileMS <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
 data( "example.variants", package = "h5vcData" ) #example variant calls
 head(variantCalls)
-ms = mutationSpectrum( variantCalls, tallyFile, "/ExampleStudy" )
+ms = mutationSpectrum( variantCalls, tallyFileMS, "/ExampleStudy" )
 head(ms)
 ```
 We can see the structure of the `variantCalls` object, which is simply a `data.frame`, this is the return value of a call to `callVariantsPaired`. The mutation spectrum is also a `data.frame`. You can find explanations of those data structures by looking at `?mutationSpectrum` and `?callVariantsPaired`.
@@ -426,44 +429,52 @@ plotMutationSpectrum(ms) + theme(
   axis.text.y = element_text(size = 10)) + scale_y_continuous(breaks = c(0,5,10,15))
 ```
 
-Parallelization
+Parallelisation
 ===============
 
-In this section we will cover some ofthe aspects of parallelization.
-Most notably we will talk about parallelizing the tallying step. Since this step is computationally intenisive there is much to gain from parallelizing it.
+In this section we will cover some of the aspects of parallelisation.
+Most notably we will talk about parallelising the tallying step. Since this step is computationally intenisive there is much to gain from parallelising it.
 
-The simplest way to parallelize is by using multicore processing on the same machine and `h5vc` supports both parallel tallying and parallel reading from a tally file.
-
-When we go back to the code used to generate the tally files in the NRAS example from above an obvious possibility for parallelization is per sample.
+The simplest way to parallelise is by using multicore processing on the same machine and `h5vc` supports both parallel tallying and parallel reading from a tally file.
+Let us revisit the code we used to generate the DNMT3A tally:
 
 ```{r parallelTally, eval = .Platform$OS.type == "unix"}
-#suppressPackageStartupMessages(library(BiocParallel))
-#register(SerialParam())
-#serial.time <- system.time(theData <- applyTallies(bamFiles, chrom = chrom, 
-#    start = startpos, stop = endpos, ncycles = 10))
-#register(MulticoreParam())
-#multicore.time <- system.time(theData <- applyTallies(bamFiles, chrom = chrom, 
-#    start = startpos, stop = endpos, ncycles = 10))
-#serial.time
-#multicore.time
+register(MulticoreParam())
+multicore.time <- system.time(theData <- tallyRanges( bamFiles, ranges = dnmt3a, reference = Hsapiens ))
+register(SerialParam())
+serial.time <- system.time(theData <- tallyRanges( bamFiles, ranges = dnmt3a, reference = Hsapiens ))
+serial.time["elapsed"]
+multicore.time["elapsed"]
 ```
-The `applyTallies` function can be provided with the `BPPARAM` parameter which is handed down to the `bplapply` function used to tally the files. (See `?bplapply` for examples).
 
-The performance gains (or losses) of parallel tallying and also parallel reading form a tally file are dependent on your system and it makes sense to try some timing first before commiting to a parallel execution set-up. If you are on a cluster with a powerfull file server or raid cluster the gains can be big, whereas with a local single hard-disk you might actually lose time by trying parallel execution. (As is likely the case on the machine that the vignette was build :D)
+The `tallyRanges` function used `bplapply` from the `BiocParallel` package. `bplapply` automatically uses the last registered processing method, e.g. the code `register(MulticoreParam())` registers a multicore processiing setup with as many workers as there are cores available on the machine, `register(SerialParam())` should be fairly self-explanatory. Have a look at `?bplapply` for more details.
+
+The `tallyRangesToFile` function uses the same method for parallelisation, the run-time might be influenced by the I/O performance of the machine it is running on.
+
+```{r parallelTallyToFile, eval = .Platform$OS.type == "unix"}
+register(MulticoreParam())
+multicore.time <- system.time(tallyRangesToFile( tallyFile, study, bamFiles, ranges = dnmt3a, reference = Hsapiens ))
+register(SerialParam())
+serial.time <- system.time(tallyRangesToFile( tallyFile, study, bamFiles, ranges = dnmt3a, reference = Hsapiens ))
+serial.time["elapsed"]
+multicore.time["elapsed"]
+```
+The performance gains (or losses) of parallel tallying and also parallel reading form a tally file are dependent on your system and it makes sense to try some timing first before commiting to a parallel execution set-up. If you are on a cluster with a powerfull file server or raid cluster the gains can be big, whereas with a local single hard-disk you might actually lose time by trying parallel execution. This is an effect you can likely experience when building this vignette on your laptop.
 
 Let's revisit the coverage example from before, and compare runtimes of the sequential and parallel versions. Note that we can parallelize all calls to `h5dapply` since by definition the results of the separate blocks can not depend on each other.
 
 ```{r}
-suppressPackageStartupMessages(library(BiocParallel))
+tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
+sampleData <- getSampleData(tallyFile, "/ExampleStudy/16")
+theRanges <- GRanges("16", ranges = IRanges(start = seq(29e6,29.2e6,1000), width = 1000))
 register(SerialParam())
 system.time(
   coverages_serial <- h5dapply(
     filename = tallyFile,
-    group = "/ExampleStudy/16",
+    group = "/ExampleStudy",
     names = c( "Coverages" ),
     dims = c(3),
-    range = c(29000000,29050000),
-    blocksize = 1000,
+    range = theRanges,
     FUN = binnedCoverage,
     sampledata = sampleData
   )
@@ -472,34 +483,26 @@ register(MulticoreParam())
 system.time(
   coverages_parallel <- h5dapply(
     filename = tallyFile,
-    group = "/ExampleStudy/16",
+    group = "/ExampleStudy",
     names = c( "Coverages" ),
     dims = c(3),
-    range = c(29000000,29050000),
-    blocksize = 1000,
+    range = theRanges,
     FUN = binnedCoverage,
     sampledata = sampleData
   )
 )
 ```
 
-We can observer some speed-up here, but it is not extremely impressive.
+We can observer some speed-up here, but it is not extremely impressive, on big machines with many cores and powerful I/O systems we might be able to observe larger gains in speed.
 
 Using Clusters
 ==============
 
-For large datasets it makes sense to do the tallying on a cluster and parallelize not only by sample but also by genomic position (usually in bins of some megabases). In order to achieve this `h5vc` provides the `batchTallies` function which has an instance of `batchTallyParam` as it's input. `batchTallyParam` is a list of configuration parameters that influence the behaviour of `batchTallies`.
-```{r}
-#instantiating a batch tally param for tallying the NRAS example files
-files <- c("NRAS.AML.bam", "NRAS.Control.bam")
-startpos <- 115247090
-endpos <- 115259515
-bamFiles <- file.path( system.file("extdata", package = "h5vcData"), files)
-btp <- batchTallyParam(bamFiles = bamFiles, destination = "tally.file.name.hfs5", group = "/NRAS/1", chrom="1", start=startpos, stop=endpos)
-btp
+For large datasets it makes sense to do the tallying on a cluster and parallelise not only by sample but also by genomic position (usually in bins of some megabases). In order to achieve this `h5vc` provides the `tallyRangesBatch` function.
+```{r, eval = FALSE}
+tallyRangesBatch( tallyFile, study = "/DNMT3A", bamfiles = bamFiles, ranges = dnmt3a, reference = Hsapiens )
 ```
-
-For an in-depth explanation of the different parameters check the help page at `?batchTallyParam`.
+This function uses the `BatchJobs` package to set up a number of jobs on a compute cluster, each one corresponding to a range from the `ranges` parameter. It then waits for those tallying jobs to finish and collects the results and writes them to the destination file serially.
 
 Please also note that you will need a correctly configured installation of `BatchJobs` in order to use this functionality which, depending on the type of cluster you are on, might include a `.BatchJobs.R` file in your working directory and a template file defining cluster functions. I will paste my configuration files below but you will have to adapt them in orde to use the `batchTallies` function.
 
@@ -544,9 +547,6 @@ bplapply(1:10, sqrt)
 bplapply(1:10, sqrt, BPPARAM=bjp)
 ```
 
-[batchjobs]: http://sfb876.tu-dortmund.de/PublicPublicationFiles/bischl_etal_2012a.pdf
+With the fully configured batch system you can then start tallying on the cluster.
 
-With the fully configured batch system you can then start tallying on the cluster by using the `batchTallies` function which you provide with the `batchTallyParam` object we created earlier.
-```{r eval=FALSE}
-batchTallies(confList = btp)
-```
+[batchjobs]: http://sfb876.tu-dortmund.de/PublicPublicationFiles/bischl_etal_2012a.pdf

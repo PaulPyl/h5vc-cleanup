@@ -20,31 +20,31 @@ binGenome <- function( reference, binsize = 1e6, chroms = seqnames(reference) ){
 }
 
 tallyRanges <- function(
-  bamfiles, ranges, reference, q=25, ncycles = 10, max.depth=1e6, stratifyDeletions = FALSE, stratifyInsertions = stratifyDeletions
+  bamfiles, ranges, reference, q=25, ncycles = 10, max.depth=1e6
 ){
   stopifnot(class(ranges) == "GRanges")
+  strand(ranges) <- "*"
   stopifnot(class(reference) %in% c( "BSgenome" ))
   tmp = bplapply( seq_len(length(ranges)), function(rangeid){
     tallyBAM( bamfiles, chr=seqnames(ranges)[rangeid], start(ranges)[rangeid], end(ranges)[rangeid], q, ncycles, max.depth )
   })
-  tmp <- bpmapply(
-    prepareForHDF5,
-    tmp,
-    getSeq(reference, ranges),
-    MoreArgs = list(stratifyDeletions = stratifyDeletions, stratifyInsertions = stratifyInsertions),
-    SIMPLIFY=FALSE
+  ref <- getSeq(reference, ranges)
+  ret <- bplapply( seq_along(tmp), function(i){
+    prepareForHDF5( tmp[[i]], ref[[i]] )
+  }
   )
-  return(tmp)
+  return(ret)
 }
 
 tallyRangesBatch <- function(
   tallyFile, study, bamfiles, ranges, reference,
-  q = 25, ncycles = 10, max.depth=1e6, stratifyDeletions = FALSE, stratifyInsertions = stratifyDeletions,
+  q = 25, ncycles = 10, max.depth=1e6,
   regID = "Tally",
   res = list("ncpus" = 2, "memory" = 24000, "queue"="research-rh6"),
-  written = c(), wrfile = c(), waitTime = Inf
+  written = c(), wrfile = "written.jobs.RDa", waitTime = Inf
   ) {
 	stopifnot(class(ranges) == "GRanges")
+  strand(ranges) <- "*"
   stopifnot(class(reference) == "BSgenome")
   if(!file.exists(tallyFile)){
     print("Preparing tally file since it does not exist.")
@@ -81,7 +81,7 @@ tallyRangesBatch <- function(
         print(paste("Written", length(written), "out of", length(findJobs(reg))))  
       }
       tally = loadResult(reg, job)
-      writeToTallyFile(tally, tallyFile, study, as.character(seqnames(ranges)[job]), start(ranges)[job], end(ranges)[job], samples = NULL)
+      writeToTallyFile(list("TheTaly" = tally), tallyFile, study, ranges[job], samples = NULL)
       if(verbose){
         print(paste("Written results from Job", job))
       }
@@ -98,7 +98,7 @@ tallyRangesBatch <- function(
   }
 }
 
-writeTallyFile <- function( theData, file, study, ranges, samples = NULL ){
+writeToTallyFile <- function( theData, file, study, ranges, samples = NULL ){
   for(i in seq(length(theData))){
     chrom <- seqnames(ranges)[i]
     data <- theData[[i]]

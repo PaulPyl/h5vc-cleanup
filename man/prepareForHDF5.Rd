@@ -5,13 +5,11 @@
 This function prepares the resulting array of a call to \code{tallyBAM} for writing to an HDF5 tally file.
 }
 \usage{
-prepareForHDF5( counts, reference, stratifyDeletions = FALSE, stratifyInsertions = stratifyDeletions )
+prepareForHDF5( counts, reference )
 }
 \arguments{
 \item{counts}{An array as produced by a call to \code{\link{tallyBAM}}}
 \item{reference}{A DNAString object containing the reference sequence corresponding to the region that is described in the counts array -- if this is \code{NULL} a consensus vote will be used to estimate the reference at any given position, this means you cannot detect variants with AF >= 0.5 anymore}
-\item{stratifyDeletions}{Boolean flag to specify if deletion counts should be stratified by sequencing cycle or not - default is \code{FALSE} - note that the dataset in the tally file must have compatible dimensions.}
-\item{stratifyInsertions}{Boolean flag to specify if insertion counts should be stratified by sequencing cycle or not - default is the same value as is set for \code{stratifyDeletions} (\code{FALSE}) - note that the dataset in the tally file must have compatible dimensions.}
 }
 \details{
 This function performs the neccessary transformation to the \code{array} returned by \code{\link{tallyBAM}} to be compatible with the HDF5 tally file data structure. 

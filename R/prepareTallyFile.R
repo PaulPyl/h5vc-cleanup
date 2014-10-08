@@ -23,7 +23,7 @@ prepareTallyFile <- function( filename, study, chrom, chromlength, nsamples, max
   H5Pset_fill_value(h5plist = propList, value = referenceFillValue)
   space = H5Screate_simple(c(chromlength))
   f = H5Fopen(name = filename)
-  d = H5Dcreate(h5loc = f, name = paste(group, "Reference", sep = "/"), dtype_id = "H5T_NATIVE_INT8", space, dcpl = propList)
+  d = H5Dcreate(h5loc = f, name = paste(group, "Reference", sep = "/"), dtype_id = "H5T_NATIVE_INT32", space, dcpl = propList)
   H5Pclose(propList)
   H5Sclose(space)
   H5Dclose(d)

@@ -5,13 +5,12 @@
 This function tallies a set of bam files and prepares the data for writing to an HDF5 tally file.
 }
 \usage{
-applyTallies( bamfiles, chrom, start, stop, q=25, ncycles = 0, max.depth=1000000, prepForHDF5 = TRUE, reference = NULL, stratifyDeletions = FALSE)
+applyTallies( bamfiles, chrom, start, stop, q=25, ncycles = 0, max.depth=1000000, prepForHDF5 = TRUE, reference = NULL)
 }
 \arguments{
   \item{bamfiles}{A character vector of filenames of the bam files that should be tallies. Note that for   writing to an HDF5 file the order of this vector must match the order of the Column field in the sampledata object that corresponds to the dataset - see \code{\link{setSampleData}} for details.}
   \item{prepForHDF5}{Boolean flag to specify whether the data shall be structured for compatibility with the HDF5 tally file format. See the details section of this manual page.}
   \item{reference}{A DNAString object containing the reference sequence corresponding to the region that is described in the counts array -- if this is \code{NULL} a consensus vote will be used to estimate the reference at any given position, this means you cannot detect variants with AF >= 0.5 anymore}
-  \item{stratifyDeletions}{Boolean flag to specify if deletion counts should be stratified by sequencing cycle or not - default is \code{FALSE} - note that dataset in the tally file must have compatible dimensions.}
   \item{chrom}{Chromosome in which to tally}
   \item{start}{ First position of the tally }
   \item{stop}{ Last position of the tally }
