@@ -1,11 +1,7 @@
----
-title: "CSAMA 2014 Tutorial - HDF5 based nucleotide tallies"
-author: "Paul Theodor Pyl"
-date: "19 Jun 2014"
-output:
-  html_document:
-    toc: yes
----
+<!--
+%\VignetteEngine{knitr}
+%\VignetteIndexEntry{h5vc -- Tour}
+-->
 
 h5vc -- Scalabale nucleotide tallies using HDF5
 ========================================================
