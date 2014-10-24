@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <string>
+#include <iostream>
 #include "samtools/sam.h"
 #include <map>
 #define R_NO_REMAP
@@ -39,7 +40,7 @@ static int fetch_func(const bam1_t *b, void *data)
   return 0;
 }
 
-static int pileup_func(uint32_t tid, uint32_t pos, int n, const bam_pileup1_t *pl, void *data)
+static int pileup_func_old(uint32_t tid, uint32_t pos, int n, const bam_pileup1_t *pl, void *data)
 {
   nttable_t *nttable = (nttable_t*)data;
   int i, s;
@@ -49,6 +50,7 @@ static int pileup_func(uint32_t tid, uint32_t pos, int n, const bam_pileup1_t *p
     for (i=0; i<n; i++){
       const bam_pileup1_t *p = pl + i;
       s = bam1_strand(p->b);
+      std::cout << "pos: " << pos << " IsDel?" << p->is_del << " InDel:" << p->indel << std::endl;
       if(!(p->is_del)){
         char c;
         if (p->indel == 0 && bam1_qual(p->b)[p->qpos] > nttable->q) {
@@ -60,6 +62,7 @@ static int pileup_func(uint32_t tid, uint32_t pos, int n, const bam_pileup1_t *p
         }
         basic_string<char> str;
         str += c;
+        std::cout << "Counting: " << str << std::endl;
         if( bam1_qual(p->b)[p->qpos] > nttable->q){
           if (((bam1_core_t)p->b->core).l_qseq - p->qpos < nttable->head_clip){
             str += "e";
@@ -69,12 +72,59 @@ static int pileup_func(uint32_t tid, uint32_t pos, int n, const bam_pileup1_t *p
           if(c != '-'){
             counts[ ((int)pos - nttable->beg) * 2 * N + (s * N) + nttable->nt_idx[str] ]++;
           }else{
-            for(int j = p->indel; j != 0; ++j){
-              if(nttable->end < (int)pos + j){
-                counts[ ((int)pos - nttable->beg + j) * 2 * N + (s * N) + nttable->nt_idx[str] ]++;
+            //Rprintf("Deletion of length: %i\n", p->indel);
+            for(int j = p->indel; j < 0; ++j){
+              //Rprintf("Position: %i, j is %i\n", (int)pos - nttable->beg - j, j);
+              if(nttable->end > (int)pos - nttable->beg - j){
+                //Rprintf("Counting at: %i, j is %i\n", ((int)pos - nttable->beg - j), j);
+                counts[ ((int)pos - nttable->beg - j) * 2 * N + (s * N) + nttable->nt_idx[str] ]++;
               }
             }
           }
+        }
+      }
+    }
+    nttable->i++;
+  }
+  return 0;
+}
+
+static int pileup_func(uint32_t tid, uint32_t pos, int n, const bam_pileup1_t *pl, void *data)
+{
+  nttable_t *nttable = (nttable_t*)data;
+  int i, s;
+  int len = nttable->end - nttable->beg;
+  if ((int)pos >= nttable->beg && (int)pos < nttable->end){
+    int* counts = nttable->counts; // pointing to the beginning of the array
+    for (i=0; i<n; i++){
+      const bam_pileup1_t *p = pl + i;
+      if( bam1_qual(p->b)[p->qpos] > nttable->q){
+        s = bam1_strand(p->b); 
+        char c;
+        basic_string<char> stratum = "";
+        basic_string<char> indexLabel = "";
+        if (((bam1_core_t)p->b->core).l_qseq - p->qpos < nttable->head_clip){
+          stratum += "e";
+        }else if (p->qpos < nttable->head_clip) {
+          stratum += "b";
+        }
+        if(p->is_del){
+          indexLabel = "-";
+          indexLabel += stratum;
+          counts[ ((int)pos - nttable->beg) * 2 * N + (s * N) + nttable->nt_idx[indexLabel] ]++;
+          continue;
+        }
+        if(p->indel > 0){
+          indexLabel = "+";
+          indexLabel += stratum;
+          counts[ ((int)pos - nttable->beg) * 2 * N + (s * N) + nttable->nt_idx[indexLabel] ]++;
+          indexLabel = "";
+        }
+        if (bam1_qual(p->b)[p->qpos] > nttable->q) {
+          c = char(bam_nt16_rev_table[bam1_seqi(bam1_seq(p->b), p->qpos)]);
+          indexLabel += c;
+          indexLabel += stratum;
+          counts[ ((int)pos - nttable->beg) * 2 * N + (s * N) + nttable->nt_idx[indexLabel] ]++;
         }
       }
     }
