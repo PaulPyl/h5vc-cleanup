@@ -25,7 +25,7 @@ tallyBAM(file, chr, start, stop, q=25, ncycles = 0, max.depth=1000000, verbose=F
   This function was adapted from the \code{\link[deepSNV]{bam2R}} function provided by the \code{deepSNV} package.
   }
 \value{
-  An array object with dimensions \code{[stop - start + 1, 15, 2]} which represent positions times nucleotides (4 bases + deletions times three for early, middle and late sequencing cycles) times strands.
+  An array object with dimensions \code{[stop - start + 1, 18, 2]} which represent positions times nucleotides (4 bases + deletions + insertions times three for early, middle and late sequencing cycles) times strands.
   }
 \author{
 Paul Pyl
