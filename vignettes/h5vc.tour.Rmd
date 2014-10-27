@@ -459,7 +459,7 @@ The performance gains (or losses) of parallel tallying and also parallel reading
 
 Let's revisit the coverage example from before, and compare runtimes of the sequential and parallel versions. Note that we can parallelize all calls to `h5dapply` since by definition the results of the separate blocks can not depend on each other.
 
-```{r}
+```{r, eval = .Platform$OS.type == "unix"}
 tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
 sampleData <- getSampleData(tallyFile, "/ExampleStudy/16")
 theRanges <- GRanges("16", ranges = IRanges(start = seq(29e6,29.2e6,1000), width = 1000))
