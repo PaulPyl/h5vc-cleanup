@@ -59,6 +59,9 @@ tallyRangesBatch <- function(
     reg = loadRegistry(paste0( regID, "-files" ))
     toSubmit = setdiff(findJobs(reg), findDone(reg))
     submitJobs(reg, resources = res, ids=toSubmit)
+    if(file.exists(wrfile) & length(written) == 0){
+      load(file = wrfile)
+    }
   } else {
     print("Registry does not exist.")
     reg = makeRegistry(regID, seed = 23, packages = c("h5vc", "GenomicRanges"))
@@ -81,7 +84,7 @@ tallyRangesBatch <- function(
         print(paste("Written", length(written), "out of", length(findJobs(reg))))  
       }
       tally = loadResult(reg, job)
-      writeToTallyFile(list("TheTaly" = tally), tallyFile, study, ranges[job], samples = NULL)
+      writeToTallyFile(list("TheTally" = tally), tallyFile, study, ranges[job], samples = NULL)
       if(verbose){
         print(paste("Written results from Job", job))
       }

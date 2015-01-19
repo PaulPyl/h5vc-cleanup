@@ -5,6 +5,8 @@ vcConfParams <- function(
   maxStrandAltSupportControl = 0,
   minStrandDelSupport = minStrandAltSupport,
   maxStrandDelSupportControl = maxStrandAltSupportControl,
+  minStrandInsSupport = minStrandAltSupport,
+  maxStrandInsSupportControl = maxStrandAltSupportControl,
   minStrandCovControl = 5,
   maxStrandCovControl = 200,
   bases = 5:8,
@@ -22,6 +24,8 @@ vcConfParams <- function(
       maxStrandAltSupportControl = maxStrandAltSupportControl,
       minStrandDelSupport = minStrandDelSupport,
       maxStrandDelSupportControl = maxStrandDelSupportControl,
+      minStrandInsSupport = minStrandInsSupport,
+      maxStrandInsSupportControl = maxStrandInsSupportControl,
       minStrandCovControl = minStrandCovControl,
       maxStrandCovControl = maxStrandCovControl,
       bases = bases,
@@ -46,6 +50,10 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
     mismatchFrequencies = colSums(colSums( controlCounts )) / colSums(controlCoverages)
     controlDeletions = data$Deletions[cc,,]
     deletionFrequencies = colSums(controlDeletions) / ( colSums(controlCoverages) + colSums(controlDeletions) )
+    if("Insertions" %in% names(data)){
+      controlInsertions = data$Insertions[cc,,]
+      insertionFrequencies = colSums(controlInsertions) / ( colSums(controlCoverages) + colSums(controlInsertions) )  
+    }
   }
   names(cases) = sampledata$Sample[cases]
   ret = lapply(seq(along=cases), function(i) {
@@ -91,6 +99,18 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
                           controlDeletions[2,] <= cl$maxStrandDelSupportControl)
     combined_filter_del = cov_filter & deletions_filter
     delpos = which(combined_filter_del)
+    if("Insertions" %in% names(data)){
+      caseInsertions    = data$Insertions[caseColumn,,]
+      controlInsertions = data$Insertions[controlColumn,,]
+      insertions_filter = (caseInsertions[1,] >= cl$minStrandInsSupport &
+                            caseInsertions[2,] >= cl$minStrandInsSupport &
+                            controlInsertions[1,] <= cl$maxStrandInsSupportControl &
+                            controlInsertions[2,] <= cl$maxStrandInsSupportControl)
+      combined_filter_ins = cov_filter & insertions_filter
+      inspos = which(combined_filter_ins)  
+    }else{
+      inspos <- NULL
+    }
     if( cl$returnDataPoints ){
       vars <- {
         if( length(varpos) > 0 ){
@@ -215,10 +235,39 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
           NULL
         }
       }
-      return(rbind( vars, dels ))
+      insertions <- {
+        if( length(inspos) > 0 ){
+          tmp = data.frame(
+            Chrom = strsplit( data$h5dapplyInfo$Group, split="/")[[1]][3],
+            Start = delpos + data$h5dapplyInfo$Blockstart - 1,
+            End = delpos + data$h5dapplyInfo$Blockstart - 1,
+            Sample = names(cases)[i],
+            altAllele = "+",
+            refAllele = bases[ data$Reference[inspos] + 1 ],
+            caseCountFwd = sapply( inspos, function(j) caseInsertions[1,j]),
+            caseCountRev = sapply( inspos, function(j) caseInsertions[2,j]),
+            caseCoverageFwd = sapply( inspos, function(j) caseCoverage[1,j]),
+            caseCoverageRev = sapply( inspos, function(j) caseCoverage[2,j]),
+            controlCountFwd = sapply( inspos, function(j) controlInsertions[1,j]),
+            controlCountRev = sapply( inspos, function(j) controlInsertions[2,j]),
+            controlCoverageFwd = sapply( inspos, function(j) controlCoverage[1,j]),
+            controlCoverageRev = sapply( inspos, function(j) controlCoverage[2,j])
+          )
+          if( cl$annotateWithBackground ){  
+            tmp$pValueFwd = sapply( inspos, function( j ) binom.test( caseInsertions[1,j], caseCoverage[1,j] + caseInsertions[1,j], p = insertionFrequencies[1,j], alternative = "greater" )$p.value )
+            tmp$pValueRev = sapply( inspos, function( j ) binom.test( caseInsertions[2,j], caseCoverage[2,j] + caseInsertions[2,j], p = insertionFrequencies[2,j], alternative = "greater" )$p.value )
+            tmp$backgroundFrequencyFwd = insertionFrequencies[1, inspos]
+            tmp$backgroundFrequencyRev = insertionFrequencies[2, inspos]
+          }
+          tmp
+        }else{
+          NULL
+        }
+      }
+      return(rbind( vars, dels, insertions ))
     }else{
-      if( length(varpos) > 0 | length(delpos) > 0 ){
-        return( c( varpos, delpos ) + data$h5dapplyInfo$Blockstart )
+      if( length(varpos) > 0 | length(delpos) > 0 | length(inspos) > 0 ){
+        return( c( varpos, delpos, inspos ) + data$h5dapplyInfo$Blockstart )
       }else{
         return( NULL )
       }

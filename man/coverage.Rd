@@ -21,7 +21,6 @@ binnedCoverage( data, sampledata, gccount = FALSE )
 
   This computes the per sample coverage in a given bin (determined by
   the width of \code{data}).
-  This feature is not implemented yet!
 }
 \value{
   Returns a \code{data.frame} with columns containing the coverage with
