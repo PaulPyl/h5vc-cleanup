@@ -128,9 +128,11 @@ setMethod("h5dapply", c("GRanges"), function(..., group, range){
       applyFUN
     )
   }else{
-    ret = bplapply(
-      seq(along=blocks),
-      applyFUN, BPPARAM = BPPARAM
+    ret = bplapply(seq(along=blocks),
+        function(b, blocks, datasets, ...) {
+            library(h5vc)
+            applyFUN(b)
+        }, blocks=blocks, datasets=datasets, BPPARAM = BPPARAM
     )
   }
   

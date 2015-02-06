@@ -2,11 +2,18 @@ applyTallies <- function(
   bamfiles, chrom, start, stop, q=25, ncycles = 0, max.depth=1000000,
   prepForHDF5 = TRUE, reference = NULL
   ){
-  tmp = bplapply( bamfiles, function(fn){
-    tallyBAM( fn, chrom, start, stop, q, ncycles, max.depth )
-  })
+  tmp = bplapply( bamfiles, 
+      function(fn, chrom, start, stop, q, ncycles, max.depth){
+          library(h5vc)
+          tallyBAM( fn, chrom, start, stop, q, ncycles, max.depth )
+      }, chrom=chrom, start=start, stop=stop, q=q, ncycles=ncycles,
+      max.depth=max.depth)
   if( prepForHDF5 ){
-    tmp <- bplapply(tmp, prepareForHDF5, reference = reference)
+    tmp <- bplapply(tmp, 
+        function(counts, reference) {
+            library(h5vc)
+            prepareForHDF5(counts, reference)
+        }, reference = reference)
     return( mergeTallies( tmp ) )
   }else{
     return(tmp)
