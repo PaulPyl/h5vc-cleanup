@@ -16,6 +16,8 @@ vcConfParams(
   maxStrandAltSupportControl = 0,
   minStrandDelSupport = minStrandAltSupport,
   maxStrandDelSupportControl = maxStrandAltSupportControl,
+  minStrandInsSupport = minStrandAltSupport,
+  maxStrandInsSupportControl = maxStrandAltSupportControl,
   minStrandCovControl = 5,
   maxStrandCovControl = 200,
   bases = 5:8,
@@ -50,6 +52,10 @@ vcConfParams(
 \item{minStrandDelSupport}{Minimum support for the deletion
   per strand in the case sample. This should be 1 or higher.}
 \item{maxStrandDelSupportControl}{Maximum support for the deletion
+  per strand in the control sample. This should usually be 0.}
+\item{minStrandInsSupport}{Minimum support for the insertion
+  per strand in the case sample. This should be 1 or higher.}
+\item{maxStrandInsSupportControl}{Maximum support for the insertion
   per strand in the control sample. This should usually be 0.}
 \item{bases}{Indices for subsetting in the bases dimension of the Counts
 array, 5:8 extracts only those calls made in the middle one of the
