@@ -29,8 +29,7 @@ startpos <- 115247090
 endpos <- 115259515
 theData <- lapply( bamFiles, function(bamf){ tallyBAM(bamf, chrom, startpos, endpos) } )
 str(theData)
-ref_region <- GRanges("chr1", IRanges(startpos, endpos))
-ref_sequence <- getSeq(BSgenome.Hsapiens.UCSC.hg19, ref_region)
-theMergedData <- mergeTallies(lapply(theData, prepareForHDF5, ref_sequence))
+reference <- getSeq(BSgenome.Hsapiens.UCSC.hg19, "chr1", startpos, endpos)
+theMergedData <- mergeTallies(lapply(theData, prepareForHDF5, reference))
 str(theMergedData)
 }
