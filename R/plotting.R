@@ -96,7 +96,7 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
     scale_y_continuous(breaks = seq(ceiling(min(plotList$Coverage$Coverage) / tickSpacing[2])*tickSpacing[2],floor(max(plotList$Coverage$Coverage)/tickSpacing[2])*tickSpacing[2],tickSpacing[2])) +
     ylab("Read Depth") + theme_bw() + theme(strip.background = element_rect(fill="white"), strip.text.y = element_text(angle = 0))
   if(!is.null(position)){
-    mmp + geom_vline( aes( xintercept = c(position,position+1) ), colour = "#555555" )  
+    mmp + geom_vline( aes( xintercept = position ), colour = "#555555" ) + geom_vline( aes( xintercept = position + 1 ), colour = "#555555" )
   }else{
     mmp
   }

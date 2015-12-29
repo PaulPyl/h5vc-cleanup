@@ -135,7 +135,7 @@ data <- h5dapply(
   group = "/ExampleStudy",
   names = c( "Coverages" ),
   dims = c(3),
-  range = GRanges("16", ranges = IRanges(start = seq(29e6, 30e6, 5e6), width = 1000))
+  range = GRanges("16", ranges = IRanges(start = seq(29e6, 30e6, 5e5), width = 1000))
   )
 str(data)
 ```
