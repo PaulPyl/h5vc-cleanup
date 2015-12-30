@@ -53,7 +53,7 @@ setMethod("h5dapply", c("GRanges"), function(..., group, range){
   if( missing(dims) ){
     if(!("Counts" %in% names )){
       dCount <- tryCatch(H5Dopen(g, "Counts"), error = function(e) e)
-      if(class(res) != "H5IdComponent"){
+      if(class(dCount) != "H5IdComponent"){
         stop( "If dims is not specified the dataset 'Counts' must exist in the tallyFile" )  
       }else{
         sCount <- H5Sget_simple_extent_dims(H5Dget_space(dCount))$size

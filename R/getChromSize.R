@@ -1,6 +1,5 @@
 getChromSize <- function( tallyFile, group, dataset = "Reference", posDim = 1 ){
   .getDimensions( tallyFile, group, dataset )[posDim]
-  return(ret)
 }
 
 .getDimensions <- function( tallyFile, group, dataset ){
