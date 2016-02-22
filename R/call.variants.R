@@ -208,20 +208,20 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
                 reduced_gr$pValueRev = NA
               }
               for( id in seq( length(reduced_gr) ) ){
-                reduced_gr$refAllele = paste0(tmp$refAllele[ol@subjectHits[ol@queryHits==id]], collapse="")
-                reduced_gr$caseCoverageFwd[id] = cl$mergeAggregator(tmp$caseCoverageFwd[ol@subjectHits[ol@queryHits==id]])
-                reduced_gr$caseCoverageRev[id] = cl$mergeAggregator(tmp$caseCoverageRev[ol@subjectHits[ol@queryHits==id]])
-                reduced_gr$caseCountFwd[id] = cl$mergeAggregator(tmp$caseCountFwd[ol@subjectHits[ol@queryHits==id]])
-                reduced_gr$caseCountRev[id] = cl$mergeAggregator(tmp$caseCountRev[ol@subjectHits[ol@queryHits==id]])
-                reduced_gr$controlCoverageFwd[id] = cl$mergeAggregator(tmp$controlCoverageFwd[ol@subjectHits[ol@queryHits==id]])
-                reduced_gr$controlCoverageRev[id] = cl$mergeAggregator(tmp$controlCoverageRev[ol@subjectHits[ol@queryHits==id]])
-                reduced_gr$controlCountFwd[id] = cl$mergeAggregator(tmp$controlCountFwd[ol@subjectHits[ol@queryHits==id]])
-                reduced_gr$controlCountRev[id] = cl$mergeAggregator(tmp$controlCountRev[ol@subjectHits[ol@queryHits==id]])
+                reduced_gr$refAllele = paste0(tmp$refAllele[subjectHits(ol)[queryHits(ol)==id]], collapse="")
+                reduced_gr$caseCoverageFwd[id] = cl$mergeAggregator(tmp$caseCoverageFwd[subjectHits(ol)[queryHits(ol)==id]])
+                reduced_gr$caseCoverageRev[id] = cl$mergeAggregator(tmp$caseCoverageRev[subjectHits(ol)[queryHits(ol)==id]])
+                reduced_gr$caseCountFwd[id] = cl$mergeAggregator(tmp$caseCountFwd[subjectHits(ol)[queryHits(ol)==id]])
+                reduced_gr$caseCountRev[id] = cl$mergeAggregator(tmp$caseCountRev[subjectHits(ol)[queryHits(ol)==id]])
+                reduced_gr$controlCoverageFwd[id] = cl$mergeAggregator(tmp$controlCoverageFwd[subjectHits(ol)[queryHits(ol)==id]])
+                reduced_gr$controlCoverageRev[id] = cl$mergeAggregator(tmp$controlCoverageRev[subjectHits(ol)[queryHits(ol)==id]])
+                reduced_gr$controlCountFwd[id] = cl$mergeAggregator(tmp$controlCountFwd[subjectHits(ol)[queryHits(ol)==id]])
+                reduced_gr$controlCountRev[id] = cl$mergeAggregator(tmp$controlCountRev[subjectHits(ol)[queryHits(ol)==id]])
                 if( cl$annotateWithBackground ){
-                  reduced_gr$backgroundFrequencyFwd[id] = cl$mergeAggregator(tmp$backgroundFrequencyFwd[ol@subjectHits[ol@queryHits==id]])
-                  reduced_gr$backgroundFrequencyRev[id] = cl$mergeAggregator(tmp$backgroundFrequencyRev[ol@subjectHits[ol@queryHits==id]])
-                  reduced_gr$pValueFwd[id] = cl$pValueAggregator(tmp$pValueFwd[ol@subjectHits[ol@queryHits==id]])
-                  reduced_gr$pValueRev[id] = cl$pValueAggregator(tmp$pValueRev[ol@subjectHits[ol@queryHits==id]])
+                  reduced_gr$backgroundFrequencyFwd[id] = cl$mergeAggregator(tmp$backgroundFrequencyFwd[subjectHits(ol)[queryHits(ol)==id]])
+                  reduced_gr$backgroundFrequencyRev[id] = cl$mergeAggregator(tmp$backgroundFrequencyRev[subjectHits(ol)[queryHits(ol)==id]])
+                  reduced_gr$pValueFwd[id] = cl$pValueAggregator(tmp$pValueFwd[subjectHits(ol)[queryHits(ol)==id]])
+                  reduced_gr$pValueRev[id] = cl$pValueAggregator(tmp$pValueRev[subjectHits(ol)[queryHits(ol)==id]])
                 }
               }
               tmp = as.data.frame( reduced_gr )
