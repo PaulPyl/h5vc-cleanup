@@ -71,7 +71,7 @@
     ))
 }
 
-mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsize = NULL, position = NULL, range = NULL, plotReference = TRUE, refHeight=8, tickSpacing = c(10,10) ){
+mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsize = NULL, position = NULL, range = NULL, plotReference = TRUE, refHeight=8, printReference = TRUE, printRefSize = 2, tickSpacing = c(10,10) ){
   plotList <- list()
   if(!("Coverages" %in% names(data))){
     tmpList <- lapply( data, function(dat) .processDataForMismatchPlot(dat, sampledata, samples, range = NULL, position = position, windowsize = windowsize, plotReference = plotReference, refHeight = refHeight, tickSpacing = tickSpacing) )
@@ -88,13 +88,15 @@ mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsiz
     scale_fill_manual( values = c("A" = "#15D515", "C" = "#D51515", "G" = "#1515D5", "T" = "#D5D515", "Del" = "purple", "A_lq"="#75D575", "C_lq"="#D57575", "G_lq"="#7575D5", "T_lq"="#D5D575") ) +
     geom_hline( aes( yintercept = 0 ), colour = "#555555" ) +
     scale_x_continuous(
-    #  breaks = seq( range[1], range[2], tickSpacing[1]),
       expand = c(0,0)
       ) +
     facet_grid( Sample ~ Range, scales="free", space="free", margins=FALSE ) +
     theme(axis.text.x = element_text(angle=45, vjust=0.5, size = 12), legend.position = "top") + expand_limits(y=c(0,refHeight)) +
     scale_y_continuous(breaks = seq(ceiling(min(plotList$Coverage$Coverage) / tickSpacing[2])*tickSpacing[2],floor(max(plotList$Coverage$Coverage)/tickSpacing[2])*tickSpacing[2],tickSpacing[2])) +
     ylab("Read Depth") + theme_bw() + theme(strip.background = element_rect(fill="white"), strip.text.y = element_text(angle = 0))
+  if(printReference){
+    mmp <- mmp + geom_text( data = subset( plotList$Counts, Sample == "Ref"), aes_string(x = 'Position + 0.5', y = 'refHeight/2', label = 'Base'), family = "mono", position = position_dodge(0.9), size = printRefSize, hjust = 0.5)
+  }
   if(!is.null(position)){
     mmp + geom_vline( aes( xintercept = c(position) ), colour = "#555555" ) + geom_vline( aes( xintercept = c(position + 1) ), colour = "#555555" )
   }else{

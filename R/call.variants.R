@@ -116,7 +116,7 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
         if( length(varpos) > 0 ){
           idxs = lapply( varpos, function(j) which(combined_filter[,j]) )
           alt_alleles = lapply(idxs, function(j) bases[j])
-          gr_pos = unlist(sapply( seq( along = idxs ), function( j ) rep(varpos[j], length(idxs[[j]]))))
+          gr_pos = unlist(lapply( seq( along = idxs ), function( j ) rep(varpos[j], length(idxs[[j]]))))
           idxs = unlist(idxs)
           gr_aa = unlist(alt_alleles)
           gr_mmf_case = sapply( seq(along = gr_pos), function( j ) caseCounts[idxs[j],1,gr_pos[j]] )
