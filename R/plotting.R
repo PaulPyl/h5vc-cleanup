@@ -73,6 +73,9 @@
 
 mismatchPlot <- function( data, sampledata, samples=sampledata$Sample, windowsize = NULL, position = NULL, range = NULL, plotReference = TRUE, refHeight=8, printReference = TRUE, printRefSize = 2, tickSpacing = c(10,10) ){
   plotList <- list()
+  if(!plotReference & printReference){
+    stop("Can't print reference without plotting it, please set 'plotReference' to 'TRUE'.")
+  }
   if(!("Coverages" %in% names(data))){
     tmpList <- lapply( data, function(dat) .processDataForMismatchPlot(dat, sampledata, samples, range = NULL, position = position, windowsize = windowsize, plotReference = plotReference, refHeight = refHeight, tickSpacing = tickSpacing) )
     plotList$Coverage <- do.call(rbind, lapply( tmpList, function(x) x$Coverage))

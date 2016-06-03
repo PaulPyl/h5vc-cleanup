@@ -22,6 +22,7 @@ mismatchPlot( data, sampledata, samples=sampledata$Sample, windowsize = NULL, po
   \item{range}{Integer vector of two elements specifying a range of coordinates to be plotted, use either position + windowsize or range; if both are provided range overwrites position and windowsize.}
   \item{plotReference}{This boolean flag specifies if a reference track should be plotted, only takes effect if there is a slot named \code{Reference} in the \code{data} object passed to the function}
   \item{refHeight}{Height of the reference track in coverage units (default of 8 = reference track is as high as 8 reads coverage would be in the plot of a sample.)}
+  \item{printReference}{Boolean parameter to indicate whether a text representation of the reference should be overlayed to the reference track, can only be true if \code{plotReference} is true.}
   \item{printRefSize}{Size parameter of the \code{geom_text} layer used to print the reference. This value is unitless and needs to be manually optimised for a given plot.}
   \item{tickSpacing}{Integer vector of two elements, specifying the spacing of ticks along the x and y axes respectively.}
 }
