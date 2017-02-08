@@ -1,3 +1,5 @@
+refBases <- c("A", "C", "G", "T", "N")
+
 vcConfParams <- function(
   minStrandCov = 5,
   maxStrandCov = 200,
@@ -127,13 +129,16 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
           gr_mmr_cont = sapply( seq(along = gr_pos), function( j ) controlCounts[idxs[j],2,gr_pos[j]] )
           gr_cf_cont  = sapply( seq(along = gr_pos), function( j ) controlCoverage[1,gr_pos[j]] )
           gr_cr_cont  = sapply( seq(along = gr_pos), function( j ) controlCoverage[2,gr_pos[j]] )
+          tmpRefIdx <- data$Reference[gr_pos] + 1
+          tmpRefIdx[tmpRefIdx == 0] <- 5
+          tmpRef <- refBases[tmpRefIdx]
           tmp = data.frame(
             Chrom = strsplit( data$h5dapplyInfo$Group, split="/")[[1]][3],
             Start = gr_pos + data$h5dapplyInfo$Blockstart - 1,
             End = gr_pos + data$h5dapplyInfo$Blockstart - 1,
             Sample = names(cases)[i],
             altAllele = gr_aa,
-            refAllele = bases[ data$Reference[gr_pos] + 1 ],
+            refAllele = tmpRef,
             caseCountFwd = gr_mmf_case,
             caseCountRev = gr_mmr_case,
             caseCoverageFwd = gr_cf_case,
@@ -143,6 +148,8 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
             controlCoverageFwd = gr_cf_cont,
             controlCoverageRev = gr_cr_cont
           )
+          rm(tmpRef)
+          rm(tmpRefIdx)
           if( cl$annotateWithBackground ){
             tmp$backgroundFrequencyFwd = mismatchFrequencies[1, gr_pos]
             tmp$backgroundFrequencyRev = mismatchFrequencies[2, gr_pos]
@@ -156,13 +163,16 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
       }
       dels <- {
         if( length(delpos) > 0 ){
+          tmpRefIdx <- data$Reference[delpos] + 1
+          tmpRefIdx[tmpRefIdx == 0] <- 5
+          tmpRef <- refBases[tmpRefIdx]
           tmp = data.frame(
             Chrom = strsplit( data$h5dapplyInfo$Group, split="/")[[1]][3],
             Start = delpos + data$h5dapplyInfo$Blockstart - 1,
             End = delpos + data$h5dapplyInfo$Blockstart - 1,
             Sample = names(cases)[i],
             altAllele = "-",
-            refAllele = bases[ data$Reference[delpos] + 1 ],
+            refAllele = tmpRef,
             caseCountFwd = sapply( delpos, function(j) caseDeletions[1,j]),
             caseCountRev = sapply( delpos, function(j) caseDeletions[2,j]),
             caseCoverageFwd = sapply( delpos, function(j) caseCoverage[1,j]),
@@ -172,6 +182,8 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
             controlCoverageFwd = sapply( delpos, function(j) controlCoverage[1,j]),
             controlCoverageRev = sapply( delpos, function(j) controlCoverage[2,j])
           )
+          rm(tmpRef)
+          rm(tmpRefIdx)
           # Deletions don't count as coverage but the reads still span that position
           tmp$caseCoverageFwd = tmp$caseCoverageFwd + tmp$caseCountFwd
           tmp$caseCoverageRev = tmp$caseCoverageRev + tmp$caseCountRev
@@ -237,13 +249,16 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
       }
       insertions <- {
         if( length(inspos) > 0 ){
+          tmpRefIdx <- data$Reference[inspos] + 1
+          tmpRefIdx[tmpRefIdx == 0] <- 5
+          tmpRef <- refBases[tmpRefIdx]
           tmp = data.frame(
             Chrom = strsplit( data$h5dapplyInfo$Group, split="/")[[1]][3],
             Start = delpos + data$h5dapplyInfo$Blockstart - 1,
             End = delpos + data$h5dapplyInfo$Blockstart - 1,
             Sample = names(cases)[i],
             altAllele = "+",
-            refAllele = bases[ data$Reference[inspos] + 1 ],
+            refAllele = tmpRef,
             caseCountFwd = sapply( inspos, function(j) caseInsertions[1,j]),
             caseCountRev = sapply( inspos, function(j) caseInsertions[2,j]),
             caseCoverageFwd = sapply( inspos, function(j) caseCoverage[1,j]),
@@ -253,6 +268,8 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
             controlCoverageFwd = sapply( inspos, function(j) controlCoverage[1,j]),
             controlCoverageRev = sapply( inspos, function(j) controlCoverage[2,j])
           )
+          rm(tmpRef)
+          rm(tmpRefIdx)
           if( cl$annotateWithBackground ){  
             tmp$pValueFwd = sapply( inspos, function( j ) binom.test( caseInsertions[1,j], caseCoverage[1,j] + caseInsertions[1,j], p = insertionFrequencies[1,j], alternative = "greater" )$p.value )
             tmp$pValueRev = sapply( inspos, function( j ) binom.test( caseInsertions[2,j], caseCoverage[2,j] + caseInsertions[2,j], p = insertionFrequencies[2,j], alternative = "greater" )$p.value )
