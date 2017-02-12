@@ -220,7 +220,7 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
                 reduced_gr$pValueRev = NA
               }
               for( id in seq( length(reduced_gr) ) ){
-                reduced_gr$refAllele = paste0(tmp$refAllele[subjectHits(ol)[queryHits(ol)==id]], collapse="")
+                reduced_gr$refAllele[id] = paste0(tmp$refAllele[subjectHits(ol)[queryHits(ol)==id]], collapse="")
                 reduced_gr$caseCoverageFwd[id] = cl$mergeAggregator(tmp$caseCoverageFwd[subjectHits(ol)[queryHits(ol)==id]])
                 reduced_gr$caseCoverageRev[id] = cl$mergeAggregator(tmp$caseCoverageRev[subjectHits(ol)[queryHits(ol)==id]])
                 reduced_gr$caseCountFwd[id] = cl$mergeAggregator(tmp$caseCountFwd[subjectHits(ol)[queryHits(ol)==id]])

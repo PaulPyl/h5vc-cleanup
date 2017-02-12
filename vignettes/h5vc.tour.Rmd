@@ -144,14 +144,20 @@ Usually we do not want to load the data of all those blocks into memory (unless 
 In the following example we calculate the coverage of the samples present in the example tally file by applying the `binnedCoverage` function to blocks defined in a GRanges object.
 
 ```{r h5dapplyExample}
-rangeA <- GRanges("16", ranges = IRanges(start = seq(29e6, 29.5e6, 1e5), width = 1000))
-rangeB <- GRanges("22", ranges = IRanges(start = seq(39e6, 39.5e6, 1e5), width = 1000))
+#rangeA <- GRanges("16", ranges = IRanges(start = seq(29e6, 29.5e6, 1e5), width = 1000))
+#rangeB <- GRanges("22", ranges = IRanges(start = seq(39e6, 39.5e6, 1e5), width = 1000))
+range <- GRanges(
+  c("16", "22"),
+  ranges = IRanges(
+    start = c(seq(29e6, 29.5e6, 1e5),seq(39e6, 39.5e6, 1e5)),
+    width = 1000
+  ))
 coverages <- h5dapply(
   filename = tallyFile,
   group = "/ExampleStudy",
   names = c( "Coverages" ),
   dims = c(3),
-  range = c(rangeA, rangeB),
+  range = range,
   FUN = binnedCoverage,
   sampledata = sampleData
   )
