@@ -147,7 +147,7 @@ In the following example we calculate the coverage of the samples present in the
 #rangeA <- GRanges("16", ranges = IRanges(start = seq(29e6, 29.5e6, 1e5), width = 1000))
 #rangeB <- GRanges("22", ranges = IRanges(start = seq(39e6, 39.5e6, 1e5), width = 1000))
 range <- GRanges(
-  c("16", "22"),
+  rep(c("16", "22"), each = 6),
   ranges = IRanges(
     start = c(seq(29e6, 29.5e6, 1e5),seq(39e6, 39.5e6, 1e5)),
     width = 1000

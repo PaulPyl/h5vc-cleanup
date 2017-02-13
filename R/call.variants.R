@@ -1,5 +1,3 @@
-refBases <- c("A", "C", "G", "T", "N")
-
 vcConfParams <- function(
   minStrandCov = 5,
   maxStrandCov = 200,
@@ -41,6 +39,7 @@ vcConfParams <- function(
 }
 
 callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
+  refBases <- c("A", "C", "G", "T", "N")
   cases = which( sampledata$Type == "Case" )
   controls = which( sampledata$Type == "Control" )
   stopifnot(length(cases)>0, length(controls)>0)

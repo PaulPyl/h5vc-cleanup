@@ -24,7 +24,7 @@ setMethod("h5dapply", c("IRanges"), function(..., range){
 
 setMethod("h5dapply", c("GRanges"), function(..., group, range){
   ret <- lapply(seqlevels(range), function(chrom){
-    tmpranges <- ranges(keepSeqlevels(range, chrom))
+    tmpranges <- ranges(keepSeqlevels(range, chrom, pruning.mode = "coarse"))
     tmpgroup <- paste(group, chrom, sep="/")
     .h5dapplyIRanges(..., group=tmpgroup, range = tmpranges)
   })

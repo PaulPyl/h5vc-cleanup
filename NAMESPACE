@@ -1,6 +1,5 @@
 import(rhdf5)
 import(abind)
-#import(bit64)
 import(ggplot2)
 importFrom(reshape, melt, melt.array, melt.data.frame, melt.list)
 import(Biostrings)
