@@ -280,7 +280,12 @@ callVariantsPaired <- function( data, sampledata, cl = vcConfParams() ){
           NULL
         }
       }
-      return(rbind( vars, dels, insertions ))
+      ret <- rbind( vars, dels, insertions )
+      ret$caseCount <- ret$caseCountFwd + ret$caseCountRev
+      ret$controlCount <- ret$controlCountFwd + ret$controlCountRev
+      ret$caseCoverage <- ret$caseCoverageFwd + ret$caseCoverageRev
+      ret$controlCoverage <- ret$controlCoverageFwd + ret$controlCoverageRev
+      return(ret)
     }else{
       if( length(varpos) > 0 | length(delpos) > 0 | length(inspos) > 0 ){
         return( c( varpos, delpos, inspos ) + data$h5dapplyInfo$Blockstart )
