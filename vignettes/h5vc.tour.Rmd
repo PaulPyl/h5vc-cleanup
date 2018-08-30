@@ -81,8 +81,9 @@ A practical example
 
 Before we get into the details of how to generate an HDF5 tally file for a set of sequencing experiments we will show some examples of the possible analyses one can perform on such a file. The tally file we will use is provided with the *h5vcData* package and if you have not installed this so far you should do so now.
 ```{r install_h5vcData, eval=FALSE}
-source("http://bioconductor.org/biocLite.R")
-biocLite("h5vcData")
+if (!requireNamespace("BiocManager", quietly=TRUE))
+    install.packages("BiocManager")
+BiocManager::install("h5vcData")
 ```
 
 The first thing we do is set up the session by loading the *h5vc* and *rhdf5* packages and finding the location of the example tally file.
