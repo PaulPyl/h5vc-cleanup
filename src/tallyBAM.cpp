@@ -7,7 +7,7 @@
 #include <string.h>
 #include <string>
 #include <iostream>
-#include "samtools/sam.h"
+#include "sam.h"
 #include <map>
 #define R_NO_REMAP
 #include <R.h>
@@ -134,7 +134,6 @@ static int pileup_func(uint32_t tid, uint32_t pos, int n, const bam_pileup1_t *p
 }
 
 extern "C" {
-void bam_init_header_hash(bam_header_t *header);
 
 int _tallyBAM(char** bamfile, char** ref, int* beg, int* end, int* counts, int* q, int* s, int* head_clip, int* maxdepth, int* verbose)
 {
@@ -212,7 +211,6 @@ int _tallyBAM(char** bamfile, char** ref, int* beg, int* end, int* counts, int* 
 			return 1;
 		}
 
-		bam_init_header_hash(nttable.in->header);
 		tid = bam_get_tid(nttable.in->header, *ref);
 		if (tid < 0) {
 			Rf_error("Invalid sequence %s\n", *ref);

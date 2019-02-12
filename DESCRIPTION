@@ -1,13 +1,13 @@
 Package: h5vc
 Type: Package
 Title: Managing alignment tallies using a hdf5 backend
-Version: 2.17.0
+Version: 2.17.1
 Author: Paul Theodor Pyl
 Maintainer: Paul Theodor Pyl <paul.theodor.pyl@gmail.com>
 Description: This package contains functions to interact with tally data from NGS experiments that is stored in HDF5 files.
 License: GPL (>= 3)
 VignetteBuilder: knitr
 Depends: grid, gridExtra, ggplot2
-LinkingTo: Rsamtools
-Imports: rhdf5, reshape, S4Vectors, IRanges, Biostrings, Rsamtools (>= 1.19.38), methods, GenomicRanges, abind, BiocParallel, BatchJobs, h5vcData, GenomeInfoDb
+LinkingTo: Rhtslib (>= 1.15.3)
+Imports: rhdf5, reshape, S4Vectors, IRanges, Biostrings, Rsamtools (>= 1.99.1), methods, GenomicRanges, abind, BiocParallel, BatchJobs, h5vcData, GenomeInfoDb
 Suggests: knitr, locfit, BSgenome.Hsapiens.UCSC.hg19, biomaRt, BSgenome.Hsapiens.NCBI.GRCh38, RUnit, BiocGenerics

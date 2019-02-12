@@ -1,18 +1,8 @@
-#$(ZLIB_LIBS) -lws2_32
-include Makevars.common
-
-SAMVARS=$(shell echo 'cat(system.file("usretc", .Platform[["r_arch"]],\
-    "Rsamtools.mk", package="Rsamtools", mustWork=TRUE))' |\
+RHTSLIB_LIBS=$(shell echo 'Rhtslib::pkgconfig("PKG_LIBS")'|\
     "${R_HOME}/bin/R" --vanilla --slave)
-$(info Found $(SAMVARS).)
-include $(SAMVARS)
+RHTSLIB_CPPFLAGS=$(shell echo 'Rhtslib::pkgconfig("PKG_CPPFLAGS")'|\
+    "${R_HOME}/bin/R" --vanilla --slave)
 
-PKG_LIBS=$(SAMTOOLS_LIBS)
-PKG_CPPFLAGS=$(SAMTOOLS_CPPFLAGS)
+PKG_LIBS=$(RHTSLIB_LIBS)
+PKG_CPPFLAGS=$(RHTSLIB_CPPFLAGS)
 
-OBJECTS = $(PKG_OBJECTS) 
-
-all: $(SHLIB)
-
-clean:
-	rm -f $(OBJECTS)

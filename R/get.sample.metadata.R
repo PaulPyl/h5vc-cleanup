@@ -7,7 +7,9 @@ getSampleData <- function( filename, group ){
   for(i in seq_len(num_attrs)) {
     A = H5Aopen_by_idx( g, n = i - 1)
     attrname <- H5Aget_name(A)
-    ret[[attrname]] <- H5Aread(A)
+    ret_i <- H5Aread(A)
+    dim(ret_i) <- NULL
+    ret[[attrname]] <- ret_i
     H5Aclose(A)
   }
   if( "AttributeStorage" %in% names(ret) ){

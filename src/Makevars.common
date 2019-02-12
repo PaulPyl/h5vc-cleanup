@@ -1,4 +1,0 @@
-PKG_OBJECTS = \
-  tallyBAM.o
-# these flags are for SAMTOOLS; -Dinline="" turns off inlining, which
-# is leads to undefined symbols for gcc -O0
