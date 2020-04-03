@@ -9,7 +9,7 @@ mutationSpectrum <- function( variantCalls, tallyFile, study, context = 1 ){
     sel = variantCalls$Chrom == chrom
     minpos = max( min( variantCalls$Start[sel] ) - 10 - context, 0 )
     maxpos = max( variantCalls$End[sel] ) + 10 + context
-    reference = h5read( tallyFile, paste( study, chrom, "Reference", sep = "/" ), index = list(minpos:maxpos)) + 1
+    reference = as.integer(h5read( tallyFile, paste( study, chrom, "Reference", sep = "/" ), index = list(minpos:maxpos))) + 1 #Added explicit cast because of h5read returning raw instead of in in this context
     offset = minpos
     variantCalls$Prefix[sel] = sapply( variantCalls$Start[sel], function(pos) paste(bases[reference[ (pos - context - offset + 1):(pos - offset) ]], collapse="") )
     variantCalls$Suffix[sel] = sapply( variantCalls$End[sel], function(pos) paste(bases[reference[ (pos - offset + 2):(pos + context - offset + 1) ]], collapse="") )

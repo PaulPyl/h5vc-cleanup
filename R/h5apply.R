@@ -107,7 +107,11 @@ setMethod("h5dapply", c("GRanges"), function(..., group, range){
         }
         idx_list[[ sampleDim ]] <- selectedColumns
       }
-      vec[[i]] = h5read( filename, paste( group, datasets$Name[i], sep="/" ), index = idx_list )}
+      vec[[i]] = h5read( filename, paste( group, datasets$Name[i], sep="/" ), index = idx_list )
+      if(names(vec)[i] == "Reference"){ #BEGIN: Explicit casting to integer since this now comes out as raw for some reason
+        vec[[i]] <- as.integer(vec[[i]])
+      }                                 #END:   Explicit casting to integer since this now comes out as raw for some reason
+    }
     vec$h5dapplyInfo <- list( Blockstart = blockstart[b], Blockend = blockend[b], Datasets = datasets, Group = group )
     FUN(vec, ... )
   }
