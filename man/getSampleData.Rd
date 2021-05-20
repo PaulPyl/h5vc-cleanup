@@ -51,7 +51,9 @@ Paul Pyl
 \examples{
   # loading library and example data
   library(h5vc)
-  tallyFile <- system.file( "extdata", "example.tally.hfs5", package = "h5vcData" )
+  # We make a copy of the file to tmp here, this is only needed if we want to keep the original intact.
+  tallyFile <- tempfile()
+  stopifnot(file.copy(system.file( "extdata", "example.tally.hfs5", package = "h5vcData" ), tallyFile))
   sampleData <- getSampleData( tallyFile, "/ExampleStudy/16" )
   sampleData
   # modify  the sample data
