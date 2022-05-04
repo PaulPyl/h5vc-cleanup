@@ -7,7 +7,7 @@
 #include <string.h>
 #include <string>
 #include <iostream>
-#include "sam.h"
+#include <samtools-1.7-compat.h>
 #include <map>
 #define R_NO_REMAP
 #include <R.h>
@@ -40,7 +40,7 @@ static int fetch_func(const bam1_t *b, void *data)
   return 0;
 }
 
-static int pileup_func_old(uint32_t tid, uint32_t pos, int n, const bam_pileup1_t *pl, void *data)
+static int pileup_func_old(uint32_t tid, hts_pos_t pos, int n, const bam_pileup1_t *pl, void *data)
 {
   nttable_t *nttable = (nttable_t*)data;
   int i, s;
@@ -89,7 +89,7 @@ static int pileup_func_old(uint32_t tid, uint32_t pos, int n, const bam_pileup1_
   return 0;
 }
 
-static int pileup_func(uint32_t tid, uint32_t pos, int n, const bam_pileup1_t *pl, void *data)
+static int pileup_func(uint32_t tid, hts_pos_t pos, int n, const bam_pileup1_t *pl, void *data)
 {
   nttable_t *nttable = (nttable_t*)data;
   int i, s;
