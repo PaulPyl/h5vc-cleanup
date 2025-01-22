@@ -233,7 +233,7 @@ An example of how to fetch exon annotations from BioMart and calculate coverages
 ```{r}
 suppressPackageStartupMessages(require(IRanges))
 suppressPackageStartupMessages(require(biomaRt))
-mart <- useDataset(dataset = "hsapiens_gene_ensembl", mart = useMart("ENSEMBL_MART_ENSEMBL", host = "www.ensembl.org"))
+mart <- useDataset(dataset = "hsapiens_gene_ensembl", mart = useMart("ENSEMBL_MART_ENSEMBL"))
 exons <- getBM(attributes = c("ensembl_exon_id", "exon_chrom_start", "exon_chrom_end"), filters = c("chromosome_name"), values = c("16"), mart)
 exons <- subset(exons, exon_chrom_start > 29e6 & exon_chrom_end < 30e6)
 ranges <- IRanges(start = exons$exon_chrom_start, end = exons$exon_chrom_end)
